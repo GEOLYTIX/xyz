@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -10,6 +11,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   inventory,
+  isWikiCheckout,
   PORTAL,
   portalLinks,
   wikiPages,
@@ -19,6 +21,15 @@ import {
 const portal = 'https://example.org/xyz/';
 
 const directories = [];
+
+function checkout(origin) {
+  const directory = mkdtempSync(join(tmpdir(), 'okf-wiki-'));
+  directories.push(directory);
+  execFileSync('git', ['init', '--quiet', directory]);
+  execFileSync('git', ['-C', directory, 'remote', 'add', 'origin', origin]);
+  writeFileSync(join(directory, 'Home.md'), 'home');
+  return directory;
+}
 
 afterEach(() => {
   for (const directory of directories.splice(0))
@@ -60,13 +71,27 @@ describe('knowledge wiki', () => {
   });
 
   it('replaces the Markdown pages of a Wiki checkout', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'okf-wiki-'));
-    directories.push(directory);
+    const directory = checkout('https://github.com/GEOLYTIX/xyz.wiki.git');
     writeFileSync(join(directory, 'Old-Page.md'), 'old');
     writeFileSync(join(directory, 'image.png'), 'png');
     writeWiki(directory, { portal });
     expect(existsSync(join(directory, 'Old-Page.md'))).toBe(false);
     expect(existsSync(join(directory, 'image.png'))).toBe(true);
     expect(readFileSync(join(directory, 'Home.md'), 'utf8')).toContain(portal);
+  });
+
+  it('refuses a directory which is not a Wiki checkout', () => {
+    const repository = checkout('https://github.com/GEOLYTIX/xyz.git');
+    writeFileSync(join(repository, 'README.md'), 'readme');
+    expect(isWikiCheckout(repository)).toBe(false);
+    expect(() => writeWiki(repository, { portal })).toThrow(
+      'not a Wiki checkout',
+    );
+    expect(existsSync(join(repository, 'README.md'))).toBe(true);
+
+    const plain = mkdtempSync(join(tmpdir(), 'okf-wiki-'));
+    directories.push(plain);
+    writeFileSync(join(plain, 'Home.md'), 'home');
+    expect(isWikiCheckout(plain)).toBe(false);
   });
 });

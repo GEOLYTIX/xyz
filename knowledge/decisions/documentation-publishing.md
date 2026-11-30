@@ -31,7 +31,8 @@ link rewriting and a generated sidebar, and its search is weak.
 
 `release.yml` calls `deploy-docs.yml` with the release tag once it has
 created the release, so a failed release publishes nothing and the portal is
-built from the tagged commit. Source links and the footer name the tag; edit
+built from the tagged commit. A failed patch sync after the release does not
+stop the deployment. Source links and the footer name the tag; edit
 links open the concept on `patch`.
 
 A maintainer runs the workflow manually with a ref to publish a correction:

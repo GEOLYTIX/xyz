@@ -11,7 +11,9 @@ checkout, then commit and push it.
   git clone https://github.com/GEOLYTIX/xyz.wiki.git ../xyz.wiki
   pnpm knowledge:wiki ../xyz.wiki
 */
+import { execFileSync } from 'node:child_process';
 import {
+  existsSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -116,14 +118,43 @@ ${portalLinks(destination, INVENTORY, { portal, root })}.
 }
 
 /**
+@function isWikiCheckout
+@description
+Checks that a directory is a Wiki checkout: it has a Home page and its `origin`
+remote ends in `.wiki.git`.
+@param {string} directory The directory.
+@returns {boolean} Whether the directory is a Wiki checkout.
+*/
+export function isWikiCheckout(directory) {
+  if (!existsSync(resolve(directory, 'Home.md'))) return false;
+  try {
+    const origin = execFileSync(
+      'git',
+      ['-C', directory, 'remote', 'get-url', 'origin'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    return /\.wiki\.git$/.test(origin.trim());
+  } catch {
+    return false;
+  }
+}
+
+/**
 @function writeWiki
 @description
-Replaces the Markdown pages of a Wiki checkout with the generated pages.
+Replaces the Markdown pages of a Wiki checkout with the generated pages. Every
+Markdown file in the directory is deleted, so it refuses a directory which is
+not a Wiki checkout.
 @param {string} directory The Wiki checkout.
 @param {Object} options The `wikiPages` options.
 @returns {Array<string>} The names of the written pages.
+@throws {Error} When the directory is not a Wiki checkout.
 */
 export function writeWiki(directory, options) {
+  if (!isWikiCheckout(directory))
+    throw new Error(
+      `${directory} is not a Wiki checkout: it needs Home.md and an origin remote ending in .wiki.git`,
+    );
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith('.md'))
       rmSync(resolve(directory, entry.name));
@@ -138,8 +169,15 @@ export function writeWiki(directory, options) {
 const main = process.argv[1] && realpathSync(resolve(process.argv[1]));
 if (main === realpathSync(fileURLToPath(import.meta.url))) {
   const [directory, portal = PORTAL] = process.argv.slice(2);
+  const usage = 'Usage: pnpm knowledge:wiki <wiki checkout> [portal URL]';
   if (!directory) {
-    console.error('Usage: pnpm knowledge:wiki <wiki checkout> [portal URL]');
+    console.error(usage);
+    process.exitCode = 2;
+  } else if (!isWikiCheckout(resolve(directory))) {
+    console.error(
+      `${directory} is not a Wiki checkout: it needs Home.md and an origin remote ending in .wiki.git`,
+    );
+    console.error(usage);
     process.exitCode = 2;
   } else {
     const names = writeWiki(resolve(directory), {

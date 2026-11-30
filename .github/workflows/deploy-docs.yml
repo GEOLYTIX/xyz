@@ -96,9 +96,10 @@ jobs:
           else
             echo "links=$sha" >> "$GITHUB_OUTPUT"
           fi
-          # Concepts are edited on a release line branch; a tag or commit is corrected on patch.
+          # Concepts are edited on minor or patch; main only receives releases, so main,
+          # a tag or a commit is corrected on patch.
           case "$REF" in
-            main | minor | patch) echo "edit=$REF" >> "$GITHUB_OUTPUT" ;;
+            minor | patch) echo "edit=$REF" >> "$GITHUB_OUTPUT" ;;
             *) echo "edit=patch" >> "$GITHUB_OUTPUT" ;;
           esac
           echo "Building $REF at $sha"

@@ -142,10 +142,12 @@ jobs:
 
   # The portal is published once a release was created, from its tag. Events
   # of the GITHUB_TOKEN which creates the release start no workflows, so the
-  # deployment is called here rather than on release: published.
+  # deployment is called here rather than on release: published. A failed
+  # patch sync runs after the release was created and must not skip the
+  # deployment, so the release job may have failed.
   docs:
     needs: release
-    if: needs.release.outputs.created == 'true'
+    if: ${{ !cancelled() && needs.release.outputs.created == 'true' }}
     permissions:
       contents: read
       pages: write

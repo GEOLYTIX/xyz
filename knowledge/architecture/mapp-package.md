@@ -75,9 +75,6 @@ A page on another origin than XYZ needs the XYZ instance to allow it:
   header or `token` param, is authenticated as the token's owner, also
   cross-origin.[^cors] Treat a token in a page like any credential.
 
-The README's statement that the XYZ API sets no CORS headers predates
-`CORS_ORIGINS` and is outdated.
-
 ## Content Security Policy
 
 Some layer formats and utilities import modules at runtime from `esm.sh`,
