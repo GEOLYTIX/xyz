@@ -48,6 +48,8 @@ encrypted and cannot be read back.
   emails the user. Reaching `FAILED_ATTEMPTS` (default 3) removes
   verification and emails a new verification token.
 - **Blocked** accounts cannot log in, register or reset their password.
+  Cookies and tokens issued before the block stay valid until they expire;
+  see [revocation](authentication.md#revocation).
 - **Expiry**: with `APPROVAL_EXPIRY` days, an account's approval lapses at
   `expires_on`, set at registration.
 - A `null` password restricts an account to SAML or a custom provider.

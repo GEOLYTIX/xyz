@@ -16,7 +16,7 @@ sources:
 ---
 # Session token claims
 
-Every user token XYZ signs, whether at login (redirect), on cookie renewal or in
+The user cookie XYZ signs, whether at login (redirect), on cookie renewal or in
 the auth module, merges the claims returned by `jwtClaims()`:
 
 | Variable | Claim | Default |
@@ -30,8 +30,13 @@ the auth module, merges the claims returned by `jwtClaims()`:
 
 The claims let another service authenticate users through XYZ by verifying the
 token type, issuer and audience. A service that verifies against fixed names
-needs `JWT_ISSUER` and `JWT_AUDIENCE` set to match. The `typ` claim separates a
-user session token from an API key token.
+needs `JWT_ISSUER` and `JWT_AUDIENCE` set to match. XYZ itself does not check
+the claims when it verifies a token.
+
+Tokens from `/api/user/token` and API keys from `/api/user/key` do not carry
+these claims; an API key is marked by its `api` claim instead. Signing them
+with the claims is tracked in
+[#3166](https://github.com/GEOLYTIX/xyz/issues/3166).
 
 The defaults are applied in `processEnv.js` with `??=`, unlike most XYZ defaults
 which use `||=`. An empty value, as declared by a varlock schema without a value,

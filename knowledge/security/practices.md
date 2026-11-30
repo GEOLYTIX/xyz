@@ -53,8 +53,11 @@ role with only `SELECT` on tables which users should not change.
   composition removes what a user may not access.
 - Keep the default `COOKIE_PROPS` (`Secure; HttpOnly; SameSite=Strict`):
   `SameSite=Strict` stops other sites sending requests with the user's
-  cookie. Keep `COOKIE_TTL` short and enable `USER_SESSION` when sessions
-  must be revocable.[^env]
+  cookie. Keep `COOKIE_TTL` short, since issued cookies stay valid until
+  they expire; see [revocation](authentication.md#revocation).[^env]
+- A `token` param puts the token in the URL, where server logs, proxies and
+  browser history keep it. Send tokens only from trusted clients, and prefer
+  short-lived tokens.
 - `RATE_LIMIT` and `RATE_LIMIT_WINDOW` limit requests per client. Add the
   platform's DDoS protection, eg. Vercel or Cloudflare.
 

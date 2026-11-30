@@ -1,5 +1,17 @@
 # Knowledge changes
 
+## 2026-11-30
+
+- [Authentication](security/authentication.md) adds a revocation section:
+  issued cookies and tokens stay valid until they expire, and rotating
+  `SECRET` revokes all of them. API keys are checked against the ACL when
+  sent as a `token` param. A pitfall warns against deploying the `apps/auth`
+  template unchanged. [User accounts](security/accounts.md) and
+  [security practices](security/practices.md) link the revocation section;
+  practices warn that `token` params end up in logs.
+- [Session token claims](environment/jwt-claims.md) apply to the user cookie;
+  tokens and API keys do not carry them, and XYZ does not check them.
+
 ## 2026-11-27
 
 - [Access control](environment/access-control.md) documents

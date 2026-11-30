@@ -41,8 +41,8 @@ instance it is redirected to the login, `${DIR}${AUTH_PATH}/login`
 
 1. An `Authorization` header: email and password checked against the ACL.
 2. A `token` request param, else the cookie named after `TITLE`. The JWT is
-   verified with `SECRET`. A token with an `api` claim is an API key and is
-   checked against the key stored in the ACL on every request.
+   verified with `SECRET`. A `token` param with an `api` claim is an API key
+   and is checked against the key stored in the ACL.
 3. With `USER_SESSION`, the token's session must match the ACL, so a new
    login ends earlier sessions. Without it a cookie stays valid until it
    expires.
@@ -73,6 +73,15 @@ Cookies use `COOKIE_PROPS`, by default
 `Secure; HttpOnly; SameSite=Strict; Path=<DIR or />`, and live `COOKIE_TTL` seconds. A provider setting or revoking a cookie must
 use the same properties.
 
+## Revocation
+
+Cookies, tokens and API keys are signed JWTs. Blocking or unapproving an
+account stops its logins and cookie renewals, but a cookie or token issued
+before stays valid until it expires. Keep `COOKIE_TTL` short. `USER_SESSION`
+ends a user's earlier sessions when they log in again. Rotating `SECRET` or
+`SECRET_KEY` invalidates every cookie, token and API key at once; do this when
+an account must lose access immediately.
+
 ## Flow
 
 `validateRequestAuth` → `user/auth.js` → `fromACL.js` (header) or
@@ -92,6 +101,10 @@ Login: provider → `user/redirect.js` → `Set-Cookie` and 302.
 
 ## Pitfalls
 
+- `apps/auth` is a template. Its `/custom/verify` route signs in any ACL
+  account by the posted username, without a password or other credential.
+  Replace the verification before deploying it; never deploy it unchanged
+  ([#3166](https://github.com/GEOLYTIX/xyz/issues/3166)).
 - `apps/auth/providerRequestSignature.js` verifies signed provider URLs but
   is not mounted by the default server; mount it where signed URLs are used.
 - A deployment over plain HTTP must set `COOKIE_PROPS` without `Secure`.
