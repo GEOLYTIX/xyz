@@ -72,7 +72,13 @@ export async function process(layer) {
     const theme = layer.style.theme;
 
     // Call the corresponding distribution function.
-    await distribution[theme.distribution](layer);
+    // The method is not awaited by the featureFormats and must not reject.
+    try {
+      await distribution[theme.distribution](layer);
+    } catch (err) {
+      console.error(err);
+      return;
+    }
 
     // The Openlayers layer may have been removed while the distribution was processed.
     if (!layer.L) return;

@@ -90,7 +90,7 @@ export function geojson(layer, features) {
   });
 
   // Process featureFields for dynamic theming.
-  mapp.layer.featureFields.process(layer);
+  void mapp.layer.featureFields.process(layer);
 
   return olFeatures;
 }
@@ -148,7 +148,7 @@ export function wkt(layer, features) {
   });
 
   // Process featureFields for dynamic theming.
-  mapp.layer.featureFields.process(layer);
+  void mapp.layer.featureFields.process(layer);
 
   return olFeatures;
 }
@@ -192,7 +192,7 @@ export function wkt_properties(layer, features) {
     layer.featuresObject[properties.id] = properties;
   }
 
-  mapp.layer.featureFields.process(layer);
+  void mapp.layer.featureFields.process(layer);
 }
 
 /**
@@ -292,7 +292,7 @@ export async function wkth3(layer, features) {
   });
 
   // Process featureFields for dynamic theming.
-  mapp.layer.featureFields.process(layer);
+  void mapp.layer.featureFields.process(layer);
 
   return olFeatures;
 }

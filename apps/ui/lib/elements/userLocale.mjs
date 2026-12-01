@@ -40,7 +40,7 @@ export default function userLocale(params, mapview) {
     ${params.ulLocales}`;
 
   // Call the listLocales method to render the list of userlocales.
-  listLocales(params, mapview);
+  void listLocales(params, mapview);
 
   // Return the panel as content to be displayed.
   return params.panel;
@@ -58,7 +58,7 @@ async function removeLocale(params, mapview, locale_name) {
   params.panel.classList.add('disabled');
   mapview.locale.name = locale_name;
   await mapp.utils.userLocale.remove(mapview.locale);
-  listLocales(params, mapview);
+  await listLocales(params, mapview);
   params.panel.classList.remove('disabled');
 }
 
@@ -73,7 +73,7 @@ async function saveLocale(params, mapview) {
   const response = await mapp.utils.userLocale.putLocale(mapview);
 
   if (response === mapview.locale.name) {
-    listLocales(params, mapview);
+    await listLocales(params, mapview);
     params.panel.classList.remove('disabled');
   }
 }

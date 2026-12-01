@@ -112,6 +112,35 @@ describe('layer/featureFields', () => {
       expect(featureFields.distributionReady(l)).toBe(true);
     });
 
+    it('logs a failed distribution without drawing the legend', async () => {
+      const drawLegend = vi.spyOn(mapp.layer, 'drawLegend');
+
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const err = new Error('distribution failed');
+
+      vi.spyOn(featureFields.distribution, 'count').mockRejectedValue(err);
+
+      const l = layer({
+        theme: {
+          type: 'categorized',
+          field: 'category',
+          distribution: 'count',
+        },
+      });
+
+      featureFields.reset(l);
+
+      await expect(featureFields.process(l)).resolves.toBeUndefined();
+
+      expect(consoleError).toHaveBeenCalledWith(err);
+      expect(drawLegend).not.toHaveBeenCalled();
+      expect(l.L.changed).not.toHaveBeenCalled();
+      expect(featureFields.distributionReady(l)).toBe(false);
+    });
+
     it('counts the values of the theme field', async () => {
       const drawLegend = vi
         .spyOn(mapp.layer, 'drawLegend')
