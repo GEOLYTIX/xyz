@@ -32,8 +32,7 @@ export function cluster(layer, features) {
 
     const count = vals.shift();
 
-    layer.cluster.max_size =
-      layer.cluster.max_size > count ? layer.cluster.max_size : count;
+    layer.cluster.max_size = Math.max(layer.cluster.max_size, count);
 
     const id = vals.shift();
 
