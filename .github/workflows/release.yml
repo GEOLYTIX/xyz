@@ -70,6 +70,10 @@ jobs:
         if: steps.version.outputs.build == 'true'
         run: pnpm install --ignore-scripts
 
+      - name: Install Chromium for the MAPP and MAPP.UI browser tests
+        if: steps.version.outputs.build == 'true'
+        run: pnpm --filter=@geolytix/mapp exec playwright install --with-deps chromium
+
       - name: Test
         if: steps.version.outputs.build == 'true'
         run: pnpm test
