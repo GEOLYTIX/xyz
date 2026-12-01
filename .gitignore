@@ -23,10 +23,17 @@ public/js/lib/
 public/css/mapp.css
 public/css/ui.css
 
+# The @geolytix/mapp npm package build, the packed tarball, and the installed package and local registry of the package test
+apps/mapp/dist/
+apps/mapp/.pack/
+apps/mapp/tests-package/node_modules/
+apps/mapp/tests-package/verdaccio/storage/
+apps/mapp/tests-package/verdaccio/htpasswd
+
 resources
 coverage
-
-docs/*
+test-results
+playwright-report
 
 **/*.pem
 *.crt
@@ -37,3 +44,10 @@ docs/*
 .traces/
 
 .claude/settings.local.json
+
+# The combined workspace of the knowledge examples
+utils/knowledge/examples/workspace.generated.json
+
+# The VitePress build of the knowledge portal
+utils/knowledge/site/.vitepress/cache/
+utils/knowledge/site/.vitepress/dist/

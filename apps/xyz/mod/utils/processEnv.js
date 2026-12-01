@@ -76,6 +76,7 @@ The process.ENV object holds configuration provided to the node process from the
 @property {String} [LOGGER] Required to configure the [LOGGER]{@link module:/utils/logger} module for a remote out.
 @property {String} [RATE_LIMIT=1000] Maximum requests per window in the [express]{@link module:express} module
 @property {String} [RATE_LIMIT_WINDOW=60000] Time window in ms in the [express]{@link module:express} module
+@property {String} [CORS_ORIGINS] Comma separated list of origins, or `*` for any origin, which are allowed cross-origin access to the XYZ API and public files by the [cors]{@link module:/middleware/cors} middleware. Credentials are not allowed. Cross-origin requests are anonymous unless they explicitly provide a token.
 @property {String} [PRIVATE] All requests to XYZ API require authentication. The PRIVATE value represents the ACL connection.
 @property {String} [PUBLIC] General requests to XYZ API do require authentication. The PUBLIC value represents an ACL connection for optional authentication.
 @property {String} [SECRET] A secret string is required to sign and [validate JWT]{@link module:/user/auth}.
@@ -85,6 +86,7 @@ The process.ENV object holds configuration provided to the node process from the
 @property {String} [AUTH_EXPIRY] The [user/fromACL module]{@link module:/user/fromACL} can expiry user authorization if the AUTH_EXPIRY xyzEnv is configured.
 @property {String} [FAILED_ATTEMPTS='3'] The [user/fromACL module]{@link module:/user/fromACL} will expire user validation if failed login attempts exceed the FAILED_ATTEMPTS value.
 @property {String} [PASSWORD_REGEXP='(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])^.{10,}$'] The [user/register module]{@link module:/user/register} will apply PASSWORD_REGEXP value to check the complexity of provided user passwords.
+@property {String} [LOCATION_WRITES] The [query module]{@link module:/query} sends a 403 for location writes and sql_table_insert requests which are not authorized by the layer config. Set LOCATION_WRITES=legacy to log a warning and execute these writes, as before v5.1.0. The legacy mode does not restore the replacement of a json field which is only editable through json_key entries. Keys which are not editable are dropped from such a field without a warning.
 @property {String} [STATEMENT_TIMEOUT='10000'] The [utils/dbs module]{@link module:/utils/dbs} will apply the STATEMENT_TIMEOUT in milliseconds to queries whose template does not define a statement_timeout.
 @property {String} [RETRY_LIMIT='3'] The [utils/dbs module]{@link module:/utils/dbs} will apply the RETRY_LIMIT to the query.client.
 @property {String} [WORKSPACE_AGE] The [workspace/cache module]{@link module:/mod/workspace/cache} flashes the workspace cache after the WORKSPACE_AGE is reached.
@@ -139,7 +141,7 @@ const defaults = {
   TITLE: 'GEOLYTIX | XYZ',
   TRANSPORT_PORT: 587,
   TRANSPORT_TLS: false,
-  WORKSPACE_AGE: 3600000, // 1 min
+  WORKSPACE_AGE: 3600000, // 1 hour
   FILE_RESOURCES: 'resources',
 };
 

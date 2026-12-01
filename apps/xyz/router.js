@@ -14,6 +14,7 @@ Creates an express router object with base xyz endpoints.
 import { resolve } from 'node:path';
 import cookieParser from 'cookie-parser';
 import express from 'express';
+import cors from './mod/middleware/cors.js';
 import './mod/utils/processEnv.js';
 import rateLimit from 'express-rate-limit';
 import provider from './mod/provider/_provider.js';
@@ -57,6 +58,9 @@ function createRouter(middleWare = []) {
     validate: { xForwardedForHeader: false },
   });
 
+  // CORS headers are set before the rate limit so that limited responses are readable cross-origin.
+  router.use(cors);
+
   router.use(limiter);
 
   router.use(cookieParser());
@@ -75,14 +79,6 @@ function createRouter(middleWare = []) {
       }
     },
   };
-
-  const docsDir = resolve(xyzEnv.XYZ_CWD || process.cwd(), 'docs');
-  router.use(
-    `${xyzEnv.DIR}/docs`,
-    express.static(docsDir, {
-      extensions: ['html'],
-    }),
-  );
 
   router.use(`${xyzEnv.DIR}/public`, express.static(publicDir, staticOptions));
   router.use(xyzEnv.DIR, express.static(publicDir, staticOptions));
