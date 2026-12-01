@@ -4,9 +4,10 @@
   "tasks": {
     "build": {
       "outputs": [
-        "$TURBO_ROOT$/public/js/lib/**",
-        "$TURBO_ROOT$/public/css/mapp.css",
-        "$TURBO_ROOT$/public/css/ui.css"
+        "dist/**",
+        "$TURBO_ROOT$/public/js/lib/mapp.js",
+        "$TURBO_ROOT$/public/js/lib/mapp.js.map",
+        "$TURBO_ROOT$/public/css/mapp.css"
       ]
     }
   }

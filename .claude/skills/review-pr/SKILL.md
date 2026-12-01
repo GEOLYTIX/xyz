@@ -15,7 +15,7 @@ Two people use this review. A contributor runs it on their own working changes b
 2. Read the linked issue in full, not just the pull request description. XYZ issues frequently carry the reproduction, the scope, and the motivation that the pull request summarises in a sentence. Where a linked issue exists it is the yardstick for the scope check below. Plenty of XYZ pull requests reference a Linear ticket such as `ENG-295` instead, which you cannot read — when there is no readable linked issue, say so in the report and fall back to the pull request description, and treat the scope check as a judgement rather than a comparison.
 3. Read the pull request comments, and search for issues that reference the pull request number. This is where reviewers record the things that never reach the description: a maintainer asking whether the change is in scope, or an issue opened *about* this change while it was being reviewed. Issue #2955 was filed by a maintainer during the review of #2945 and is the single most useful thing a reviewer of that pull request could read, yet nothing in the pull request itself points to it. `gh pr view <n> --comments` and a search for the number will both surface this.
 4. List every touched file before reading any of them, so the shape of the change is clear before its details are. A change touching one module and its test reads very differently from the same fix scattered over nine.
-5. Note which halves of the codebase the change touches, because it decides which checks below apply. `apps/mapp/lib/**` is the browser library, where the listener and registration check earns its keep. `apps/xyz/**` is the Node API, where the Vitest coverage check does. A purely server-side change has no listeners to examine, and saying so in one line is the right outcome — not silence, and not a manufactured finding.
+5. Note which halves of the codebase the change touches, because it decides which checks below apply. `apps/mapp/lib/**` and `apps/ui/lib/**` are the browser libraries, where the listener and registration check earns its keep. `apps/xyz/**` is the Node API, where the Vitest coverage check does. A purely server-side change has no listeners to examine, and saying so in one line is the right outcome — not silence, and not a manufactured finding.
 6. For a large diff, parallel subagents can help, but split the work by concern rather than by file. One subagent per touched module reads quickly and hides exactly the bugs worth finding: a change that widens a route in `router.js` and a change to the handler in `verify.js` are each defensible alone and wrong together. Keep the reading of the diff in the main thread so the report is written with the whole change in view, and have any subagent return findings rather than file contents.
 
 ## Read Every Touched Method In Full
@@ -65,10 +65,11 @@ Be careful to distinguish scope creep from a fix that genuinely needs breadth. A
 
 ## Check Tests And Coverage
 
-XYZ has two test systems and the distinction decides what to ask for. Read `vitest.config.mjs` and the relevant `package.json` rather than relying on TESTING.md for paths — the documented config has drifted from the real one before.
+Each app has its own Vitest config, and which suite covers a touched file decides what to ask for. Read the app's `vitest.config.mjs` and `package.json` rather than relying on TESTING.md for paths — the documented config has drifted from the real one before.
 
 - **XYZ API** — `apps/xyz/mod/**`, plus its `utils` and `plugins`. Covered by Vitest under `apps/xyz/tests/**`. Run `pnpm test:xyz:coverage` and read the per-file table for the touched files.
-- **MAPP library** — `apps/mapp/lib/**`. Outside the Vitest run entirely, so it never appears in that coverage table and its absence there means nothing. The browser suite TESTING.md describes runs from a built bundle at `public/js/tests/`, and its source is not in this repository, so there is no per-file coverage figure to quote for a MAPP module. Say that plainly rather than reporting a coverage gap that is an artefact of which suite exists.
+- **MAPP library** — `apps/mapp/lib/**`. Covered by Vitest browser mode under `apps/mapp/tests/**`, which mirrors the `lib` paths and runs in Chromium against the testhost. Run `pnpm test:mapp:coverage` and read the per-file table for the touched files. The run fails if the coverage drops below the thresholds in `apps/mapp/vitest.config.mjs`. A test marked `it.fails` records a known bug; a fix for that bug must remove the `.fails`.
+- **MAPP.UI library** — `apps/ui/lib/**`. Covered by Vitest browser mode module tests (`*.test.mjs`) and Playwright default view tests (`*.spec.mjs`) under `apps/ui/tests/**`. Run `pnpm test:ui` for both and `pnpm test:ui:coverage` for the per-file table from the module tests. The run fails if the coverage drops below the thresholds in `apps/ui/vitest.config.mjs`. Many ui modules have no tests yet, so quote the current percentage and name the test file a change belongs in. A test marked `it.fails` records a known bug; a fix for that bug must remove the `.fails`.
 
 Then judge the change:
 
@@ -76,7 +77,7 @@ Then judge the change:
 - A touched module whose coverage is unchanged and low is worth raising, with the current percentage quoted so the reader can weigh it. Treat this as a discussion to open rather than a gate: several XYZ modules start near zero, and demanding full coverage on a one-line fix in one of them is how a reasonable pull request gets stuck.
 - A bug fix with no test that fails before the fix is the finding most worth making. Say which case the test should cover.
 - Run the suite. A suite that runs and fails is a blocking finding regardless of anything else in the report. A suite you could not run — dependencies not installed, environment not configured — is not a failure and must not be reported as one; record it as a check that could not be completed, and say why. The distinction matters because a reader who sees "tests failed" will look for a bug that may not exist.
-- Make sure the suite actually ran. These scripts go through turbo, which replays a cached result when nothing it tracks has changed: the run returns in milliseconds and prints `>>> FULL TURBO` with no test counts. Reporting a pass from a cached artefact is the worst outcome available to this check, because it reads exactly like a real pass. If you see that marker, re-run with `--force` and report the counts from the run that actually executed.
+- Make sure the suite actually ran. `pnpm test` and `pnpm test:xyz:coverage` go through turbo, which replays a cached result when nothing it tracks has changed: the run returns in milliseconds and prints `>>> FULL TURBO` with no test counts. Reporting a pass from a cached artefact is the worst outcome available to this check, because it reads exactly like a real pass. If you see that marker, re-run with `--force` and report the counts from the run that actually executed.
 - A touched file missing from the coverage table altogether is a different finding from one with low coverage, and more interesting. It usually means the tests mock the module out rather than exercise it, so the suite passes while the changed code never executes. Say which it is.
 
 ## Check Documentation
@@ -91,6 +92,18 @@ Check touched functions and modules against DOCUMENTATION.md:
 - Superseded functions kept for legacy configurations are marked `@deprecated` and warn when called.
 
 Flag a new exported function with no JSDoc, and a changed signature whose `@param` list no longer matches. A missing `@description` on an otherwise documented function is worth a note rather than a blocking finding.
+
+## Check Knowledge
+
+The `knowledge/` bundle documents behaviour, configuration and constraints that JSDoc does not. Concepts link their implementation in `resource` and their tests and related modules in `sources`. Run `pnpm knowledge:changed --base origin/<base>` to list the concepts whose linked modules the change touches; `pnpm knowledge:find <path>` looks up a single module.
+
+Compare the concept diff with the code diff, concept by concept:
+
+- A changed `resource` without a change to its concept fails CI unless the pull request carries the `knowledge-unaffected` label. Read the concept against the new code: if a statement no longer holds, the label is wrong and that is a `[Blocking]` finding; name the concept and the statement. If every statement still holds, say so in one line.
+- A changed `sources` module only warns. Read the concept's statements which cite it in footnotes; one that no longer holds is a `[Consider]` finding.
+- A concept which changed: check that its new statements match the code diff, rather than describing what the change was meant to do. A concept updated in a pull request whose code does not support the update is a `[Blocking]` finding.
+- A new environment variable read in `apps/xyz` needs a concept which lists it in `x-xyz-variables`. Run `pnpm knowledge:check`: it fails on variables without a concept and on broken source links, eg. after a file was moved or renamed.
+- A change to `knowledge/` itself follows [the authoring workflow](../../../knowledge/workflows/authoring.md). Check its claims against the code it links, and that nothing claims a verification which did not happen.
 
 ## Report Format
 
@@ -124,6 +137,7 @@ What is wrong, why it matters, and what would resolve it.
 | Scope | <modules justified against the issue, or "no readable issue — judged against the description"> |
 | Tests and coverage | <suite result, whether it ran or replayed from cache, coverage on touched files> |
 | Documentation | <conformance summary> |
+| Knowledge | <concepts touched or affected, `pnpm knowledge:check` and `pnpm knowledge:changed` results, or "no concept covers the touched modules"> |
 ```
 
 Keep every row even when a check did not apply, and say which of the three it was: examined and clean, not applicable to this change, or not completed and why. A reader scanning the table needs to tell those apart, and a missing row reads as an oversight.
