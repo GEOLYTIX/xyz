@@ -1,5 +1,11 @@
 # Knowledge changes
 
+## 2026-12-02
+
+- [Authentication](security/authentication.md) notes that a `lookup` login
+  through `redirect.js`, as SAML and custom providers make, appends to the
+  user's `access_log` again, refused logins included.
+
 ## 2026-11-30
 
 - [Authentication](security/authentication.md) adds a revocation section:
