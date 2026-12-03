@@ -46,6 +46,7 @@ sources:
   - resource: ../../../apps/ui/tests/locations/entries/_entries.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/layer.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/query_button.test.mjs
+  - resource: ../../../apps/ui/tests/locations/entries/cloudinary.test.mjs
 ---
 # Entry types
 

@@ -58,7 +58,7 @@ export default async function cloudinary(req, res) {
   // The timestamp is required for the signature which is valid for 1hr.
   const timestamp = Date.now();
 
-  const params = [`timestamp=${timestamp}${cloudinary[2]}`];
+  const params = [`timestamp=${timestamp}`];
 
   if (req.params.destroy) {
     params.unshift(`public_id=${folder}${req.params.public_id}`);
@@ -68,15 +68,12 @@ export default async function cloudinary(req, res) {
     params.unshift(`folder=${req.params.folder}`);
   }
 
-  const toSign = params.join('&');
+  // The api_secret is appended to the string to sign and must not be a param of the signed URL.
+  const toSign = `${params.join('&')}${cloudinary[2]}`;
 
   const signature = createHash('sha256').update(toSign).digest('hex');
 
-  params.push(
-    `signature=${signature}`,
-    `timestamp=${timestamp}`,
-    `api_key=${cloudinary[1]}`,
-  );
+  params.push(`signature=${signature}`, `api_key=${cloudinary[1]}`);
 
   const method = req.params.destroy ? 'image/destroy' : 'upload';
 
