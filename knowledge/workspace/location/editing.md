@@ -85,6 +85,8 @@ Restrict layers with editable entries to the users who edit them with layer
   geometry is saved, is kept.[^decorate] A finished highlight, modify, draw
   or zoom interaction only removes its own listeners and layers, and is
   deleted from the mapview unless its callback started another interaction.
+  A new interaction also finishes an interaction which the callback of the
+  finished interaction started.
 
 ## Pitfalls
 

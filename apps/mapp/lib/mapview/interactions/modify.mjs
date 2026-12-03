@@ -5,10 +5,12 @@ The module exports the modify interaction method which is bound to a mapview in 
 
 @requires /dictionary
 @requires /mapview/contextMenu
+@requires /mapview/interactions/finish
 @module /mapview/interactions/modify
 */
 
 import contextMenu from '../contextMenu.mjs';
+import finishCurrent from './finish.mjs';
 
 /**
 @function modify
@@ -18,8 +20,8 @@ Defines the behaviour for a modification interaction performed on the map.
 @param {mapview} mapview The mapview object to which the interaction will be added.
 */
 export default function modify(params, mapview = this) {
-  // Finish the current interaction.
-  mapview.interaction?.finish();
+  // Finish the current interaction and any interaction started by its callback.
+  finishCurrent(mapview);
 
   const interaction = {
     deleteCondition: (e) => deleteCondition(e, mapview),

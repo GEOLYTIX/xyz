@@ -3,8 +3,11 @@
 
 The module exports the zoom interaction method which is bound to a mapview in the [decorator]{@link module:/mapview~decorate} method.
 
+@requires /mapview/interactions/finish
 @module /mapview/interactions/zoom
 */
+
+import finishCurrent from './finish.mjs';
 
 /**
 @function zoom
@@ -16,8 +19,8 @@ Defines the behaviour for a zoom interaction performed on the map.
 @param {mapview} mapview The mapview object to which the interaction will be added.
 */
 export default function zoom(params, mapview = this) {
-  // Finish the current interaction.
-  mapview.interaction?.finish();
+  // Finish the current interaction and any interaction started by its callback.
+  finishCurrent(mapview);
 
   mapview.interaction = {
     finish: finish,

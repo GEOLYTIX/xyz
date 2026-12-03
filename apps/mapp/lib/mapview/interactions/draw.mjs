@@ -4,10 +4,12 @@
 The module exports the draw interaction method which is bound to a mapview in the [decorator]{@link module:/mapview~decorate} method.
 
 @requires /mapview/contextMenu
+@requires /mapview/interactions/finish
 @module /mapview/interactions/draw
 */
 
 import contextMenu from '../contextMenu.mjs';
+import finishCurrent from './finish.mjs';
 
 /**
 @function draw
@@ -19,8 +21,8 @@ Defines the behaviour for a draw interaction performed on the map.
 @param {mapview} mapview The mapview object to which the interaction will be added.
 */
 export default function draw(params, mapview = this) {
-  // Finish the current interaction.
-  mapview.interaction?.finish();
+  // Finish the current interaction and any interaction started by its callback.
+  finishCurrent(mapview);
 
   // Assign params onto the defaults as mapview.interaction.
   mapview.interaction = {

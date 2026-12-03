@@ -7,8 +7,11 @@ The module exports the highlight interaction method which is bound to a mapview 
 @requires /location/nnearest
 @requires /mapview/allFeatures
 
+@requires /mapview/interactions/finish
 @module /mapview/interactions/highlight
 */
+
+import finishCurrent from './finish.mjs';
 
 /**
 @typedef {Object} interaction The highlight interaction object.
@@ -45,8 +48,8 @@ The optional getLocation function property will be executed the [mapp.location.g
 @param {mapview} mapview The mapview object to which the interaction will be added.
 */
 export default function highlight(params, mapview = this) {
-  // Finish the current interaction.
-  mapview.interaction?.finish();
+  // Finish the current interaction and any interaction started by its callback.
+  finishCurrent(mapview);
 
   const interaction = {
     candidateKeys: new Set(),
