@@ -26,19 +26,22 @@ Interaction callbacks which keep starting new interactions are a cycle. The meth
 @param {mapview} [mapview] The mapview of the current interaction. Defaults to the bound mapview [this].
 */
 export default function finishCurrent(mapview = this) {
-  for (let count = 0; mapview.interaction; count++) {
-    if (count === MAX_FINISH) {
-      console.warn(
-        `Interaction callbacks started more than ${MAX_FINISH} interactions while finishing the current interaction.`,
-      );
-      return;
-    }
-
+  for (let count = 0; count < MAX_FINISH; count++) {
     const interaction = mapview.interaction;
+
+    // No interaction is current.
+    if (!interaction) return;
 
     interaction.finish?.();
 
     // The finish method didn't delete its interaction.
     if (mapview.interaction === interaction) delete mapview.interaction;
+  }
+
+  // The callbacks of the finished interactions keep starting interactions.
+  if (mapview.interaction) {
+    console.warn(
+      `Interaction callbacks started more than ${MAX_FINISH} interactions while finishing the current interaction.`,
+    );
   }
 }
