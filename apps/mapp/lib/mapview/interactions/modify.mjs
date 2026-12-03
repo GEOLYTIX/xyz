@@ -21,10 +21,11 @@ export default function modify(params, mapview = this) {
   // Finish the current interaction.
   mapview.interaction?.finish();
 
-  mapview.interaction = {
+  const interaction = {
     deleteCondition: (e) => deleteCondition(e, mapview),
 
-    finish: finish.bind(mapview),
+    // The finish method acts on its own interaction, which may no longer be the current mapview.interaction.
+    finish: (feature) => finish(feature, interaction, mapview),
 
     format: new ol.format.GeoJSON(),
 
@@ -75,6 +76,8 @@ export default function modify(params, mapview = this) {
     ...params,
   };
 
+  mapview.interaction = interaction;
+
   mapview.Map.getTargetElement().style.cursor = 'crosshair';
 
   mapview.interaction.source.addFeature(mapview.interaction.Feature);
@@ -95,14 +98,14 @@ export default function modify(params, mapview = this) {
   @param {Object} e The event object.
   */
   function escape(e) {
-    e.key === 'Escape' && mapview.interaction.finish();
+    e.key === 'Escape' && interaction.finish();
   }
 
   // Store the handler on the interaction so finish() can remove the exact listener that was added.
-  mapview.interaction.escape = escape;
+  interaction.escape = escape;
 
   //End the modification on escape key.
-  document.addEventListener('keyup', mapview.interaction.escape);
+  document.addEventListener('keyup', interaction.escape);
 
   mapview.interaction.interaction = new ol.interaction.Modify(
     mapview.interaction,
@@ -131,31 +134,41 @@ export default function modify(params, mapview = this) {
 @function finish
 @description
 Ends the modification interaction, cleans up event listeners, and removes the interaction from the map.
+
+The method acts on the interaction it was created for and only runs once. The mapview.interaction is deleted after the callback if it is still the finished interaction. A callback may have started a new interaction.
 @param {Object} feature The modified feature to be passed to the callback function.
+@param {Object} interaction The modify interaction to finish.
+@param {mapview} mapview The mapview of the interaction.
 */
-function finish(feature) {
+function finish(feature, interaction, mapview) {
+  if (interaction.finished) return;
+
+  interaction.finished = true;
+
   //Remove the escape key event listener
-  document.removeEventListener('keyup', this.interaction.escape);
+  document.removeEventListener('keyup', interaction.escape);
 
   // Remove snap interaction.
-  this.interaction.snap?.remove?.();
+  interaction.snap?.remove?.();
 
   // Reset the cursor style.
-  this.Map.getTargetElement().style.cursor = 'default';
+  mapview.Map.getTargetElement().style.cursor = 'default';
 
   // Remove popup from mapview.
-  this.popup(null);
+  mapview.popup(null);
 
   // Remove interaction from mapview.Map.
-  this.Map.removeInteraction(this.interaction.interaction);
+  mapview.Map.removeInteraction(interaction.interaction);
 
   // Clear the modify source.
-  this.interaction.source.clear();
+  interaction.source.clear();
 
   // Remove draw Layer from mapview.Map.
-  this.Map.removeLayer(this.interaction.Layer);
+  mapview.Map.removeLayer(interaction.Layer);
 
-  this.interaction.callback?.(feature);
+  interaction.callback?.(feature);
+
+  if (mapview.interaction === interaction) delete mapview.interaction;
 }
 
 /**

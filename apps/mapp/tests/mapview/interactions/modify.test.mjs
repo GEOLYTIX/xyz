@@ -156,7 +156,7 @@ describe('mapview interactions modify', () => {
     // The default modifyend method is the modify context menu.
     const view = await mapview(null, { callback });
 
-    const { interaction, Layer } = view.interaction;
+    const { interaction, Layer, source } = view.interaction;
 
     pointerDrag(view, LINE[1], [350, 50]);
 
@@ -180,8 +180,11 @@ describe('mapview interactions modify', () => {
 
     expect(mapInteractions(view)).not.toContain(interaction);
     expect(mapLayers(view)).not.toContain(Layer);
-    expect(view.interaction.source.getFeatures()).toEqual([]);
+    expect(source.getFeatures()).toEqual([]);
     expect(view.popup()).toBeFalsy();
+
+    // The finished interaction is deleted from the mapview.
+    expect(view.interaction).toBeUndefined();
     expect(view.Map.getTargetElement().style.cursor).toBe('default');
   });
 
@@ -243,31 +246,28 @@ describe('mapview interactions modify', () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3179: the finish method is bound to the mapview and removes the escape listener, the Openlayers interaction and the layer of the current mapview.interaction. A finish of an earlier interaction ends the current interaction.
-  it.fails(
-    'does not end the current interaction with a stale finish',
-    async () => {
-      const view = await mapview();
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the finish method acts on its own interaction, not on the current mapview.interaction.
+  it('does not end the current interaction with a stale finish', async () => {
+    const view = await mapview();
 
-      const staleFinish = view.interaction.finish;
+    const staleFinish = view.interaction.finish;
 
-      const Feature = new ol.Feature(new ol.geom.Point([0, 0]));
+    const Feature = new ol.Feature(new ol.geom.Point([0, 0]));
 
-      // The new modify interaction finishes the first interaction.
-      view.interactions.modify({ Feature, modifyend: vi.fn() });
+    // The new modify interaction finishes the first interaction.
+    view.interactions.modify({ Feature, modifyend: vi.fn() });
 
-      const current = view.interaction;
+    const current = view.interaction;
 
-      staleFinish();
+    staleFinish();
 
-      expect(view.interaction).toBe(current);
-      expect(mapInteractions(view)).toContain(current.interaction);
-      expect(mapLayers(view)).toContain(current.Layer);
-    },
-  );
+    expect(view.interaction).toBe(current);
+    expect(mapInteractions(view)).toContain(current.interaction);
+    expect(mapLayers(view)).toContain(current.Layer);
+  });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3179: the finish method doesn't clear the mapview.interaction and calls the callback again on each call.
-  it.fails('calls the callback once if finished twice', async () => {
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the interaction is only finished once and the finished interaction is deleted from the mapview.
+  it('calls the callback once if finished twice', async () => {
     const callback = vi.fn();
 
     const view = await mapview(null, { callback, modifyend: vi.fn() });

@@ -366,31 +366,25 @@ describe('mapview interactions draw', () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3179: the finish method removes the Openlayers interaction and the layer of the current mapview.interaction. A finish of an earlier interaction ends the current interaction.
-  it.fails(
-    'does not end the current interaction with a stale finish',
-    async () => {
-      const view = await mapview();
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the finish method acts on its own interaction, not on the current mapview.interaction.
+  it('does not end the current interaction with a stale finish', async () => {
+    const view = await mapview();
 
-      view.interactions.draw({ type: 'Polygon' });
+    view.interactions.draw({ type: 'Polygon' });
 
-      const staleFinish = view.interaction.finish;
+    const staleFinish = view.interaction.finish;
 
-      // The new draw interaction finishes the first interaction.
-      view.interactions.draw({ type: 'Polygon' });
+    // The new draw interaction finishes the first interaction.
+    view.interactions.draw({ type: 'Polygon' });
 
-      const current = view.interaction;
+    const current = view.interaction;
 
-      // The stale finish leaves the keyup listener of the current interaction on the document.
-      onTestFinished(() => current.finish());
+    staleFinish();
 
-      staleFinish();
-
-      expect(view.interaction).toBe(current);
-      expect(mapInteractions(view)).toContain(current.interaction);
-      expect(mapLayers(view)).toContain(current.Layer);
-    },
-  );
+    expect(view.interaction).toBe(current);
+    expect(mapInteractions(view)).toContain(current.interaction);
+    expect(mapLayers(view)).toContain(current.Layer);
+  });
 
   it('draws a polygon with real input', async () => {
     const view = await mapview();

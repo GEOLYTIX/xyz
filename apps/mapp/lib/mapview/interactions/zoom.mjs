@@ -30,6 +30,9 @@ export default function zoom(params, mapview = this) {
     ...params,
   };
 
+  // The finish method acts on its own interaction, which may no longer be the current mapview.interaction.
+  const interaction = mapview.interaction;
+
   mapview.interaction.Layer.getSource().clear();
 
   mapview.Map.addLayer(mapview.interaction.Layer);
@@ -55,14 +58,22 @@ export default function zoom(params, mapview = this) {
   mapview.Map.addInteraction(mapview.interaction.interaction);
 
   function finish() {
+    // The interaction is only finished once.
+    if (interaction.finished) return;
+
+    interaction.finished = true;
+
     mapview.Map.getTargetElement().style.cursor = 'auto';
 
-    mapview.Map.removeInteraction(mapview.interaction.interaction);
+    mapview.Map.removeInteraction(interaction.interaction);
 
-    mapview.Map.removeLayer(mapview.interaction.Layer);
+    mapview.Map.removeLayer(interaction.Layer);
 
-    mapview.interaction.Layer.getSource().clear();
+    interaction.Layer.getSource().clear();
 
-    mapview.interaction.callback?.();
+    interaction.callback?.();
+
+    // A callback may have started a new interaction.
+    if (mapview.interaction === interaction) delete mapview.interaction;
   }
 }

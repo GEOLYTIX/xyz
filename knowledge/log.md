@@ -1,5 +1,11 @@
 # Knowledge changes
 
+## 2026-12-03
+
+- [Location editing](workspace/location/editing.md) notes that saving keeps an
+  interaction started while the update is pending, and that a finished modify
+  or draw interaction only removes its own listeners and layers (#3179).
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

@@ -106,6 +106,9 @@ export default function draw(params, mapview = this) {
     ...params,
   };
 
+  // The escape and finish methods act on their own interaction, which may no longer be the current mapview.interaction.
+  const interaction = mapview.interaction;
+
   // Change cursor style over mapview element.
   mapview.Map.getTargetElement().style.cursor = 'crosshair';
 
@@ -118,7 +121,7 @@ export default function draw(params, mapview = this) {
   document.addEventListener('keyup', escape);
 
   function escape(e) {
-    e.key === 'Escape' && mapview.interaction.finish();
+    e.key === 'Escape' && interaction.finish();
   }
 
   // Create OL draw interaction.
@@ -187,10 +190,15 @@ export default function draw(params, mapview = this) {
   }
 
   function finish(feature) {
+    // The interaction is only finished once.
+    if (interaction.finished) return;
+
+    interaction.finished = true;
+
     document.removeEventListener('keyup', escape);
 
     // Remove snap interaction.
-    mapview.interaction.snap?.remove?.();
+    interaction.snap?.remove?.();
 
     // Reset the cursor style.
     mapview.Map.getTargetElement().style.cursor = 'default';
@@ -199,11 +207,14 @@ export default function draw(params, mapview = this) {
     mapview.popup(null);
 
     // Remove interaction from mapview.Map.
-    mapview.Map.removeInteraction(mapview.interaction.interaction);
+    mapview.Map.removeInteraction(interaction.interaction);
 
     // Remove draw Layer from mapview.Map.
-    mapview.Map.removeLayer(mapview.interaction.Layer);
+    mapview.Map.removeLayer(interaction.Layer);
 
-    mapview.interaction.callback?.(feature);
+    interaction.callback?.(feature);
+
+    // A callback may have started a new interaction.
+    if (mapview.interaction === interaction) delete mapview.interaction;
   }
 }

@@ -80,6 +80,11 @@ Restrict layers with editable entries to the users who edit them with layer
 - `layer.deleteLocation` adds a delete button to the location view.
 - `layer.toggleLocationViewEdits` starts the view read-only, with a button to
   switch editing on.[^view]
+- Saving restores the highlight interaction. An interaction started while the
+  update is pending, eg. a plugin's map click interaction after a modified
+  geometry is saved, is kept.[^decorate] A finished modify or draw
+  interaction only removes its own listeners and layers, and is deleted from
+  the mapview unless its callback started another interaction.
 
 ## Pitfalls
 
