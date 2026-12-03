@@ -16,9 +16,9 @@ A concept whose frontmatter does not parse fails on the branch and warns at
 the merge base: the modules it links cannot be compared.
 
 The changes are taken from the merge base of the branch with the base, so
-commits merged in from the base do not count. A file whose only change is the
-bump of the release version in the root package.json does not count either,
-so a release pull request passes. `--warn-only` reports failures
+commits merged in from the base do not count. When the release version in the
+root package.json changed, a file whose every changed line only replaces that
+version does not count either, so a release pull request passes. `--warn-only` reports failures
 as warnings, for changes which do not affect what a concept describes, or
 modules which no longer need a concept; CI passes it when a pull request has
 the `knowledge-unaffected` label.
@@ -216,15 +216,16 @@ export function releaseVersion(root, commit) {
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
-Whether a file diff only bumps the release version: every removed line equals
-its added line once the version `from` is replaced by `to`. A version which is
-part of a longer version, eg. 15.1.0 or 5.1.0-rc.1 for 5.1.0, is not replaced.
+Whether a hunk only bumps the release version: every removed line equals its
+added line once the version `from` is replaced by `to`. A version which is
+part of a longer version, eg. 15.1.0, 5.1.0-rc.1 or 5.1.0+build.1 for 5.1.0,
+is not replaced.
 */
 export function versionBumpOnly(removed, added, from, to) {
   if (!from || !to || from === to) return false;
   if (!removed.length || removed.length !== added.length) return false;
   const version = new RegExp(
-    `(?<![\\d.])${escapeRegExp(from)}(?![\\d.-])`,
+    `(?<![\\d.])${escapeRegExp(from)}(?![\\d.+-])`,
     'g',
   );
   return removed.every(
@@ -232,11 +233,21 @@ export function versionBumpOnly(removed, added, from, to) {
   );
 }
 
-/** The removed and added lines of each file in a zero-context git diff. */
+/**
+Whether every hunk of a file only bumps the release version. Lines are paired
+within a hunk, so a line moved to another hunk is a change.
+*/
+export const hunksBumpOnly = (hunks, from, to) =>
+  hunks.length > 0 &&
+  hunks.every(({ removed, added }) =>
+    versionBumpOnly(removed, added, from, to),
+  );
+
+/** The removed and added lines of each hunk of each file in a zero-context git diff. */
 export function diffLines(diff) {
   const files = new Map();
-  let file;
-  let hunk = false;
+  let hunks;
+  let hunk;
   for (const line of diff.split('\n')) {
     if (line.startsWith('diff --git ')) {
       // diff --git a/<path> b/<path>; renames are off, so both paths match.
@@ -245,15 +256,16 @@ export function diffLines(diff) {
       const path = paths.startsWith('a/')
         ? paths.slice(2, 2 + (paths.length - 5) / 2)
         : undefined;
-      file = { removed: [], added: [] };
-      if (path) files.set(path, file);
-      hunk = false;
-    } else if (line.startsWith('@@')) {
-      hunk = true;
-    } else if (file && hunk && line.startsWith('-')) {
-      file.removed.push(line.slice(1));
-    } else if (file && hunk && line.startsWith('+')) {
-      file.added.push(line.slice(1));
+      hunks = [];
+      if (path) files.set(path, hunks);
+      hunk = undefined;
+    } else if (hunks && line.startsWith('@@')) {
+      hunk = { removed: [], added: [] };
+      hunks.push(hunk);
+    } else if (hunk && line.startsWith('-')) {
+      hunk.removed.push(line.slice(1));
+    } else if (hunk && line.startsWith('+')) {
+      hunk.added.push(line.slice(1));
     }
   }
   return files;
@@ -285,12 +297,15 @@ export function changedFiles(root, base) {
       '--no-renames',
       '--no-color',
       '--no-ext-diff',
+      // Pin the header prefixes, which diff.noprefix or diff.mnemonicPrefix change.
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
       `${base}...HEAD`,
     ]),
   );
   return changed.filter((path) => {
-    const file = lines.get(path);
-    return !file || !versionBumpOnly(file.removed, file.added, from, to);
+    const hunks = lines.get(path);
+    return !hunks || !hunksBumpOnly(hunks, from, to);
   });
 }
 

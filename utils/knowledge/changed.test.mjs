@@ -15,6 +15,7 @@ import {
   conceptLinks,
   diffLines,
   freshness,
+  hunksBumpOnly,
   lostCoverage,
   malformedReport,
   mergeBase,
@@ -152,6 +153,8 @@ describe('knowledge freshness:', () => {
     const git = (...args) =>
       execFileSync('git', args, { cwd: root, encoding: 'utf8' });
     git('init', '-q', '-b', 'base');
+    // A user config without the a/ and b/ diff prefixes must not change the result.
+    git('config', 'diff.noprefix', 'true');
     git('add', '.');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'a');
     git('checkout', '-qb', 'branch');
@@ -213,6 +216,14 @@ describe('knowledge freshness:', () => {
     expect(
       versionBumpOnly(['"5.1.0-rc.1"'], ['"5.1.1-rc.1"'], '5.1.0', '5.1.1'),
     ).toBe(false);
+    expect(
+      versionBumpOnly(
+        ['"5.1.0+build.1"'],
+        ['"5.1.1+build.1"'],
+        '5.1.0',
+        '5.1.1',
+      ),
+    ).toBe(false);
     // An added or removed line, an unchanged line, or no change count.
     expect(versionBumpOnly(['5.1.0'], ['5.1.1', 'a'], '5.1.0', '5.1.1')).toBe(
       false,
@@ -220,6 +231,23 @@ describe('knowledge freshness:', () => {
     expect(versionBumpOnly(['a'], ['a'], '5.1.0', '5.1.1')).toBe(false);
     expect(versionBumpOnly([], [], '5.1.0', '5.1.1')).toBe(false);
     expect(versionBumpOnly(['5.1.0'], ['5.1.0'], '5.1.0', '5.1.0')).toBe(false);
+  });
+
+  it('pairs the version lines within each hunk', () => {
+    const bump = { removed: ["  v: '5.1.0',"], added: ["  v: '5.1.1',"] };
+    expect(hunksBumpOnly([bump, bump], '5.1.0', '5.1.1')).toBe(true);
+    // A line removed in one hunk and added, bumped, in another has moved.
+    expect(
+      hunksBumpOnly(
+        [
+          { removed: ["  v: '5.1.0',"], added: [] },
+          { removed: [], added: ["  v: '5.1.1',"] },
+        ],
+        '5.1.0',
+        '5.1.1',
+      ),
+    ).toBe(false);
+    expect(hunksBumpOnly([], '5.1.0', '5.1.1')).toBe(false);
   });
 
   it('collects the removed and added lines of each file of a diff', () => {
@@ -236,14 +264,27 @@ describe('knowledge freshness:', () => {
       '+++ b/dir/b c.js',
       '@@ -2,0 +3 @@',
       '+x',
+      '@@ -5 +5,0 @@',
+      '-y',
     ].join('\n');
     expect(diffLines(diff)).toEqual(
       new Map([
         [
           'a.md',
-          { removed: ['-- removed list item'], added: ['++ added list item'] },
+          [
+            {
+              removed: ['-- removed list item'],
+              added: ['++ added list item'],
+            },
+          ],
         ],
-        ['dir/b c.js', { removed: [], added: ['x'] }],
+        [
+          'dir/b c.js',
+          [
+            { removed: [], added: ['x'] },
+            { removed: ['y'], added: [] },
+          ],
+        ],
       ]),
     );
   });
