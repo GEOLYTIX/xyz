@@ -201,7 +201,7 @@ describe('ui/locations/view', () => {
     await layer.loading;
 
     expect((await getRecord(layer, location.id)).name).toBe('Saved');
-    expect(location.locks).toBe(0);
+    expect(Object.keys(location.locks)).toHaveLength(0);
     expect(location.view.inert).toBe(false);
     expect(location.view.classList).not.toContain('disabled');
     expect(save.style.display).toBe('none');

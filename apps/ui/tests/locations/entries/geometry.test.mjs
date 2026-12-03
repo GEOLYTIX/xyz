@@ -29,7 +29,7 @@ describe('ui/locations/entries/geometry', () => {
 
       const show = entry.show();
 
-      expect(location.locks).toBe(1);
+      expect(Object.values(location.locks)).toEqual(['geometry_api']);
       expect(location.view.inert).toBe(true);
       expect(location.view.classList).toContain('disabled');
 
@@ -37,7 +37,7 @@ describe('ui/locations/entries/geometry', () => {
 
       await show;
 
-      expect(location.locks).toBe(0);
+      expect(Object.keys(location.locks)).toHaveLength(0);
       expect(location.view.inert).toBe(false);
       expect(location.view.classList).not.toContain('disabled');
     });
@@ -51,7 +51,7 @@ describe('ui/locations/entries/geometry', () => {
 
       await expect(show).rejects.toThrow('api');
 
-      expect(location.locks).toBe(0);
+      expect(Object.keys(location.locks)).toHaveLength(0);
       expect(location.view.inert).toBe(false);
     });
 
@@ -60,7 +60,7 @@ describe('ui/locations/entries/geometry', () => {
 
       const show = entry.show();
 
-      expect(location.locks).toBe(0);
+      expect(Object.keys(location.locks)).toHaveLength(0);
 
       request.resolve();
 

@@ -476,7 +476,7 @@ describe('location update', () => {
     expect(alert).toHaveBeenCalledWith({
       text: mapp.dictionary.location_update_failed,
     });
-    expect(location.locks).toBe(0);
+    expect(Object.keys(location.locks)).toHaveLength(0);
     expect(location.view.inert).toBe(false);
     expect(location.view.classList).not.toContain('disabled');
 
@@ -500,7 +500,7 @@ describe('location update', () => {
 
     await location.update();
 
-    expect(location.locks).toBe(1);
+    expect(Object.keys(location.locks)).toHaveLength(1);
     expect(location.view.inert).toBe(true);
     expect(location.view.classList).toContain('disabled');
 
@@ -538,19 +538,19 @@ describe('location update', () => {
     category.newValue = 'c';
     const second = location.update();
 
-    expect(location.locks).toBe(2);
+    expect(Object.keys(location.locks)).toHaveLength(2);
 
     requests[0].resolve(1);
     await first;
 
     // The second update is pending.
-    expect(location.locks).toBe(1);
+    expect(Object.keys(location.locks)).toHaveLength(1);
     expect(location.view.inert).toBe(true);
 
     requests[1].resolve(1);
     await second;
 
-    expect(location.locks).toBe(0);
+    expect(Object.keys(location.locks)).toHaveLength(0);
     expect(location.view.inert).toBe(false);
   });
 
@@ -565,7 +565,7 @@ describe('location update', () => {
 
     await expect(location.update()).rejects.toThrow('network');
 
-    expect(location.locks).toBe(0);
+    expect(Object.keys(location.locks)).toHaveLength(0);
     expect(location.view.inert).toBe(false);
   });
 });
@@ -576,12 +576,13 @@ describe('location lock', () => {
 
     location.view = document.createElement('div');
 
-    expect(location.locks).toBe(0);
+    expect(location.locks).toEqual({});
 
-    const releaseA = location.lock();
-    const releaseB = location.lock();
+    const releaseA = location.lock('plugin');
+    const releaseB = location.lock('plugin');
 
-    expect(location.locks).toBe(2);
+    // Locks with the same id are separate locks.
+    expect(Object.values(location.locks)).toEqual(['plugin', 'plugin']);
     expect(location.view.inert).toBe(true);
     expect(location.view.classList).toContain('disabled');
 
@@ -590,27 +591,63 @@ describe('location lock', () => {
     // A release releases its own lock only once.
     releaseA();
 
-    expect(location.locks).toBe(1);
+    expect(Object.values(location.locks)).toEqual(['plugin']);
     expect(location.view.inert).toBe(true);
     expect(location.view.classList).toContain('disabled');
 
     releaseB();
 
-    expect(location.locks).toBe(0);
+    expect(location.locks).toEqual({});
     expect(location.view.inert).toBe(false);
     expect(location.view.classList).not.toContain('disabled');
   });
 
-  it('counts the locks of a location without a view', async () => {
+  it('stores the lock with its unique key as id without an id param', async () => {
     const location = await scratch();
 
     const release = location.lock();
 
-    expect(location.locks).toBe(1);
+    const [[key, id]] = Object.entries(location.locks);
+
+    expect(id).toBe(key);
+
+    // The unique key is not reused by another location.
+    const other = await scratch();
+
+    const releaseOther = other.lock();
+
+    expect(Object.keys(other.locks)).not.toContain(key);
+
+    releaseOther();
+    release();
+
+    expect(location.locks).toEqual({});
+  });
+
+  it('names the holder of the update lock', async () => {
+    const location = await scratch();
+
+    entry(location, 'category').newValue = 'b';
+
+    const update = location.update();
+
+    expect(Object.values(location.locks)).toEqual(['location_update']);
+
+    await update;
+
+    expect(location.locks).toEqual({});
+  });
+
+  it('stores the locks of a location without a view', async () => {
+    const location = await scratch();
+
+    const release = location.lock();
+
+    expect(Object.keys(location.locks)).toHaveLength(1);
 
     release();
 
-    expect(location.locks).toBe(0);
+    expect(Object.keys(location.locks)).toHaveLength(0);
   });
 
   it('applies the lock state to a view assigned after the lock', async () => {

@@ -192,7 +192,7 @@ async function upload(e, entry) {
   };
 
   // Location view must be locked while uploading resource.
-  const release = entry.location.lock();
+  const release = entry.location.lock('cloudinary_upload');
 
   try {
     const reader = new FileReader();
@@ -405,7 +405,7 @@ The method locks the location view while updating the location data and re-creat
 @property {HTMLElement} entry.node The location view element which holds the cloudinary interface elements.
 */
 async function updateLocation(entry) {
-  const release = entry.location.lock();
+  const release = entry.location.lock('cloudinary_update');
 
   try {
     await mapp.utils.xhr({

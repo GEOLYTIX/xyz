@@ -92,7 +92,7 @@ export default function infoj(location, infoj_order) {
   let keyIdx = 0;
 
   // The entries of a view which is locked when the render starts, eg. by a pending location update, are processed.
-  const locks = location.locks;
+  const locks = new Set(Object.keys(location.locks ?? {}));
   const disabled = location.view?.classList.contains('disabled');
 
   // Iterate through info fields and add to info table.
@@ -101,7 +101,7 @@ export default function infoj(location, infoj_order) {
 
     // The entries after an entry which locked or disabled the view, eg. a blocking geometry entry awaiting its api() method, are not processed.
     if (
-      location.locks > locks ||
+      Object.keys(location.locks ?? {}).some((key) => !locks.has(key)) ||
       (!disabled && location.view?.classList.contains('disabled'))
     )
       break;

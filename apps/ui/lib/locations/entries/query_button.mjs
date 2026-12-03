@@ -94,7 +94,7 @@ async function query(entry) {
   }
 
   // Lock the location view until the query has been resolved.
-  const release = entry.location.lock();
+  const release = entry.location.lock('query_button');
 
   try {
     await runQuery(entry);

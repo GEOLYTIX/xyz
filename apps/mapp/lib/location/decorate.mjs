@@ -31,7 +31,7 @@ A decorated mapp location.
 @property {function} getExtent {@link module:/location/decorate~getExtent}
 @property {function} flyTo {@link module:/location/decorate~flyTo}
 @property {function} lock {@link module:/location/decorate~lock}
-@property {number} locks The number of location view locks which have not been released.
+@property {Object} locks The location view locks which have not been released, keyed by a unique lock key with the id of the lock holder as value.
 @property {function} lockView {@link module:/location/decorate~lockView}
 @property {function} removeEdits {@link module:/location/decorate~removeEdits}
 @property {function} restoreEdits {@link module:/location/decorate~restoreEdits}
@@ -61,7 +61,7 @@ export default function decorate(location) {
     flyTo,
     Layers: [],
     lock,
-    locks: 0,
+    locks: {},
     lockView,
     removeLayer,
     remove,
@@ -191,7 +191,7 @@ The location view is locked from the call of the update method until the update 
 @returns {Promise<Error|undefined>} Resolves once the update has completed.
 */
 function update(callback) {
-  const release = this.lock();
+  const release = this.lock('location_update');
 
   // Chain the update to the completion of any pending location update.
   const pending = (this.updatePending ?? Promise.resolve())
@@ -332,6 +332,9 @@ async function updateLocation(callback) {
   this.updateCallbacks?.forEach((fn) => typeof fn === 'function' && fn(this));
 }
 
+// The counter for the unique keys of location locks.
+let lockKey = 0;
+
 /**
 @function lock
 @this location
@@ -339,14 +342,14 @@ async function updateLocation(callback) {
 @description
 The lock method locks the location view until the returned release function is called.
 
-Locks are counted per location. The location view stays locked until every lock has been released. The release function releases only the lock it was returned for, and only once.
+Every lock is stored in the location.locks object with a unique key. The value is the id param, which names the holder of the lock, eg. `location_update`. The id does not need to be unique: two locks with the same id are separate locks, each released by its own release function.
 
-A locked location view is inert, which blocks pointer and keyboard input including an element which has focus, and has the `disabled` class for the style.
+The location view stays locked until every lock has been released. A locked location view is inert, which blocks pointer and keyboard input including an element which has focus, and has the `disabled` class for the style.
 
 Async operations which must prevent edits of the location, eg. requests which update or replace location values, must hold a lock instead of toggling the `disabled` class of the location view. A render of the location view, or another operation completing, does not release the lock.
 
 ```js
-const release = location.lock();
+const release = location.lock('my_plugin');
 try {
   await request();
 } finally {
@@ -354,24 +357,37 @@ try {
 }
 ```
 
-@returns {function} The release function for the lock.
+@param {string} [id] The id of the lock holder. Defaults to the unique key of the lock.
+@returns {function} The {@link module:/location/decorate~release} function for the lock.
 */
-function lock() {
-  this.locks++;
+function lock(id) {
+  const location = this;
 
-  this.lockView();
+  const key = `lock_${++lockKey}`;
 
-  let released = false;
+  location.locks[key] = id ?? key;
 
-  return () => {
-    if (released) return;
+  location.lockView();
 
-    released = true;
+  /**
+  @function release
 
-    this.locks--;
+  @description
+  The release function is returned by the location.lock() method for the lock it has taken.
 
-    this.lockView();
-  };
+  The lock is deleted from the location.locks object and the lock state is applied to the location view. The view is enabled if no other lock is held.
+
+  The release function releases only the lock it was returned for. A lock which has already been released is not released again.
+  */
+  function release() {
+    if (!Object.hasOwn(location.locks, key)) return;
+
+    delete location.locks[key];
+
+    location.lockView();
+  }
+
+  return release;
 }
 
 /**
@@ -386,7 +402,7 @@ The location view render calls the lockView method, so that a render neither rel
 function lockView() {
   if (!this.view) return;
 
-  const locked = this.locks > 0;
+  const locked = Object.keys(this.locks ?? {}).length > 0;
 
   this.view.inert = locked;
 

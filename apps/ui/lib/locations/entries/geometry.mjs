@@ -177,7 +177,9 @@ async function show() {
 
   if (!this.value && this.api) {
     // Lock the location view while awaiting the API response.
-    const release = this.blocking ? this.location.lock() : undefined;
+    const release = this.blocking
+      ? this.location.lock('geometry_api')
+      : undefined;
 
     try {
       await this.api(this);

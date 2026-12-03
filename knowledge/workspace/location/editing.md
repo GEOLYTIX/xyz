@@ -96,9 +96,11 @@ A value set while the save is pending, eg. by a plugin, isn't saved with it.
 The view keeps the value, shows the save button and leaves editing switched
 on.[^view]
 
-Plugins hold the lock with `location.lock()` and call the returned release
-function in a `finally` block. The view stays locked until every holder has
-released its lock.
+Plugins hold the lock with `location.lock(id)` and call the returned
+`release` function in a `finally` block. The view stays locked until every
+holder has released its lock. `location.locks` lists the held locks with the
+`id` of each holder, eg. `location_update`, `query_button` or
+`geometry_api`; locks with the same `id` are separate locks.
 
 ## Pitfalls
 
