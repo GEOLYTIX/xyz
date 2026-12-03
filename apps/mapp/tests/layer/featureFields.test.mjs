@@ -98,6 +98,22 @@ describe('layer/featureFields', () => {
       expect(l.style.icon_scaling.max).toBe(7);
     });
 
+    it('logs an icon_scaling field without featureFields and does not reject', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      // The icon_scaling field is not in the params.fields.
+      const l = layer({ icon_scaling: { field: 'size' } });
+
+      featureFields.reset(l);
+
+      await expect(featureFields.process(l)).resolves.toBeUndefined();
+
+      expect(consoleError).toHaveBeenCalledWith(expect.any(TypeError));
+      expect(l.style.icon_scaling.max).toBeUndefined();
+    });
+
     it('does not draw the legend for a theme without distribution', async () => {
       const drawLegend = vi.spyOn(mapp.layer, 'drawLegend');
 
@@ -292,12 +308,18 @@ describe('layer/featureFields', () => {
       expect(jenks).toHaveBeenCalledWith([1, 2], 2);
     });
 
-    it('returns if simpleStatistics fails to load', async () => {
-      vi.spyOn(mapp.layer, 'drawLegend').mockImplementation(() => {});
+    it('logs a failed simpleStatistics import without drawing the legend', async () => {
+      const drawLegend = vi
+        .spyOn(mapp.layer, 'drawLegend')
+        .mockImplementation(() => {});
 
-      vi.spyOn(mapp.utils, 'simpleStatistics').mockResolvedValue(
-        new Error('offline'),
-      );
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const err = new Error('offline');
+
+      vi.spyOn(mapp.utils, 'simpleStatistics').mockResolvedValue(err);
 
       const l = layer(
         {
@@ -314,10 +336,14 @@ describe('layer/featureFields', () => {
 
       l.featureFields.value.values.push(1);
 
-      await featureFields.process(l);
+      await expect(featureFields.process(l)).resolves.toBeUndefined();
 
+      expect(consoleError).toHaveBeenCalledWith(err);
       expect(l.featureFields.value.jenks).toBeUndefined();
       expect(l.style.theme.categories[0].value).toBe(3);
+      expect(drawLegend).not.toHaveBeenCalled();
+      expect(l.L.changed).not.toHaveBeenCalled();
+      expect(featureFields.distributionReady(l)).toBe(false);
     });
   });
 });
