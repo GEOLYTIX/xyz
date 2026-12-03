@@ -61,6 +61,19 @@ describe('mapview interactions finish', () => {
     expect(view.interaction.interaction).toBeInstanceOf(ol.interaction.Draw);
   });
 
+  it('is bound to the mapview as interactions.finish', async () => {
+    const view = await mapview();
+
+    const finish = vi.fn();
+
+    view.interaction = { finish };
+
+    view.interactions.finish();
+
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(view.interaction).toBeUndefined();
+  });
+
   it('warns and returns if interaction callbacks keep starting interactions', async () => {
     const view = await mapview();
 

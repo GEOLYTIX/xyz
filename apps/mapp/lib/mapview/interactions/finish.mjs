@@ -3,6 +3,8 @@
 
 The module exports the finishCurrent method which the interaction methods call before they assign a new mapview.interaction.
 
+The method is bound to a mapview as mapview.interactions.finish() in the [decorator]{@link module:/mapview~decorate} method. Plugins which assign their own mapview.interaction call it instead of mapview.interaction.finish().
+
 @module /mapview/interactions/finish
 */
 
@@ -21,9 +23,9 @@ An interaction whose finish method doesn't delete the mapview.interaction is del
 
 Interaction callbacks which keep starting new interactions are a cycle. The method warns and returns after a number of finished interactions.
 
-@param {mapview} mapview The mapview of the current interaction.
+@param {mapview} [mapview] The mapview of the current interaction. Defaults to the bound mapview [this].
 */
-export default function finishCurrent(mapview) {
+export default function finishCurrent(mapview = this) {
   for (let count = 0; mapview.interaction; count++) {
     if (count === MAX_FINISH) {
       console.warn(

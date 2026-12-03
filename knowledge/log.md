@@ -7,6 +7,8 @@
   highlight, modify, draw or zoom interaction only removes its own listeners
   and layers. A new interaction also finishes an interaction started by the
   callback of the finished interaction (#3179).
+- [Plugin authoring](plugins/authoring.md) adds a pitfall: a plugin with its
+  own interaction starts it with `mapview.interactions.finish()` (#3179).
 
 ## 2026-12-02
 
