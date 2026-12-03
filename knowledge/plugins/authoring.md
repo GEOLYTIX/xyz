@@ -131,8 +131,10 @@ for, eg. `v5.0.0/`, so a workspace pins the version its deployment runs.
 - A plugin which assigns its own `mapview.interaction` calls
   `mapview.interactions.finish()` first, not `mapview.interaction.finish()`.
   It also finishes an interaction which the finished interaction's callback
-  started.[^finish] The plugin's `finish` removes only its own listeners and
-  deletes `mapview.interaction` only while it is still current.
+  started.[^finish] It returns `false` if an interaction is still current
+  after a cycle of callbacks; the plugin then does not assign its own. The
+  plugin's `finish` removes only its own listeners and deletes
+  `mapview.interaction` only while it is still current.
 
 [^mapview]: mapview/_mapview.mjs mapviewPromise and executePlugin
 [^layer]: layer/decorate.mjs

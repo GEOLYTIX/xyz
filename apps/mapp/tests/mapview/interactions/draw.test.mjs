@@ -352,6 +352,28 @@ describe('mapview interactions draw', () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
+  // https://github.com/GEOLYTIX/xyz/pull/3180#discussion_r4790154200: the context menu popup is shown after a timeout. The escape key finishes and deletes the interaction before the timeout.
+  it('does not show the context menu if finished before the popup timeout', async () => {
+    const view = await mapview();
+
+    const callback = vi.fn();
+
+    view.interactions.draw({ type: 'Polygon', callback });
+
+    view.Map.renderSync();
+
+    drawPolygon(view);
+
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+
+    expect(callback).toHaveBeenCalledWith(undefined);
+
+    // Wait for the timeout of the context menu popup.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(view.popup()).toBeFalsy();
+  });
+
   it('removes the snap interaction on finish', async () => {
     const view = await mapview();
 

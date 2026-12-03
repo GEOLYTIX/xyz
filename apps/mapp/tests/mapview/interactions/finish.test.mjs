@@ -74,7 +74,7 @@ describe('mapview interactions finish', () => {
     expect(view.interaction).toBeUndefined();
   });
 
-  it('warns and returns if interaction callbacks keep starting interactions', async () => {
+  it('warns and returns false if interaction callbacks keep starting interactions', async () => {
     const view = await mapview();
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -86,10 +86,45 @@ describe('mapview interactions finish', () => {
 
     view.interaction = { finish };
 
-    finishCurrent(view);
+    expect(finishCurrent(view)).toBe(false);
 
     expect(finish).toHaveBeenCalledTimes(10);
     expect(warn).toHaveBeenCalledTimes(1);
+
+    delete view.interaction;
+  });
+
+  it('returns true if no interaction is current', async () => {
+    const view = await mapview();
+
+    view.interaction = { finish: vi.fn() };
+
+    expect(finishCurrent(view)).toBe(true);
+  });
+
+  it('does not replace an interaction which could not be finished', async () => {
+    const view = await mapview();
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    // Each finish starts another interaction.
+    const finish = vi.fn(() => {
+      view.interaction = { finish };
+    });
+
+    view.interaction = { finish };
+
+    view.interactions.draw({ type: 'Polygon' });
+
+    // The interaction started by the last finish is still current.
+    expect(view.interaction.finish).toBe(finish);
+
+    // The draw interaction was not added to the map.
+    expect(
+      view.Map.getInteractions()
+        .getArray()
+        .some((interaction) => interaction instanceof ol.interaction.Draw),
+    ).toBe(false);
 
     delete view.interaction;
   });

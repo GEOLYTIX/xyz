@@ -22,7 +22,8 @@ Defines the behaviour for a draw interaction performed on the map.
 */
 export default function draw(params, mapview = this) {
   // Finish the current interaction and any interaction started by its callback.
-  finishCurrent(mapview);
+  // The current interaction must not be overwritten if it could not be finished.
+  if (!finishCurrent(mapview)) return;
 
   // Assign params onto the defaults as mapview.interaction.
   mapview.interaction = {
