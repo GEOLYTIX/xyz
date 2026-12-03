@@ -265,6 +265,8 @@ async function generateMinMax(layer, filter) {
   const queryParams = mapp.utils.queryParams({
     layer: layer,
     queryparams: {
+      // The geom for the current zoom level of a layer with zoom level geoms is required for a viewport query.
+      geom: true,
       table: filterTable(layer),
       template: filter.minmax_query || 'field_minmax',
       field: filter.field,
@@ -496,7 +498,7 @@ Returns a promise which resolves to the distinct values of the filter field.
 
 The distinct_values query is filtered by the current filter of other fields. The current filter of the field itself must not restrict its own values. The query is restricted to the viewport of the mapview if the layer filter are restricted to the viewport.
 
-The query params string is the key of the distinct values. The values are only queried again if the params string has changed, eg. for a change of the current filter of another field, of the viewport for a viewport filter, or of the zoom level table. The promise is assigned as filter.distinct.values before the query resolves, so that concurrent calls share a single query. A failed query is not kept, it is queried again on the next call.
+The query params string is the key of the distinct values. The values are only queried again if the params string has changed, eg. for a change of the current filter of another field, of the viewport for a viewport filter, or of the zoom level table or geom. The promise is assigned as filter.distinct.values before the query resolves, so that concurrent calls share a single query. A failed query is not kept, it is queried again on the next call. A query which returned no rows is kept as an empty array.
 
 @param {layer} layer MAPP layer typedef object.
 @param {Object} filter The in or ni filter object.
@@ -504,13 +506,15 @@ The query params string is the key of the distinct values. The values are only q
 @property {Object} [filter.distinct] The params string and the promise of the last distinct values query.
 @property {Boolean} [layer.filter.viewport] The filter are restricted to the mapview viewport.
 
-@returns {Promise<Array|undefined>} The distinct values of the field. Undefined if the query failed or returned no rows.
+@returns {Promise<Array|undefined>} The distinct values of the field. An empty array if the query returned no rows. Undefined if the query failed.
 */
 function distinctValues(layer, filter) {
   const params = mapp.utils.queryParams({
     layer,
     queryparams: {
       field: filter.field,
+      // The geom for the current zoom level of a layer with zoom level geoms is required for a viewport query.
+      geom: true,
       table: filterTable(layer),
       template: 'distinct_values',
     },
@@ -533,8 +537,8 @@ function distinctValues(layer, filter) {
   distinct.values = mapp.utils
     .xhr(`${layer.mapview.host}/api/query?${paramString}`)
     .then((response) => {
-      // The xhr method returns an Error for a failed request. The response is null for a query which returned no rows.
-      if (!response || response instanceof Error) {
+      // The xhr method returns an Error for a failed request.
+      if (response instanceof Error) {
         console.warn(
           `Distinct values query did not return any values for field ${filter.field}`,
         );
@@ -544,6 +548,9 @@ function distinctValues(layer, filter) {
 
         return;
       }
+
+      // The response is null for a query which returned no rows, eg. for a viewport without locations.
+      if (!response) return [];
 
       return (
         [response]
@@ -596,7 +603,14 @@ async function filter_in(layer, filter) {
     ? filter[filter.type]
     : await distinctValues(layer, filter);
 
-  if (!values) {
+  // The dropdown and searchbox refresh empty values on focus. The checkboxes would not be refreshed.
+  const refreshable =
+    filter.dropdown ||
+    filter.dropdown_pills ||
+    filter.dropdown_search ||
+    filter.searchbox;
+
+  if (!values || (!values.length && !refreshable)) {
     // Set a div with a message that the field contains no data.
     return mapp.utils.html.node`<div>${mapp.dictionary.no_data_filter}</div>`;
   }
@@ -612,7 +626,12 @@ async function filter_in(layer, filter) {
   async function refresh() {
     if (configured) return;
 
-    const update = await distinctValues(layer, filter);
+    const pending = distinctValues(layer, filter);
+
+    const update = await pending;
+
+    // A pending query may be replaced by a query with changed params. Only the result of the current query must update the values.
+    if (filter.distinct?.values !== pending) return;
 
     if (!update || update === values) return;
 
@@ -681,8 +700,12 @@ async function filter_in(layer, filter) {
   if (filter.searchbox) {
     const searchbox_filter = mapp.utils.html.node`<div class="filter">`;
 
-    // The values are refreshed on focus of the search input.
-    searchbox_filter.addEventListener('focusin', refresh);
+    // The values are refreshed on focus of the search input. The search is repeated with the current input value to replace the suggestions of the previous values.
+    searchbox_filter.addEventListener('focusin', async () => {
+      if (await refresh()) {
+        searchbox.searchFunction({ target: searchbox.input });
+      }
+    });
 
     const pillComponent = mapp.ui.elements.pills({
       // current filter values added as pills on creation.

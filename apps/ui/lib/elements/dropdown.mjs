@@ -79,7 +79,7 @@ export default function dropdown(params) {
 @description
 Replaces the entries of a dropdown in place. The select element and search input keep focus, eg. for entries which are queried when the dropdown is focused.
 
-The selected sets are rebuilt from the entries flagged as selected. A pill is only added for a selected entry without a pill. Pills of entries which are no longer selected are not removed. The caller must keep a selected value in the entries to keep its pill consistent with the selected sets.
+The selected sets are rebuilt from the entries flagged as selected. A pill is only added for a selected entry without a pill. The update does not call the callback. Pills of entries which are no longer selected are not removed. The caller must keep a selected value in the entries to keep its pill consistent with the selected sets.
 
 @param {Object} params The dropdown element object.
 @param {Array} entries Array of entry objects in the same format as the params.entries of the dropdown method.
@@ -93,7 +93,14 @@ function update(params, entries) {
 
   params.entries = entries.filter((entry) => entry.option !== '');
 
-  params.options = optionElements(params);
+  // Pills added for selected entries must not call the callback.
+  params.updating = true;
+
+  try {
+    params.options = optionElements(params);
+  } finally {
+    delete params.updating;
+  }
 
   params.placeHolderOption.textContent = placeholderText(params);
 
@@ -296,6 +303,9 @@ function pillsElement(params) {
 
   params.pills = mapp.ui.elements.pills({
     addCallback: () => {
+      // The update of the entries must not call the callback with a partial selection.
+      if (params.updating) return;
+
       params.callback?.(null, [...params.selectedOptions]);
     },
     pills: [...params.selectedTitles],

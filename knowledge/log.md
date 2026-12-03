@@ -5,7 +5,8 @@
 - [Entry filters](workspace/layer/filter-entries.md): `in` and `ni` distinct
   values respect `layer.filter.viewport` and are queried again on card
   creation or dropdown and searchbox focus when the other filters, the
-  viewport or the table changed.
+  viewport or the table changed. The distinct and min max queries send the
+  zoom level geom.
 
 ## 2026-12-02
 

@@ -330,6 +330,35 @@ describe('ui/elements/dropdown', () => {
     });
   });
 
+  describe('update pills', () => {
+    // https://github.com/GEOLYTIX/xyz/pull/3177#discussion_r4787337505
+    it('adds a pill for a selected entry without calling the callback', () => {
+      const callback = vi.fn();
+
+      const params = { entries: entries(), multi: true, pills: true, callback };
+
+      dropdown(params);
+
+      select(params, 0);
+
+      callback.mockClear();
+
+      params.update([
+        { title: 'Aldi', option: 'aldi', selected: true },
+        { title: 'Asda', option: 'asda', selected: true },
+      ]);
+
+      expect(
+        [...params.pills.container.querySelectorAll('.pill')].map(
+          (pill) => pill.dataset.value,
+        ),
+      ).toEqual(['Aldi', 'Asda']);
+      expect(selected(params)).toEqual(['aldi', 'asda']);
+      expect(callback).not.toHaveBeenCalled();
+      expect(params).not.toHaveProperty('updating');
+    });
+  });
+
   describe('search', () => {
     /**
     Selects a datalist option for the search input like a user, which inserts the option value as replacement text.

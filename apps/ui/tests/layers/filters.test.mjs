@@ -659,10 +659,31 @@ describe('ui/layers/filters', () => {
         west: 0,
       });
 
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-      expect(await filters.distinctValues(layer, filter)).toBeUndefined();
+      // A query without rows is kept as an empty array.
+      expect(await filters.distinctValues(layer, filter)).toEqual([]);
+      expect(await filters.distinctValues(layer, filter)).toEqual([]);
       expect(distinctQueries(xhr)).toHaveLength(2);
+    });
+
+    // https://github.com/GEOLYTIX/xyz/pull/3177#discussion_r4787385855
+    it('sends the zoom level geom of a layer with geoms', async () => {
+      const layer = await retailPoints();
+
+      layer.geoms = { 0: 'geom_p_4326' };
+      delete layer.geom;
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const values = await filters.distinctValues(layer, {
+        field: 'fascia',
+        type: 'in',
+      });
+
+      const url = new URL(distinctQueries(xhr)[0][0]);
+
+      expect(url.searchParams.get('geom')).toBe('geom_p_4326');
+      expect(url.searchParams.has('viewport')).toBe(true);
+      expect(values).toHaveLength(31);
     });
 
     it('does not keep a failed query', async () => {
@@ -831,6 +852,143 @@ describe('ui/layers/filters', () => {
         .toEqual(['Lidl']);
 
       expect(search('L')).toEqual(['Lidl']);
+    });
+  });
+
+  describe('in and ni refresh races', () => {
+    // https://github.com/GEOLYTIX/xyz/pull/3177#discussion_r4787385874
+    it('does not replace the values with the result of a replaced query', async () => {
+      const layer = await retailPoints();
+
+      mockApplyFilter();
+
+      const node = await filters.in(layer, {
+        dropdown: true,
+        field: 'fascia',
+        type: 'in',
+      });
+
+      const select = node.querySelector('select');
+
+      const xhr = mapp.utils.xhr;
+
+      const pending = [];
+
+      // Hold the distinct_values queries until resolved by the test.
+      vi.spyOn(mapp.utils, 'xhr').mockImplementation((url) => {
+        const query = xhr(url);
+
+        if (!String(url).includes('template=distinct_values')) return query;
+
+        return new Promise((resolve) =>
+          pending.push(() => {
+            resolve(query);
+            return query;
+          }),
+        );
+      });
+
+      // The first query is replaced by a query for a changed filter.
+      layer.filter.current.retailer = { in: ['Aldi'] };
+
+      select.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      layer.filter.current.retailer = { in: ['Lidl'] };
+
+      select.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      await expect.poll(() => pending.length).toBe(2);
+
+      // The current query resolves first.
+      pending[1]();
+
+      await expect.poll(() => select.options.length).toBe(2);
+
+      expect(select.options[1].value).toBe('Lidl');
+
+      await pending[0]();
+
+      // The refresh of the replaced query has settled after a macrotask.
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect([...select.options].slice(1).map((o) => o.value)).toEqual([
+        'Lidl',
+      ]);
+    });
+
+    // https://github.com/GEOLYTIX/xyz/pull/3177#discussion_r4787337636
+    it('refreshes a dropdown created without values', async () => {
+      const layer = await retailPoints();
+
+      mockApplyFilter();
+
+      const bounds = vi.spyOn(layer.mapview, 'getBounds').mockReturnValue({
+        east: 1,
+        north: 1,
+        south: 0,
+        west: 0,
+      });
+
+      const node = await filters.in(layer, {
+        dropdown: true,
+        field: 'fascia',
+        type: 'in',
+      });
+
+      const select = node.querySelector('select');
+
+      // Only the placeholder option.
+      expect(select.options).toHaveLength(1);
+
+      bounds.mockRestore();
+
+      select.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      await expect.poll(() => select.options.length).toBe(32);
+    });
+
+    it('returns a no data message for checkboxes without values', async () => {
+      const layer = await retailPoints();
+
+      vi.spyOn(layer.mapview, 'getBounds').mockReturnValue({
+        east: 1,
+        north: 1,
+        south: 0,
+        west: 0,
+      });
+
+      const node = await filters.in(layer, { field: 'fascia', type: 'in' });
+
+      expect(node.textContent).toBe(mapp.dictionary.no_data_filter);
+    });
+
+    // https://github.com/GEOLYTIX/xyz/pull/3177#discussion_r4787337867
+    it('redraws the searchbox suggestions after a refresh', async () => {
+      const layer = await retailPoints();
+
+      mockApplyFilter();
+
+      const filter = { field: 'fascia', searchbox: true, type: 'in' };
+
+      const node = await filters.in(layer, filter);
+
+      const input = node.querySelector('input[type=search]');
+
+      const suggestions = () =>
+        [...node.querySelectorAll('.searchbox li')].map((li) =>
+          li.textContent.trim(),
+        );
+
+      input.value = 'L';
+      input.dispatchEvent(new Event('input'));
+
+      expect(suggestions().length).toBeGreaterThan(1);
+
+      layer.filter.current.retailer = { in: ['Lidl'] };
+
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      await expect.poll(suggestions).toEqual(['Lidl']);
     });
   });
 
