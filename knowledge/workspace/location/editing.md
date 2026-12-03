@@ -108,9 +108,9 @@ holder has released its lock. `location.locks` lists the held locks with the
   precedence in the numeric entry. Use `edit.step`.
 - `layer.edit.delete` and `layer.draw.delete` are legacy forms of
   `deleteLocation`.
-- Adding the `disabled` class to `location.view` isn't a lock. The next
-  render removes it, and it doesn't block the keyboard. Use
-  `location.lock()`.
+- The `disabled` class of `location.view` isn't a lock: a render removes
+  it, and it doesn't block the keyboard. Removed while a lock is held, the
+  view looks enabled but stays inert. Use `location.lock()`.
 
 # Examples
 

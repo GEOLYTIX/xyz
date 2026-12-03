@@ -251,6 +251,25 @@ describe('ui/locations/view', () => {
     expect((await getRecord(layer, location.id)).name).toBe('Locked');
   });
 
+  it('applies a lock taken before the view is created', async () => {
+    const { location } = await scratchLocation();
+
+    const release = location.lock('test');
+
+    // Create a new view for the locked location.
+    mapp.ui.locations.view(location);
+
+    expect(location.view.inert).toBe(true);
+    expect(location.view.classList).toContain('disabled');
+
+    // The entries of the view are created.
+    expect(input(location, 'name')).toBeTruthy();
+
+    release();
+
+    expect(location.view.inert).toBe(false);
+  });
+
   it('enables a view which is disabled without a lock when it is rendered', async () => {
     const { location } = await scratchLocation();
 

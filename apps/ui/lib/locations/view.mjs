@@ -120,6 +120,9 @@ export default function view(location) {
     header: header,
   });
 
+  // A lock taken before the view is created, eg. by an update, is applied to the view.
+  location.lockView();
+
   location.viewEntries = location.view.appendChild(
     mapp.ui.locations.infoj(location),
   );
