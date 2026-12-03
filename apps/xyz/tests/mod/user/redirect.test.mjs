@@ -52,9 +52,13 @@ describe('redirect:', async () => {
     const cookies = res.getHeader('Set-Cookie');
     const token = cookies[0].match(/^TEST_APP=([^;]+)/)[1];
 
-    expect(aclFn).toHaveBeenCalledWith(expect.stringContaining('approved'), [
-      'test@example.com',
-    ]);
+    expect(aclFn).toHaveBeenCalledWith(
+      expect.stringContaining('array_append(access_log, $2)'),
+      [
+        'test@example.com',
+        expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d@/),
+      ],
+    );
     expect(jwt.verify(token, 'test-secret')).toMatchObject({
       admin: true,
       email: 'test@example.com',
@@ -68,6 +72,34 @@ describe('redirect:', async () => {
     expect(cookies[1]).toEqual('TEST_APP_redirect=null; Max-Age=0; undefined');
     expect(res.statusCode).toBe(302);
     expect(res.getHeader('location')).toBe('/app/dashboard');
+  });
+
+  it('appends the forwarded address to the access_log entry', async () => {
+    aclFn.mockResolvedValueOnce([
+      { approved: true, email: 'test@example.com', verified: true },
+    ]);
+
+    const { req, res } = createMocks({
+      headers: { 'x-forwarded-for': '203.0.113.7' },
+    });
+
+    await redirect(req, res, { email: 'test@example.com', lookup: true });
+
+    expect(aclFn.mock.calls[0][1][1]).toMatch(/@203\.0\.113\.7$/);
+  });
+
+  it('does not write an unsafe forwarded header into the access_log', async () => {
+    aclFn.mockResolvedValueOnce([
+      { approved: true, email: 'test@example.com', verified: true },
+    ]);
+
+    const { req, res } = createMocks({
+      headers: { 'x-forwarded-for': "1.2.3.4'); DROP TABLE x;--" },
+    });
+
+    await redirect(req, res, { email: 'test@example.com', lookup: true });
+
+    expect(aclFn.mock.calls[0][1][1]).toMatch(/@undefined$/);
   });
 
   it('rejects missing ACL users instead of signing the provided user', async () => {
