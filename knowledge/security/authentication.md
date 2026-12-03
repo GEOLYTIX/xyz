@@ -57,7 +57,13 @@ for accounts with the `api` field set.
 ## Login providers
 
 All providers hand a user to `mod/user/redirect.js`, which looks the email up
-in the ACL for its roles, signs the JWT cookie and redirects.[^redirect]
+in the ACL for its roles, signs the JWT cookie and redirects.[^redirect] With
+the `lookup` flag, as SAML and custom providers set it, the lookup appends
+`<date>@<x-forwarded-for>` to the user's `access_log`, in the format of a
+password login, so the user list and log view show SSO logins. The entry is
+written before the blocked, verified and approved checks, so refused logins
+are recorded too, and a forwarded address with unsafe characters is recorded
+as `undefined`.
 
 - **Built-in**: `/api/user/login`; see [user accounts](accounts.md).
 - **SAML**: `apps/saml` mounts `/saml/login`, `/saml/acs`, `/saml/logout`,
