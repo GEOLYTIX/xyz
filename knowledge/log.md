@@ -9,6 +9,7 @@
   callback of the finished interaction (#3179).
 - [Plugin authoring](plugins/authoring.md) adds a pitfall: a plugin with its
   own interaction starts it with `mapview.interactions.finish()` (#3179).
+  [Locale plugins](workspace/locale/plugins.md) links the pitfall.
 
 ## 2026-12-02
 
