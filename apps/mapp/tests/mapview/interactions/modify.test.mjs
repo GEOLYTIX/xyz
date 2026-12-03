@@ -243,6 +243,43 @@ describe('mapview interactions modify', () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
+  // Known bug https://github.com/GEOLYTIX/xyz/issues/3179: the finish method is bound to the mapview and removes the escape listener, the Openlayers interaction and the layer of the current mapview.interaction. A finish of an earlier interaction ends the current interaction.
+  it.fails(
+    'does not end the current interaction with a stale finish',
+    async () => {
+      const view = await mapview();
+
+      const staleFinish = view.interaction.finish;
+
+      const Feature = new ol.Feature(new ol.geom.Point([0, 0]));
+
+      // The new modify interaction finishes the first interaction.
+      view.interactions.modify({ Feature, modifyend: vi.fn() });
+
+      const current = view.interaction;
+
+      staleFinish();
+
+      expect(view.interaction).toBe(current);
+      expect(mapInteractions(view)).toContain(current.interaction);
+      expect(mapLayers(view)).toContain(current.Layer);
+    },
+  );
+
+  // Known bug https://github.com/GEOLYTIX/xyz/issues/3179: the finish method doesn't clear the mapview.interaction and calls the callback again on each call.
+  it.fails('calls the callback once if finished twice', async () => {
+    const callback = vi.fn();
+
+    const view = await mapview(null, { callback, modifyend: vi.fn() });
+
+    const { finish } = view.interaction;
+
+    finish();
+    finish();
+
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
   describe('deleteCondition', () => {
     it('removes a vertex of a line from the delete vertex menu', async () => {
       const view = await mapview();

@@ -412,6 +412,34 @@ describe('location update', () => {
     ]);
   });
 
+  // Known bug https://github.com/GEOLYTIX/xyz/issues/3179: the update calls mapview.interactions.highlight() after the request, which finishes any current interaction. An interaction started while the update is pending, eg. the streetview plugin after saving a modified geometry, is ended.
+  it.fails(
+    'does not finish an interaction started while the update is pending',
+    async () => {
+      const location = await scratch();
+
+      const { mapview } = location.layer;
+
+      vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+      vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+
+      const finish = vi.fn();
+
+      // An interaction is started while the update request is pending.
+      vi.spyOn(mapp.utils, 'xhr').mockImplementation(async () => {
+        mapview.interaction = { type: 'streetview', finish };
+        return 1;
+      });
+
+      entry(location, 'size').newValue = 3;
+
+      await location.update();
+
+      expect(finish).not.toHaveBeenCalled();
+      expect(mapview.interaction.type).toBe('streetview');
+    },
+  );
+
   it('calls the updateCallbacks or the callback argument', async () => {
     const location = await scratch();
 
