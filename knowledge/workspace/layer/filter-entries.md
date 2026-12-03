@@ -47,6 +47,7 @@ sources:
   - id: panel
     resource: ../../../apps/ui/lib/layers/panels/filter.mjs
   - resource: ../../../apps/ui/lib/elements/dropdown.mjs
+  - resource: ../../../apps/xyz/mod/workspace/templates/distinct_values.js
   - resource: ../../../apps/ui/lib/elements/slider_ab.mjs
   - resource: ../../../apps/ui/lib/utils/histogram.mjs
   - resource: ../../../apps/ui/tests/layers/filters.test.mjs
@@ -78,8 +79,13 @@ needs `type`, or it is skipped with a warning, as is an unknown type.[^panel]
 ## Behaviour
 
 - `in` and `ni` without a value array query the distinct values of the field
-  with the `distinct_values` template, filtered by the other current filters.
-  A configured `in` or `ni` array is offered as is.[^filters]
+  with the `distinct_values` template, filtered by the other current filters
+  and, with `layer.filter.viewport`, by the viewport. A configured `in` or
+  `ni` array is offered as is and never queried.[^filters]
+- Values are queried again on card creation or dropdown and searchbox focus,
+  only if the other filters, the viewport or the table changed; moving the
+  map queries nothing. A selected value missing from new values stays
+  selected in a dropdown. Checkboxes refresh with a new card.[^filters]
 - A range filter merges its entry, so `entry.min`, `max`, `step`, `prefix`
   and `suffix` apply unless the filter sets them. Bounds which are not set
   are queried with the `field_minmax` template. A range with configured
@@ -92,13 +98,13 @@ needs `type`, or it is skipped with a warning, as is an unknown type.[^panel]
 
 - With `layer.filter.viewport`, the queried minimum and maximum of the
   viewport replace configured `min` and `max`.
+- `layer.params.viewport` sets `layer.filter.viewport`, so `in` and `ni`
+  cards of such a layer offer only the values in the viewport.
 - The date filters compare epoch seconds; the column must be numeric epoch
   seconds for them to match.
 - `like` matches the start of the value; commas in the input are
   alternatives. `match` compares the full text, so `leading_wildcard` only
   helps `like`.
-- `minmax_query` is documented in older JSDoc but not read; the range always
-  queries `field_minmax`.
 
 # Examples
 

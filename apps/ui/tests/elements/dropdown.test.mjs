@@ -254,6 +254,82 @@ describe('ui/elements/dropdown', () => {
     });
   });
 
+  describe('update', () => {
+    it('replaces the options of the select element in place', () => {
+      const params = { entries: entries(), placeholder: 'Retailer' };
+
+      dropdown(params);
+
+      const selectElement = params.select;
+
+      params.update([
+        { title: 'Asda', option: 'asda' },
+        { title: '', option: '' },
+      ]);
+
+      expect(params.select).toBe(selectElement);
+      expect(optionTexts(params)).toEqual(['Retailer', 'Asda']);
+      expect([...params.select.options]).toEqual(params.options);
+      expect(params.select.selectedIndex).toBe(0);
+    });
+
+    it('selects the updated entries and calls the callback', () => {
+      const callback = vi.fn();
+
+      const params = { entries: entries(), multi: true, callback };
+
+      dropdown(params);
+
+      select(params, 0);
+
+      params.update([
+        { title: 'Aldi', option: 'aldi', selected: true },
+        { title: 'Asda', option: 'asda' },
+      ]);
+
+      expect(selected(params)).toEqual(['aldi']);
+      expect(params.placeHolderOption.textContent).toBe('Aldi');
+
+      select(params, 1);
+
+      expect(callback).toHaveBeenLastCalledWith(
+        expect.any(Event),
+        ['aldi', 'asda'],
+        params.entries[1],
+      );
+    });
+
+    it('keeps the pills of selected entries without calling the callback', () => {
+      const callback = vi.fn();
+
+      const params = { entries: entries(), multi: true, pills: true, callback };
+
+      dropdown(params);
+
+      select(params, 0);
+
+      callback.mockClear();
+
+      params.update([
+        { title: 'Aldi', option: 'aldi', selected: true },
+        { title: 'Asda', option: 'asda' },
+      ]);
+
+      expect(
+        [...params.pills.container.querySelectorAll('.pill')].map(
+          (pill) => pill.dataset.value,
+        ),
+      ).toEqual(['Aldi']);
+      expect(callback).not.toHaveBeenCalled();
+
+      // The removed pill unselects the updated entry.
+      params.pills.container.querySelector('[data-value=Aldi] button').click();
+
+      expect(selected(params)).toEqual([]);
+      expect(callback).toHaveBeenLastCalledWith(null, []);
+    });
+  });
+
   describe('search', () => {
     /**
     Selects a datalist option for the search input like a user, which inserts the option value as replacement text.
@@ -326,6 +402,35 @@ describe('ui/elements/dropdown', () => {
       input.dispatchEvent(new InputEvent('input', { inputType: 'insertText' }));
 
       expect(callback).not.toHaveBeenCalled();
+    });
+
+    it('replaces the datalist options on update', () => {
+      const params = {
+        entries: [{ title: 'Aldi', option: 'Aldi' }],
+        search: true,
+        field: 'retailer',
+      };
+
+      const node = dropdown(params);
+
+      params.update([
+        { title: 'Lidl', option: 'Lidl' },
+        { title: 'Tesco', option: 'Tesco' },
+      ]);
+
+      expect(
+        [...node.querySelectorAll('datalist option')].map(
+          (option) => option.dataset.title,
+        ),
+      ).toEqual(['Lidl', 'Tesco']);
+
+      // A datalist option of the updated entries can be selected.
+      const callback = vi.fn();
+      params.callback = callback;
+
+      searchSelect(node, 'Tesco​');
+
+      expect(callback).toHaveBeenLastCalledWith(expect.any(Event), ['Tesco']);
     });
 
     // Known bug https://github.com/GEOLYTIX/xyz/issues/3037: the datalist option value is the entry option, but the onSearchInput method finds the entry by its title. An entry with a title different from its option can't be selected from the datalist.

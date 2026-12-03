@@ -27,6 +27,8 @@ The dropdown method returns a dropdown element created from the params argument.
 @property {boolean} [params.keepPlaceholder] set this flag to `true` in order to keep the original placeholder after an option is selected.
 @property {string} [params.data_id='dropdown'] The data-id attribute for the select element.
 
+The params object is decorated with an update(entries) method to replace the entries of the dropdown in place. See {@link module:/ui/elements/dropdown~update}.
+
 @returns {HTMLElement} The dropdown node with the pills container [optional] and either the search input or select element.
 */
 export default function dropdown(params) {
@@ -44,17 +46,8 @@ export default function dropdown(params) {
 
   params.options = optionElements(params);
 
-  // Create a string of title in set.
-  const selectedTitles = params.selectedTitles.size
-    ? Array.from(params.selectedTitles).join(', ')
-    : params.placeholder;
-
-  const placeholderText = params.keepPlaceholder
-    ? params.placeholder
-    : selectedTitles;
-
   params.placeHolderOption = mapp.utils.html.node`
-    <option style="display: none;" value="" disabled selected>${placeholderText}`;
+    <option style="display: none;" value="" disabled selected>${placeholderText(params)}`;
 
   params.options.unshift(params.placeHolderOption);
 
@@ -75,7 +68,63 @@ export default function dropdown(params) {
     ${params.pills?.container}
     ${params.search || params.select}`;
 
+  params.update = (entries) => update(params, entries);
+
   return params.node;
+}
+
+/**
+@function update
+
+@description
+Replaces the entries of a dropdown in place. The select element and search input keep focus, eg. for entries which are queried when the dropdown is focused.
+
+The selected sets are rebuilt from the entries flagged as selected. A pill is only added for a selected entry without a pill. Pills of entries which are no longer selected are not removed. The caller must keep a selected value in the entries to keep its pill consistent with the selected sets.
+
+@param {Object} params The dropdown element object.
+@param {Array} entries Array of entry objects in the same format as the params.entries of the dropdown method.
+@property {HTMLElement} params.select The select element.
+@property {HTMLElement} params.placeHolderOption The placeholder option element.
+@property {HTMLElement} [params.datalist] The datalist of the search input.
+*/
+function update(params, entries) {
+  params.selectedTitles.clear();
+  params.selectedOptions.clear();
+
+  params.entries = entries.filter((entry) => entry.option !== '');
+
+  params.options = optionElements(params);
+
+  params.placeHolderOption.textContent = placeholderText(params);
+
+  params.options.unshift(params.placeHolderOption);
+
+  params.select.replaceChildren(...params.options);
+
+  params.select.selectedIndex = 0;
+
+  params.datalist?.replaceChildren(...searchOptionElements(params));
+}
+
+/**
+@function placeholderText
+
+@description
+Returns the text of the placeholder option. The joined titles of the selected entries are shown unless the keepPlaceholder flag is set or no entry is selected.
+
+@param {Object} params The dropdown element object.
+@property {Set} params.selectedTitles A set of titles from currently selected dropdown items.
+@property {string} params.placeholder The placeholder for the list of options.
+@property {boolean} [params.keepPlaceholder] Keep the original placeholder after an option is selected.
+
+@returns {string} The placeholder text.
+*/
+function placeholderText(params) {
+  if (params.keepPlaceholder || !params.selectedTitles.size) {
+    return params.placeholder;
+  }
+
+  return Array.from(params.selectedTitles).join(', ');
 }
 
 /**
@@ -216,8 +265,10 @@ function optionElements(params) {
       params.selectedTitles.add(entry.title);
       params.selectedOptions.add(entry.option);
 
-      // create pill
-      params.pills?.add(entry.title);
+      // Create a pill unless the entry already has a pill, eg. after an update of the entries.
+      if (params.pills && !params.pills.pills.has(entry.title)) {
+        params.pills.add(entry.title);
+      }
     }
 
     return entry.li;
@@ -299,21 +350,37 @@ function searchInput(params) {
     onfocus="this.placeholder=''"
     onblur=${(e) => (e.target.placeholder = placeholder)}>`;
 
-  // The zero width space suffix ensures that selecting an option always changes the input value.
-  params.searchOptions = [];
-  for (const entry of params.entries) {
-    const value = entry.option + '\u200B';
-    const label = entry.title !== entry.option ? entry.title : '';
-    const option = mapp.utils.html.node`
-      <option value=${value} data-title=${entry.title}>${label}`;
-    params.searchOptions.push(option);
-  }
-  const datalist = mapp.utils.html
-    .node`<datalist id=${listId}>${params.searchOptions}`;
+  params.datalist = mapp.utils.html
+    .node`<datalist id=${listId}>${searchOptionElements(params)}`;
 
-  params.search = mapp.utils.html.node`${searchInput}${datalist}`;
+  params.search = mapp.utils.html.node`${searchInput}${params.datalist}`;
 
   return params.search;
+}
+
+/**
+@function searchOptionElements
+
+@description
+Creates a datalist option element for each entry and assigns the elements as params.searchOptions.
+
+The zero width space suffix of the option value ensures that selecting an option always changes the input value.
+
+@param {Object} params The dropdown element object.
+@property {Array} params.entries The entries available to the dropdown.
+
+@returns {Array<HTMLElement>} Array of datalist option elements.
+*/
+function searchOptionElements(params) {
+  params.searchOptions = params.entries.map((entry) => {
+    const value = entry.option + '\u200B';
+    const label = entry.title !== entry.option ? entry.title : '';
+
+    return mapp.utils.html.node`
+      <option value=${value} data-title=${entry.title}>${label}`;
+  });
+
+  return params.searchOptions;
 }
 
 /**

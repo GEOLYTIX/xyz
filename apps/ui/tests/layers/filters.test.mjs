@@ -68,6 +68,20 @@ function histogramQueries(xhr) {
   );
 }
 
+/**
+@function distinctQueries
+@description
+Returns the distinct_values queries of a mapp.utils.xhr mock.
+
+@param {MockInstance} xhr The xhr mock.
+@returns {Array} The distinct_values query calls.
+*/
+function distinctQueries(xhr) {
+  return xhr.mock.calls.filter(([url]) =>
+    String(url).includes('template=distinct_values'),
+  );
+}
+
 describe('ui/layers/filters', () => {
   describe('applyFilter', () => {
     it('reloads the layer once 500ms after the last call', async () => {
@@ -263,10 +277,17 @@ describe('ui/layers/filters', () => {
 
       const node = await filters.in(layer, filter);
 
+      // The retail_points features are loaded for the viewport, so the filter are restricted to the viewport. The viewport has 31 of the 53 fascias.
       expect(node.className).toBe('filter');
-      expect(filter.in).toHaveLength(53);
-      expect(filter.in).toContain('Lidl');
-      expect(node.querySelectorAll('input[type=checkbox]')).toHaveLength(53);
+      expect(node.querySelectorAll('input[type=checkbox]')).toHaveLength(31);
+
+      // The distinct values are not assigned as configured values.
+      expect(filter).not.toHaveProperty('in');
+
+      const values = await filter.distinct.values;
+
+      expect(values).toHaveLength(31);
+      expect(values).toContain('Lidl');
     });
 
     it('queries the distinct values with the current filter of other fields', async () => {
@@ -281,7 +302,7 @@ describe('ui/layers/filters', () => {
 
       await filters.in(layer, filter);
 
-      expect(filter.in).toEqual(['Lidl']);
+      expect(await filter.distinct.values).toEqual(['Lidl']);
 
       // The current filter on the field is deleted.
       expect(layer.filter.current).toEqual({ retailer: { in: ['Lidl'] } });
@@ -323,7 +344,7 @@ describe('ui/layers/filters', () => {
       expect(xhr.mock.calls[0][0]).toContain(
         'table=geodata.uk_glx_open_retail_points',
       );
-      expect(filter.in).toContain('Aldi');
+      expect(await filter.distinct.values).toContain('Aldi');
     });
 
     it('adds and removes the checked values to the filter', async () => {
@@ -533,6 +554,283 @@ describe('ui/layers/filters', () => {
         expect(layer.filter.current).not.toHaveProperty('retailer');
         expect(input.value).toBe('');
       });
+    });
+  });
+
+  describe('distinctValues', () => {
+    it('queries the distinct values once for an unchanged filter', async () => {
+      const layer = await retailPoints();
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const filter = { field: 'fascia', type: 'in' };
+
+      const values = await filters.distinctValues(layer, filter);
+
+      expect(values).toHaveLength(31);
+      expect(await filters.distinctValues(layer, filter)).toBe(values);
+      expect(distinctQueries(xhr)).toHaveLength(1);
+    });
+
+    it('shares the pending query of concurrent calls', async () => {
+      const layer = await retailPoints();
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const filter = { field: 'fascia', type: 'in' };
+
+      const [a, b] = await Promise.all([
+        filters.distinctValues(layer, filter),
+        filters.distinctValues(layer, filter),
+      ]);
+
+      expect(a).toBe(b);
+      expect(distinctQueries(xhr)).toHaveLength(1);
+    });
+
+    it('queries the distinct values again for a changed filter of another field', async () => {
+      const layer = await retailPoints();
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const filter = { field: 'fascia', type: 'in' };
+
+      await filters.distinctValues(layer, filter);
+
+      // The current filter of the field itself does not change the values.
+      layer.filter.current.fascia = { in: ['Aldi'] };
+
+      await filters.distinctValues(layer, filter);
+
+      expect(distinctQueries(xhr)).toHaveLength(1);
+
+      layer.filter.current.retailer = { in: ['Lidl'] };
+
+      expect(await filters.distinctValues(layer, filter)).toEqual(['Lidl']);
+      expect(distinctQueries(xhr)).toHaveLength(2);
+    });
+
+    it('queries the values of all locations without a viewport filter', async () => {
+      const layer = await retailPoints();
+
+      layer.filter.viewport = false;
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const values = await filters.distinctValues(layer, {
+        field: 'fascia',
+        type: 'in',
+      });
+
+      const url = new URL(distinctQueries(xhr)[0][0]);
+
+      expect(url.searchParams.has('viewport')).toBe(false);
+      expect(values).toHaveLength(53);
+    });
+
+    it('restricts the query to the viewport of a viewport filter', async () => {
+      const layer = await retailPoints();
+
+      expect(layer.filter.viewport).toBe(true);
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const filter = { field: 'fascia', type: 'in' };
+
+      const values = await filters.distinctValues(layer, filter);
+
+      const url = new URL(distinctQueries(xhr)[0][0]);
+
+      expect(url.searchParams.get('viewport')).toMatch(
+        /^[-\d.]+(,[-\d.]+){4}$/,
+      );
+      expect(values).toHaveLength(31);
+
+      // The viewport is unchanged.
+      await filters.distinctValues(layer, filter);
+
+      expect(distinctQueries(xhr)).toHaveLength(1);
+
+      // An extent without retail points.
+      vi.spyOn(layer.mapview, 'getBounds').mockReturnValue({
+        east: 1,
+        north: 1,
+        south: 0,
+        west: 0,
+      });
+
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await filters.distinctValues(layer, filter)).toBeUndefined();
+      expect(distinctQueries(xhr)).toHaveLength(2);
+    });
+
+    it('does not keep a failed query', async () => {
+      const layer = await retailPoints();
+
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const filter = { field: 'unknown', type: 'in' };
+
+      expect(await filters.distinctValues(layer, filter)).toBeUndefined();
+      expect(filter).not.toHaveProperty('distinct');
+      expect(warn).toHaveBeenCalledWith(
+        'Distinct values query did not return any values for field unknown',
+      );
+
+      await filters.distinctValues(layer, filter);
+
+      expect(distinctQueries(xhr)).toHaveLength(2);
+    });
+  });
+
+  describe('in and ni refresh', () => {
+    it('queries the distinct values again when the filter is created again', async () => {
+      const layer = await retailPoints();
+
+      mockApplyFilter();
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const filter = { field: 'fascia', type: 'in' };
+
+      await filters.in(layer, filter);
+
+      // The values are not queried again for an unchanged filter.
+      await filters.in(layer, filter);
+
+      expect(distinctQueries(xhr)).toHaveLength(1);
+
+      layer.filter.current.retailer = { in: ['Lidl'] };
+
+      const node = await filters.in(layer, filter);
+
+      expect(distinctQueries(xhr)).toHaveLength(2);
+      expect(node.querySelectorAll('input[type=checkbox]')).toHaveLength(1);
+    });
+
+    it('refreshes the dropdown entries on focus and keeps the selected values', async () => {
+      const layer = await retailPoints();
+
+      mockApplyFilter();
+
+      const node = await filters.in(layer, {
+        dropdown_pills: true,
+        field: 'fascia',
+        type: 'in',
+      });
+
+      const select = node.querySelector('select');
+
+      expect(select.options).toHaveLength(32);
+
+      // Select the first fascia which is not Lidl.
+      const index = [...select.options].findIndex(
+        (option, i) => i > 0 && option.value !== 'Lidl',
+      );
+
+      const fascia = select.options[index].value;
+
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event('change'));
+
+      expect(layer.filter.current.fascia).toEqual({ in: [fascia] });
+
+      layer.filter.current.retailer = { in: ['Lidl'] };
+
+      select.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      await expect.poll(() => select.options.length).toBe(3);
+
+      // The selected fascia remains selected without a Lidl retailer.
+      expect(
+        [...select.options].slice(1).map((option) => option.value),
+      ).toEqual(['Lidl', fascia]);
+      expect(select.options[2].classList).toContain('selected');
+      expect(
+        [...node.querySelectorAll('.pill')].map((pill) => pill.dataset.value),
+      ).toEqual([fascia]);
+
+      // The selected fascia can be unselected after the refresh.
+      select.selectedIndex = 2;
+      select.dispatchEvent(new Event('change'));
+
+      expect(layer.filter.current).not.toHaveProperty('fascia');
+    });
+
+    it('does not query on focus for an unchanged filter', async () => {
+      const layer = await retailPoints();
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const filter = { dropdown: true, field: 'fascia', type: 'in' };
+
+      const node = await filters.in(layer, filter);
+
+      const select = node.querySelector('select');
+
+      select.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      await filter.distinct.values;
+
+      expect(distinctQueries(xhr)).toHaveLength(1);
+      expect(select.options).toHaveLength(32);
+    });
+
+    it('does not query configured values on focus', async () => {
+      const layer = await retailPoints();
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
+
+      const node = await filters.in(layer, {
+        dropdown: true,
+        field: 'retailer',
+        in: ['Aldi', 'Lidl'],
+        type: 'in',
+      });
+
+      layer.filter.current.fascia = { in: ['Lidl'] };
+
+      node
+        .querySelector('select')
+        .dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      expect(xhr).not.toHaveBeenCalled();
+    });
+
+    it('refreshes the searchbox values on focus', async () => {
+      const layer = await retailPoints();
+
+      mockApplyFilter();
+
+      const filter = { field: 'fascia', searchbox: true, type: 'in' };
+
+      const node = await filters.in(layer, filter);
+
+      const input = node.querySelector('input[type=search]');
+
+      const search = (value) => {
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+
+        return [...node.querySelectorAll('.searchbox li')].map((li) =>
+          li.textContent.trim(),
+        );
+      };
+
+      expect(search('L')).toContain('Lidl');
+
+      layer.filter.current.retailer = { in: ['Lidl'] };
+
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+      await expect
+        .poll(() => filters.distinctValues(layer, filter))
+        .toEqual(['Lidl']);
+
+      expect(search('L')).toEqual(['Lidl']);
     });
   });
 

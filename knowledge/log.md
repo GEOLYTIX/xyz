@@ -1,5 +1,12 @@
 # Knowledge changes
 
+## 2026-12-03
+
+- [Entry filters](workspace/layer/filter-entries.md): `in` and `ni` distinct
+  values respect `layer.filter.viewport` and are queried again on card
+  creation or dropdown and searchbox focus when the other filters, the
+  viewport or the table changed.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

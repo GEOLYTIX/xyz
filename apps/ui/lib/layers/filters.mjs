@@ -32,6 +32,7 @@ const filterMethods = {
   boolean: filter_boolean,
   date: filter_date,
   datetime: filter_date,
+  distinctValues,
   in: filter_in,
   integer: filter_numeric,
   like: filter_text,
@@ -468,26 +469,6 @@ async function histogram(filter, layer) {
 }
 
 /**
-@function filter_in
-
-@description
-Filter interface elements for `in` and `ni` type layer filter are returned from the filter_in() method.
-
-The method is async to wait for a distinct values query to populate the filter type [eg. in or ni] values array.
-
-A list of checkbox elements will be returned as default interface without a `dropdown`, `dropdown_pills`, or `searchbox` flag.
-
-@param {Object} layer Decorated MAPP Layer Object.
-@param {Object} filter The filter object.
-@param {string} filter.field The filter field.
-@property {Array} [filter.in] Array of values for in type filter.
-@property {Array} [filter.ni] Array of values for ni type filter.
-@property {Boolean} [filter.dropdown] Create dropdown [pills] filter interface.
-@property {Boolean} [filter.dropdown_pills] Create dropdown [pills] filter interface.
-@property {Boolean} [filter.searchbox] Create searchbox [pills] filter interface.
-@returns {Promise<HTMLElement>} Filter interface elements.
-*/
-/**
 @function filterTable
 
 @description
@@ -507,50 +488,117 @@ function filterTable(layer) {
   );
 }
 
+/**
+@function distinctValues
+
+@description
+Returns a promise which resolves to the distinct values of the filter field.
+
+The distinct_values query is filtered by the current filter of other fields. The current filter of the field itself must not restrict its own values. The query is restricted to the viewport of the mapview if the layer filter are restricted to the viewport.
+
+The query params string is the key of the distinct values. The values are only queried again if the params string has changed, eg. for a change of the current filter of another field, of the viewport for a viewport filter, or of the zoom level table. The promise is assigned as filter.distinct.values before the query resolves, so that concurrent calls share a single query. A failed query is not kept, it is queried again on the next call.
+
+@param {layer} layer MAPP layer typedef object.
+@param {Object} filter The in or ni filter object.
+@property {string} filter.field The filter field.
+@property {Object} [filter.distinct] The params string and the promise of the last distinct values query.
+@property {Boolean} [layer.filter.viewport] The filter are restricted to the mapview viewport.
+
+@returns {Promise<Array|undefined>} The distinct values of the field. Undefined if the query failed or returned no rows.
+*/
+function distinctValues(layer, filter) {
+  const params = mapp.utils.queryParams({
+    layer,
+    queryparams: {
+      field: filter.field,
+      table: filterTable(layer),
+      template: 'distinct_values',
+    },
+    viewport: layer.filter?.viewport,
+  });
+
+  params.filter = structuredClone(layer.filter?.current ?? {});
+
+  // The distinct_values query should not be filtered on the field.
+  delete params.filter[filter.field];
+
+  const paramString = mapp.utils.paramString(params);
+
+  if (filter.distinct?.params === paramString) {
+    return filter.distinct.values;
+  }
+
+  const distinct = { params: paramString };
+
+  distinct.values = mapp.utils
+    .xhr(`${layer.mapview.host}/api/query?${paramString}`)
+    .then((response) => {
+      // The xhr method returns an Error for a failed request. The response is null for a query which returned no rows.
+      if (!response || response instanceof Error) {
+        console.warn(
+          `Distinct values query did not return any values for field ${filter.field}`,
+        );
+
+        // A failed query must not be kept.
+        if (filter.distinct === distinct) delete filter.distinct;
+
+        return;
+      }
+
+      return (
+        [response]
+          // Flatten response in array to account for the response being a single record and not an array.
+          .flat()
+
+          // Map the entry field from response records.
+          .map((record) => record[filter.field])
+
+          // Filter out records without a value for the filter field.
+          .filter((val) => val !== null && val !== undefined)
+      );
+    });
+
+  filter.distinct = distinct;
+
+  return distinct.values;
+}
+
+/**
+@function filter_in
+
+@description
+Filter interface elements for `in` and `ni` type layer filter are returned from the filter_in() method.
+
+A configured filter type [eg. in or ni] values array is offered as is. Otherwise the method waits for the distinct values of the field from the distinctValues method. The distinct values are not assigned to the filter type values array.
+
+The distinct values are queried again on focus of a dropdown or searchbox if the current filter of other fields, the viewport of a viewport filter, or the table have changed. Moving the map does not query the distinct values. Current filter values which are not in the distinct values remain selected in a dropdown.
+
+A list of checkbox elements will be returned as default interface without a `dropdown`, `dropdown_pills`, or `searchbox` flag. The checkboxes are only refreshed when the filter card is created again.
+
+@param {Object} layer Decorated MAPP Layer Object.
+@param {Object} filter The filter object.
+@param {string} filter.field The filter field.
+@property {Array} [filter.in] Array of values for in type filter.
+@property {Array} [filter.ni] Array of values for ni type filter.
+@property {Boolean} [filter.dropdown] Create dropdown [pills] filter interface.
+@property {Boolean} [filter.dropdown_pills] Create dropdown [pills] filter interface.
+@property {Boolean} [filter.searchbox] Create searchbox [pills] filter interface.
+@returns {Promise<HTMLElement>} Filter interface elements.
+*/
 async function filter_in(layer, filter) {
   // Existing filter on the same field [eg from legend toggle] should be deleted.
   deleteFilter(layer, filter);
 
-  // Check whether a filter type values array has been provided.
-  if (!Array.isArray(filter[filter.type])) {
-    const filter_current = structuredClone(layer.filter?.current);
+  // A configured filter type values array is offered as is.
+  const configured = Array.isArray(filter[filter.type]);
 
-    // The distinct_values query should not be filtered on the field.
-    delete filter_current?.[filter.field];
+  let values = configured
+    ? filter[filter.type]
+    : await distinctValues(layer, filter);
 
-    // Query distinct field values from the layer table.
-    const response = await mapp.utils.xhr(
-      `${layer.mapview.host}/api/query?` +
-        mapp.utils.paramString({
-          field: filter.field,
-          filter: filter_current,
-          layer: layer.key,
-          locale: layer.mapview.locale.key,
-          table: filterTable(layer),
-          template: 'distinct_values',
-        }),
-    );
-
-    // The xhr method returns an Error for a failed request. The response is null for a query which returned no rows.
-    if (!response || response instanceof Error) {
-      console.warn(
-        `Distinct values query did not return any values for field ${filter.field}`,
-      );
-
-      // Set a div with a message that the field contains no data.
-      return mapp.utils.html.node`<div>${mapp.dictionary.no_data_filter}</div>`;
-    }
-
-    filter[filter.type] = [response]
-
-      // Flatten response in array to account for the response being a single record and not an array.
-      .flat()
-
-      // Map the entry field from response records.
-      .map((record) => record[filter.field])
-
-      // Filter out records without a value for the filter field.
-      .filter((val) => val !== null && val !== undefined);
+  if (!values) {
+    // Set a div with a message that the field contains no data.
+    return mapp.utils.html.node`<div>${mapp.dictionary.no_data_filter}</div>`;
   }
 
   // Create set to check for current values in the filter array.
@@ -558,8 +606,41 @@ async function filter_in(layer, filter) {
     layer.filter?.current[filter.field]?.[filter.type] || [],
   );
 
+  /**
+  Queries the distinct values on focus of the filter interface. The distinctValues method only queries the values if the current filter of other fields, the viewport or the table changed. Returns true if the values have changed.
+  */
+  async function refresh() {
+    if (configured) return;
+
+    const update = await distinctValues(layer, filter);
+
+    if (!update || update === values) return;
+
+    values = update;
+
+    return true;
+  }
+
   if (filter.dropdown || filter.dropdown_pills || filter.dropdown_search) {
-    const dropdown = mapp.ui.elements.dropdown({
+    /**
+    Returns the dropdown entries for the values. Current filter values which are not in the values remain as selected entries. An active filter must not be dropped because a value is outside the viewport or excluded by the filter of another field.
+    */
+    const entries = () => {
+      const selected = new Set(
+        layer.filter.current[filter.field]?.[filter.type] || [],
+      );
+
+      return [
+        ...values,
+        ...[...selected].filter((val) => !values.includes(val)),
+      ].map((val) => ({
+        option: val,
+        selected: selected.has(val),
+        title: val,
+      }));
+    };
+
+    const dropdownParams = {
       callback: async (e, options) => {
         if (!options.length) {
           // Remove empty array filter.
@@ -577,11 +658,7 @@ async function filter_in(layer, filter) {
       },
       field: filter.field,
       search: filter.dropdown_search,
-      entries: filter[filter.type].map((val) => ({
-        option: val,
-        selected: chkSet.has(val),
-        title: val,
-      })),
+      entries: entries(),
       inputfilter: true,
       keepPlaceholder: filter.dropdown_pills,
       maxHeight: 300,
@@ -589,13 +666,23 @@ async function filter_in(layer, filter) {
       pills: filter.dropdown_pills,
       placeholder:
         filter.placeholder || mapp.dictionary.layer_filter_dropdown_select,
-    });
+    };
 
-    return mapp.utils.html.node`<div class="filter">${dropdown}`;
+    const dropdown = mapp.ui.elements.dropdown(dropdownParams);
+
+    // The focusin event bubbles from the select element or search input.
+    return mapp.utils.html.node`<div
+      class="filter"
+      onfocusin=${async () => {
+        if (await refresh()) dropdownParams.update(entries());
+      }}>${dropdown}`;
   }
 
   if (filter.searchbox) {
     const searchbox_filter = mapp.utils.html.node`<div class="filter">`;
+
+    // The values are refreshed on focus of the search input.
+    searchbox_filter.addEventListener('focusin', refresh);
 
     const pillComponent = mapp.ui.elements.pills({
       // current filter values added as pills on creation.
@@ -636,7 +723,7 @@ async function filter_in(layer, filter) {
 
         const pattern = e.target.value;
 
-        const filtered = filter[filter.type].filter((val) =>
+        const filtered = values.filter((val) =>
           // val may not be string.
           val
             .toString()
@@ -669,7 +756,8 @@ async function filter_in(layer, filter) {
     return searchbox_filter;
   }
 
-  const chkBoxes = filter[filter.type].map((val) =>
+  // Checkboxes have no focus to refresh the values. The values are refreshed when the filter card is created again.
+  const chkBoxes = values.map((val) =>
     mapp.ui.elements.chkbox({
       checked: chkSet.has(val),
       label: val,
