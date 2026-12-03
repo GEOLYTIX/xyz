@@ -44,6 +44,10 @@ sources:
   - resource: ../../../apps/xyz/mod/workspace/templates/location_update.js
   - resource: ../../../apps/mapp/tests/location/decorate.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/text.test.mjs
+  - resource: ../../../apps/ui/tests/locations/view.test.mjs
+  - resource: ../../../apps/ui/lib/locations/infoj.mjs
+  - resource: ../../../apps/ui/lib/locations/entries/query_button.mjs
+  - resource: ../../../apps/ui/lib/locations/entries/cloudinary.mjs
   - resource: ../../../apps/mapp/lib/mapview/interactions/modify.mjs
   - resource: ../../../apps/mapp/lib/mapview/interactions/snap.mjs
   - resource: ../../../apps/mapp/tests/mapview/interactions/modify.test.mjs
@@ -81,12 +85,30 @@ Restrict layers with editable entries to the users who edit them with layer
 - `layer.toggleLocationViewEdits` starts the view read-only, with a button to
   switch editing on.[^view]
 
+## While saving
+
+The location view is locked while a save is pending: it is dimmed and
+inert, so an input which has focus can't be edited either.[^decorate] A
+render of the view keeps the lock. Query buttons, cloudinary uploads and
+blocking geometry entries awaiting `api()` lock the view the same way.
+
+A value set while the save is pending, eg. by a plugin, isn't saved with it.
+The view keeps the value, shows the save button and leaves editing switched
+on.[^view]
+
+Plugins hold the lock with `location.lock()` and call the returned release
+function in a `finally` block. The view stays locked until every holder has
+released its lock.
+
 ## Pitfalls
 
 - `entry.step` sets the step to 1 whenever it is set, because of operator
   precedence in the numeric entry. Use `edit.step`.
 - `layer.edit.delete` and `layer.draw.delete` are legacy forms of
   `deleteLocation`.
+- Adding the `disabled` class to `location.view` isn't a lock. The next
+  render removes it, and it doesn't block the keyboard. Use
+  `location.lock()`.
 
 # Examples
 
@@ -119,7 +141,7 @@ view.
 }
 ```
 
-[^decorate]: mapp location/decorate.mjs update and syncFields
+[^decorate]: mapp location/decorate.mjs update, lock and syncFields
 [^text]: ui entries/text.mjs textoptions
 [^numeric]: ui entries/numeric.mjs edit
 [^view]: ui locations/view.mjs

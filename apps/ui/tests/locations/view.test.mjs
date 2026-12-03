@@ -41,6 +41,32 @@ function updateInfo(location) {
   );
 }
 
+/**
+Holds the location update POST request until the returned resolve method is called. Other requests are sent.
+
+The returned sent method resolves once the update request has been sent, after the update has collected the newValues.
+*/
+function holdUpdateRequest() {
+  const xhr = mapp.utils.xhr;
+
+  const request = Promise.withResolvers();
+
+  const posts = [];
+
+  vi.spyOn(mapp.utils, 'xhr').mockImplementation((params) => {
+    if (params?.method !== 'POST') return xhr(params);
+
+    posts.push(params);
+
+    return request.promise.then(() => xhr(params));
+  });
+
+  return {
+    resolve: request.resolve,
+    sent: () => vi.waitFor(() => expect(posts.length).toBe(1)),
+  };
+}
+
 describe('ui/locations/view', () => {
   it('creates an expanded drawer with the record symbol and colour', async () => {
     const { location } = await lidlLocation();
@@ -166,7 +192,8 @@ describe('ui/locations/view', () => {
 
     save.click();
 
-    // The view is disabled during the update.
+    // The view is locked during the update.
+    expect(location.view.inert).toBe(true);
     expect(location.view.classList).toContain('disabled');
 
     await updated;
@@ -174,6 +201,8 @@ describe('ui/locations/view', () => {
     await layer.loading;
 
     expect((await getRecord(layer, location.id)).name).toBe('Saved');
+    expect(location.locks).toBe(0);
+    expect(location.view.inert).toBe(false);
     expect(location.view.classList).not.toContain('disabled');
     expect(save.style.display).toBe('none');
 
@@ -188,6 +217,77 @@ describe('ui/locations/view', () => {
         .node.querySelector('.val')
         .textContent.trim(),
     ).toBe('SAVED');
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3070: a render of the location view removed the disabled class while an update was pending.
+  it('keeps the view locked when it is rendered during an update', async () => {
+    const { layer, location } = await scratchLocation();
+
+    type(location, 'name', 'Locked');
+
+    const { resolve } = holdUpdateRequest();
+
+    const updated = updateInfo(location);
+
+    button(location, mapp.dictionary.location_save).click();
+
+    // Another operation renders the view while the update is pending.
+    location.view.dispatchEvent(new Event('render'));
+
+    expect(location.view.inert).toBe(true);
+    expect(location.view.classList).toContain('disabled');
+
+    // The entries of the locked view are rendered.
+    expect(input(location, 'name')).toBeTruthy();
+
+    resolve();
+
+    await updated;
+
+    await layer.loading;
+
+    expect(location.view.inert).toBe(false);
+    expect(location.view.classList).not.toContain('disabled');
+    expect((await getRecord(layer, location.id)).name).toBe('Locked');
+  });
+
+  it('enables a view which is disabled without a lock when it is rendered', async () => {
+    const { location } = await scratchLocation();
+
+    location.view.classList.add('disabled');
+
+    location.view.dispatchEvent(new Event('render'));
+
+    expect(location.view.classList).not.toContain('disabled');
+    expect(location.view.inert).toBe(false);
+  });
+
+  it('displays the save button for a value which is unsaved after an update', async () => {
+    const { layer, location } = await scratchLocation();
+
+    type(location, 'name', 'Saved');
+
+    const { resolve, sent } = holdUpdateRequest();
+
+    const updated = updateInfo(location);
+
+    button(location, mapp.dictionary.location_save).click();
+
+    await sent();
+
+    // A plugin sets a newValue while the update request is pending.
+    entry(location, 'size').newValue = 7;
+
+    resolve();
+
+    await updated;
+
+    await layer.loading;
+
+    expect(entry(location, 'size').newValue).toBe(7);
+    expect(button(location, mapp.dictionary.location_save).style.display).toBe(
+      'inline-block',
+    );
   });
 
   it('confirms the removal of a location with unsaved changes', async () => {
@@ -304,6 +404,46 @@ describe('ui/locations/view', () => {
       expect(
         entry(location, 'name').node.querySelector('.val').textContent.trim(),
       ).toBe('Toggled');
+    });
+
+    // https://github.com/GEOLYTIX/xyz/issues/3070: the updateInfo handler removed the edits after an update, discarding a newValue which was set while the update was pending.
+    it('keeps the edits of a value set while an update is pending', async () => {
+      const { layer, location } = await scratchLocation((layers) => {
+        layers.scratch_location.toggleLocationViewEdits = true;
+      });
+
+      location.editToggle.click();
+
+      await vi.waitFor(() => expect(input(location, 'name')).toBeTruthy());
+
+      type(location, 'name', 'Toggled');
+
+      const { resolve, sent } = holdUpdateRequest();
+
+      const updated = updateInfo(location);
+
+      button(location, mapp.dictionary.location_save).click();
+
+      await sent();
+
+      // A plugin sets a newValue while the update request is pending.
+      entry(location, 'size').newValue = 7;
+
+      resolve();
+
+      await updated;
+
+      await layer.loading;
+
+      // The unsaved value is kept with editing toggled on and the save button displayed.
+      expect(entry(location, 'size').newValue).toBe(7);
+      expect(location.editToggle.classList).toContain('toggle-on');
+      expect(input(location, 'name').value).toBe('Toggled');
+      expect(
+        button(location, mapp.dictionary.location_save).style.display,
+      ).toBe('inline-block');
+
+      expect((await getRecord(layer, location.id)).name).toBe('Toggled');
     });
 
     it('removes the edits without a toggle for a false flag', async () => {

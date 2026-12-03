@@ -69,10 +69,7 @@ export default function view(location) {
     title=${mapp.dictionary.location_save}
     class="btn-save notranslate material-symbols-outlined color-info"
     style="display: none;"
-    onclick = ${() => {
-      location.view.classList.add('disabled');
-      location.update();
-    }}>cloud_upload`);
+    onclick = ${() => location.update()}>cloud_upload`);
 
   // The updateInfo event must be called after the editToggle callback.
   location.updateCallbacks?.push(function () {
@@ -139,8 +136,13 @@ export default function view(location) {
   location.view.addEventListener('render', () => location.renderLocationView());
 
   location.view.addEventListener('updateInfo', () => {
-    // Location has toggle editing.
-    if (location.editToggle) {
+    // A newValue which remains after an update has not been saved, eg. a value set by a plugin while the update was pending.
+    const unsaved = location.infoj.some(
+      (entry) => entry.newValue !== undefined,
+    );
+
+    // Location has toggle editing. Edits are kept while a value is unsaved.
+    if (location.editToggle && !unsaved) {
       location.editToggle.classList.remove('toggle-on');
 
       // Remove edits from infoj entries.
@@ -157,6 +159,9 @@ export default function view(location) {
     }
 
     location.renderLocationView();
+
+    // The render hides the save button. An unsaved value must remain saveable.
+    unsaved && displaySaveButton(location);
   });
 }
 
@@ -275,16 +280,23 @@ function valChange(e) {
     entry.node?.classList.remove('val-changed');
   }
 
-  if (location.infoj.some((entry) => entry.invalid)) {
-    // Hide save button if some location entry is invalid.
-    location.view.querySelector('.btn-save').style.display = 'none';
-    return;
-  }
+  displaySaveButton(location);
+}
 
-  // Hide upload button if no location entry has a newValue.
-  location.view.querySelector('.btn-save').style.display = location.infoj.some(
-    (entry) => entry.newValue !== undefined,
-  )
+/**
+@function displaySaveButton
+
+@description
+The save button (.btn-save) of the location view is displayed if some entry has a newValue and no entry is invalid.
+
+@param {location} location
+*/
+function displaySaveButton(location) {
+  const saveable =
+    !location.infoj.some((entry) => entry.invalid) &&
+    location.infoj.some((entry) => entry.newValue !== undefined);
+
+  location.view.querySelector('.btn-save').style.display = saveable
     ? 'inline-block'
     : 'none';
 }
@@ -293,7 +305,9 @@ function valChange(e) {
 @function renderLocationView
 
 @description
-The renderLocationView method will remove all location.viewEntries and the `.disabled` class from the location.view before recreating the location.viewEntries and appending these to the location.view element.
+The renderLocationView method will remove all location.viewEntries before recreating the location.viewEntries and appending these to the location.view element.
+
+The lock state of the location is applied to the location.view. A render does not enable a view which is locked by an operation which has not released its location.lock(). A view which is disabled without a lock is enabled.
 */
 function renderLocationView() {
   const location = this;
@@ -304,8 +318,8 @@ function renderLocationView() {
   // Remove location.viewEntries.
   location.viewEntries.remove();
 
-  // Enables the location view node and child elements.
-  location.view.classList.remove('disabled');
+  // Enables the location view unless the location is locked.
+  location.lockView();
 
   // Recreate location.viewEntries.
   location.viewEntries = location.view.appendChild(

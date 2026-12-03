@@ -1,5 +1,13 @@
 # Knowledge changes
 
+## 2026-12-03
+
+- [Location editing](workspace/location/editing.md) adds a section about the
+  save lock. The location view is locked while a save, query button,
+  cloudinary upload or blocking geometry `api()` is pending, and renders keep
+  the lock. A value set during a save stays unsaved and saveable. Plugins use
+  `location.lock()` instead of the `disabled` class.
+
 ## 2026-11-30
 
 - [Authentication](security/authentication.md) adds a revocation section:

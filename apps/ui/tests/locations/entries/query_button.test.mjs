@@ -62,6 +62,8 @@ describe('ui/locations/entries/query_button', () => {
 
     button.click();
 
+    // The view is locked until the query has been resolved.
+    expect(location.view.inert).toBe(true);
     expect(location.view.classList).toContain('disabled');
 
     await updated;
@@ -69,6 +71,10 @@ describe('ui/locations/entries/query_button', () => {
     expect(button_entry.value).toContainEqual({ retailer: 'Lidl' });
     expect(button_entry.queryparams.template).toBe('distinct_values');
     expect(button_entry.host).toBe(`${mapp.host}/api/query`);
+
+    // The lock is released after the updateInfo event.
+    await vi.waitFor(() => expect(location.locks).toBe(0));
+    expect(location.view.inert).toBe(false);
     expect(location.view.classList).not.toContain('disabled');
   });
 
@@ -133,6 +139,8 @@ describe('ui/locations/entries/query_button', () => {
       }),
     );
 
+    await vi.waitFor(() => expect(location.locks).toBe(0));
+    expect(location.view.inert).toBe(false);
     expect(location.view.classList).not.toContain('disabled');
     expect(button_entry.value).toBeUndefined();
     expect(updateInfo).not.toHaveBeenCalled();

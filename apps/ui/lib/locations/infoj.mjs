@@ -26,6 +26,8 @@ The infoj_order array argument provides an option to extend the location infoj_a
 
 The infoj_order array may contain string entries which allow to order entries before processing. Ordered infoj_order string values are used to map infoj entries with matching key, field, or query values. Infoj entries which are not matched by infoj_order string values will be excluded from being processed for the creation of the location view.
 
+Entries are not processed after an entry has locked the location view, eg. a blocking geometry entry awaiting its api() method. A lock held when the infoj method is called does not stop the processing of entries.
+
 @param {Object} location A decorated location object.
 @param {array} infoj_order Optional array to order and expand the infoj array.
 @property {Object} location.layer A decorated layer object to which the location belongs.
@@ -89,12 +91,20 @@ export default function infoj(location, infoj_order) {
 
   let keyIdx = 0;
 
+  // The entries of a view which is locked when the render starts, eg. by a pending location update, are processed.
+  const locks = location.locks;
+  const disabled = location.view?.classList.contains('disabled');
+
   // Iterate through info fields and add to info table.
   for (const entry of infoj) {
     entry.key ??= entry.field || keyIdx++;
 
-    // The location view entries should not be processed if the view is disabled.
-    if (location.view?.classList.contains('disabled')) break;
+    // The entries after an entry which locked or disabled the view, eg. a blocking geometry entry awaiting its api() method, are not processed.
+    if (
+      location.locks > locks ||
+      (!disabled && location.view?.classList.contains('disabled'))
+    )
+      break;
 
     // Location view elements will appended to the entry.listview element.
     entry.listview = listview;

@@ -175,18 +175,15 @@ function documents(entry) {
 @description
 The upload event can be assigned to the onchange event of an input to upload the resource selected in the input element.
 
+The location view is locked until the resource has been uploaded and the location has been updated, or the upload has failed.
+
 @param {event} e The onchange event from the input element to select a resource.
 @param {Object} entry
 */
 async function upload(e, entry) {
-  const reader = new FileReader();
-
   const file = e.type === 'drop' ? e.dataTransfer?.files[0] : e.target.files[0];
 
   if (!file) return;
-
-  // Location view must disabled while uploading resource.
-  entry.location.view?.classList.add('disabled');
 
   const onload = {
     documents: docLoad,
@@ -194,24 +191,48 @@ async function upload(e, entry) {
     images: newImage,
   };
 
-  reader.onload = (e) => onload[entry.type](e, entry, file);
+  // Location view must be locked while uploading resource.
+  const release = entry.location.lock();
 
-  reader.readAsDataURL(file);
+  try {
+    const reader = new FileReader();
+
+    const loaded = new Promise((resolve, reject) => {
+      reader.onload = resolve;
+      reader.onerror = reject;
+    });
+
+    reader.readAsDataURL(file);
+
+    await onload[entry.type](await loaded, entry, file);
+  } finally {
+    release();
+  }
 }
 
 /**
 @function newImage
+@async
 
 @description
-The method creates a new Image object with the event target result as source. The imgOnload method is assigned as image onload.
+The method creates a new Image object with the event target result as source. The imgOnload method is called once the image has loaded.
 
 @param {event} e
 @param {Object} entry
 */
-function newImage(e, entry, file) {
+async function newImage(e, entry, file) {
   const img = new Image();
-  img.onload = async () => imgOnload(entry, img, file);
+
+  const loaded = new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+
   img.src = e.target.result;
+
+  await loaded;
+
+  await imgOnload(entry, img, file);
 }
 
 /**
@@ -272,7 +293,6 @@ async function imgOnload(entry, img, file) {
 
   if (!response.ok) {
     mapp.ui.elements.alert('Cloudinary Image upload failed!');
-    entry.location.view?.classList.remove('disabled');
     return;
   }
 
@@ -288,7 +308,7 @@ async function imgOnload(entry, img, file) {
       : [responseJson.secure_url];
   }
 
-  void updateLocation(entry);
+  await updateLocation(entry);
 }
 
 /**
@@ -322,7 +342,6 @@ async function docLoad(e, entry, file) {
 
   if (!response.ok) {
     mapp.ui.elements.alert('Cloudinary Document upload failed!');
-    entry.location.view?.classList.remove('disabled');
     return;
   }
 
@@ -333,7 +352,7 @@ async function docLoad(e, entry, file) {
     ? entry.value.concat([responseJson.secure_url])
     : [responseJson.secure_url];
 
-  void updateLocation(entry);
+  await updateLocation(entry);
 }
 
 /**
@@ -373,42 +392,44 @@ async function trash(e, entry, confirm_message) {
     entry.value = valueSet.size ? Array.from(valueSet) : null;
   }
 
-  void updateLocation(entry);
+  await updateLocation(entry);
 }
 
 /**
 @function updateLocation
 
 @description
-The method disables the location view before updating the location data and re-creating the cloudinary entry.type interface.
+The method locks the location view while updating the location data and re-creating the cloudinary entry.type interface.
 
 @param {Object} entry
 @property {HTMLElement} entry.node The location view element which holds the cloudinary interface elements.
 */
 async function updateLocation(entry) {
-  entry.location.view?.classList.add('disabled');
+  const release = entry.location.lock();
 
-  await mapp.utils.xhr({
-    body: JSON.stringify({ [entry.field]: entry.value }),
-    method: 'POST',
-    url:
-      `${entry.location.layer.mapview.host}/api/query?` +
-      mapp.utils.paramString({
-        id: entry.location.id,
-        layer: entry.location.layer.key,
-        locale: entry.location.layer.mapview.locale.key,
-        table: entry.location.table,
-        template: entry.location.updateTemplate,
-      }),
-  });
+  try {
+    await mapp.utils.xhr({
+      body: JSON.stringify({ [entry.field]: entry.value }),
+      method: 'POST',
+      url:
+        `${entry.location.layer.mapview.host}/api/query?` +
+        mapp.utils.paramString({
+          id: entry.location.id,
+          layer: entry.location.layer.key,
+          locale: entry.location.layer.mapview.locale.key,
+          table: entry.location.table,
+          template: entry.location.updateTemplate,
+        }),
+    });
 
-  // Render the type interface into the location view entry.node
-  entry.node.replaceChildren(
-    mapp.utils.html.node`<div class="label">${entry.title}`,
-    types[entry.type](entry),
-  );
-
-  entry.location.view?.classList.remove('disabled');
+    // Render the type interface into the location view entry.node
+    entry.node.replaceChildren(
+      mapp.utils.html.node`<div class="label">${entry.title}`,
+      types[entry.type](entry),
+    );
+  } finally {
+    release();
+  }
 }
 
 /**
@@ -438,7 +459,7 @@ async function getSignedUrl(entry, params) {
 
   if (signedUrl instanceof Error) {
     console.error(signedUrl);
-    entry.location.view?.classList.remove('disabled');
+    return;
   }
 
   return signedUrl;
