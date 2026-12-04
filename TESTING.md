@@ -35,7 +35,7 @@ There are three exceptions:
 
 - **CDN imports**: libraries which MAPP loads from a CDN at runtime are tested with the CDN import, eg. the [maplibre format tests](apps/mapp/tests/layer/format/maplibre.test.mjs) import the pinned `maplibre-gl` version with `mapp.utils.esmImport` from esm.sh, as MAPP does in production. A broken CDN build of a pinned version fails the tests. Modules which only call a CDN library as a dependency of the module under test may still stub the import.
 - **Mapbox API**: the maplibre format tests request Mapbox styles and tiles with an [access token](#mapbox-access-token), and are skipped without one. The invalid-token test always requests the Mapbox API, so it needs network access to `api.mapbox.com` with or without a token, eg. for pull requests from forks.
-- **Cloudinary API**: the [cloudinary signer tests](apps/xyz/tests/mod/sign/cloudinary.test.mjs) upload and destroy an image with signed URLs on a [Cloudinary test account](#cloudinary-test-account), and are skipped without one.
+- **Cloudinary API**: the [cloudinary signer tests](apps/xyz/tests/mod/sign/cloudinary.test.mjs) upload and destroy an image with signed URLs on a [Cloudinary account](#cloudinary-account). They only run locally, with a `CLOUDINARY_URL` in the environment.
 
 The [osm template](packages/testhost/workspaces/templates/osm.json) is the base map of all test workspaces. Each workspace adds the template as the `osm` layer of its default locale, so every locale has the `osm` layer. The layer has `display: false`, and the testview workspace overrides it with `display: true`. The [tiles format tests](apps/mapp/tests/layer/format/tiles.test.mjs) use the layer, including its `style.contextFilter`.
 
@@ -93,7 +93,7 @@ The tests which require a token are skipped without a token. The tests with an i
 
 The [Unit Tests](.github/workflows/unit_tests.yml) workflow provides the token from the `MAPBOX_ACCESS_TOKEN` repository secret. Pull requests from forks don't receive the secret and skip the tests. The [Build](.github/workflows/build.yml) and [Release](.github/workflows/release.yml) workflows don't provide the token, so a rotated token can't block a build or a release. The invalid-token test still runs in both and needs `api.mapbox.com` to be reachable, so a Mapbox outage can fail a build or a release. The Mapbox code paths are not included in the coverage report.
 
-### Cloudinary test account
+### Cloudinary account
 
 The XYZ API cloudinary signer tests request the Cloudinary API with the `CLOUDINARY_URL` from the environment, `cloudinary://<api_key>:<api_secret>@<cloud_name>`. The `test` script passes the environment through varlock to Vitest.
 
@@ -101,9 +101,9 @@ The XYZ API cloudinary signer tests request the Cloudinary API with the `CLOUDIN
 CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name> pnpm test:xyz
 ```
 
-The tests upload a 1x1 pixel PNG to the `xyz_tests` folder of the account, destroy it, and expect an `HTTP 401` for an upload with an invalid signature. Use a test account, not the account of a deployment. The signer tests without the account and the [MAPP.UI cloudinary entry tests](apps/ui/tests/locations/entries/cloudinary.test.mjs) stub the Cloudinary API and always run.
+The tests upload a 1x1 pixel PNG to the `xyz_tests` folder of the account, destroy it, and expect an `Invalid Signature` `HTTP 401` for an upload with an altered signature. The API key needs permission to upload and destroy assets, eg. the Master Admin role. A Media Library User key is refused with an `HTTP 403`, because folders are shared with users, not with API keys. The signer tests without the account and the [MAPP.UI cloudinary entry tests](apps/ui/tests/locations/entries/cloudinary.test.mjs) stub the Cloudinary API and always run.
 
-The [Unit Tests](.github/workflows/unit_tests.yml) workflow provides the account from the `CLOUDINARY_URL` repository secret. Pull requests from forks don't receive the secret and skip the tests. The Build and Release workflows don't provide the account.
+CI doesn't provide a `CLOUDINARY_URL`, so the workflows skip the tests. A key which can upload and destroy assets has full access to the product environment, and a repository secret is readable by every workflow run. Run the tests locally after changes to the signer, and don't keep the key in a `.env` file of the repository.
 
 ### Coverage
 

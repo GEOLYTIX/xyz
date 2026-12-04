@@ -7,7 +7,7 @@ const { default: cloudinary } = await import(
   '@geolytix/xyz-app/mod/sign/cloudinary.js'
 );
 
-// The live tests request the Cloudinary API with the CLOUDINARY_URL from the environment, eg. the repository secret in CI. The tests are skipped without the variable.
+// The live tests request the Cloudinary API with the CLOUDINARY_URL from the environment. CI does not provide the variable, so the tests only run locally, see TESTING.md.
 const LIVE_CLOUDINARY_URL = process.env.CLOUDINARY_URL;
 
 const API_KEY = '123456789012345';
