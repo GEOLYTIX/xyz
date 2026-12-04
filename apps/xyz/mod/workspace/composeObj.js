@@ -172,6 +172,9 @@ async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
   return obj;
 }
 
+/** Properties of a template which authorize its scope and are never filtered. */
+const AUTHORIZATION_PROPS = ['role', 'roles'];
+
 /**
 @function filterTemplateProperties
 
@@ -181,6 +184,8 @@ The filterTemplateProperties method will first remove any properties defined in 
 If the template.include_props array is defined, only the properties defined in the include_props array will be retained in the template object.
 
 A template without its own exclude_props or include_props array takes the array of the object it is merged into, eg. a layer with a template key and an exclude_props array.
+
+The role and roles properties are kept. The template scope and role gates are checked after the properties are filtered, so a filter must not remove them.
 
 @param {Object} template
 @param {Object} obj The object the template is merged into.
@@ -193,13 +198,14 @@ function filterTemplateProperties(template, obj) {
 
   if (Array.isArray(template.exclude_props)) {
     for (const prop of template.exclude_props) {
+      if (AUTHORIZATION_PROPS.includes(prop)) continue;
       delete template[prop];
     }
   }
   delete template.exclude_props;
   if (Array.isArray(template.include_props)) {
     const _template = {};
-    for (const prop of template.include_props) {
+    for (const prop of [...template.include_props, ...AUTHORIZATION_PROPS]) {
       if (Object.hasOwn(template, prop)) _template[prop] = template[prop];
     }
     return _template;

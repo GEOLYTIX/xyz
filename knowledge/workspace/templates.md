@@ -68,7 +68,8 @@ layer is merged into; the layer's own keys win. `templates` lists more
 templates merged into the layer in order. Locales compose the same way.[^compose]
 `include_props` and `exclude_props` limit which keys a template contributes.
 Set on the layer or locale, they apply to each of its templates which has
-no array of its own.
+no array of its own. They never remove a template's `role` or `roles`, which
+gate it.
 A template with a `role` is only merged for users with that role; see
 [roles](roles.md).
 
