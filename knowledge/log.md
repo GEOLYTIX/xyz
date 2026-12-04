@@ -4,7 +4,8 @@
 
 - [Templates](workspace/templates.md): `include_props` and `exclude_props`
   on a layer or locale apply to its templates again, as before v4.24.0.
-  They never remove the `role` or `roles` of a template.
+  They never remove the `role` or `roles` of a template
+  ([roles](workspace/roles.md)).
   An infoj entry with `template: true` no longer fails the layer
   composition.
 
