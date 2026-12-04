@@ -8,7 +8,7 @@
 - [Authentication](security/authentication.md): `Authorization` header
   passwords may contain `:`, header requests do not append to the
   `access_log` or replace the session, and a deleted user's cookie is cleared
-  with a 401. `apps/auth` ships without a `vercel.json`;
+  with a 401 when its session is looked up in the ACL. `apps/auth` ships without a `vercel.json`;
   [Deploy to Vercel](deployment/vercel.md) follows.
 - [User accounts](environment/user-accounts.md) and
   [accounts](security/accounts.md) drop the `PASSWORD_REGEXP` JSDoc

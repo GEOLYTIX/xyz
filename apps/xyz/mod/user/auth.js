@@ -203,7 +203,7 @@ Validated session keys are stored in the user_sessions object to prevent excessi
 
 The session key will be updated on login, eg. on a different device. This will invalidate the existing session key on devices previously logged in.
 
-An error is returned if the user no longer has an ACL record, so the cookie is cleared with a 401 response.
+An error is returned if the ACL lookup finds no record for the user, so the cookie is cleared with a 401 response. The lookup is skipped for a session stored in the user_sessions object, so removing a user from the ACL does not end a session this process has already validated.
 
 @param {req} req HTTP request.
 @param {user} user User object.

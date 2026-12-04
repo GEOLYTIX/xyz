@@ -52,7 +52,11 @@ instance it is redirected to the login, `${DIR}${AUTH_PATH}/login`
    and is checked against the key stored in the ACL.
 3. With `USER_SESSION`, the token's session must match the ACL, so a new
    login ends earlier sessions. Without it a cookie stays valid until it
-   expires. A cookie of a user removed from the ACL is cleared with a 401.
+   expires. When the session is checked against the ACL and the user has
+   been removed, the cookie is cleared with a 401. A session already
+   checked by the process is not looked up again, and without
+   `USER_SESSION` there is no lookup, so deleting an ACL row is not an
+   immediate revocation; see [Revocation](#revocation).
 
 For a token or cookie user the roles are expanded: `europe.france` adds
 `europe`, and every such user has `*`. A user from an `Authorization` header
