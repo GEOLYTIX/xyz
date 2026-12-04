@@ -6,6 +6,8 @@
   entry shows the slider: for a value within `min` and `max`, inclusive, or
   a `default`. An entry without a value shows the number input. Notes the
   default `step`.
+- [Entry types](workspace/location/entry-types.md): `entry.step` also sets
+  the edit step unless `edit.step` is set.
 
 ## 2026-12-02
 
