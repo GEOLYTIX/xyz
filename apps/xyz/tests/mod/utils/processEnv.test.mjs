@@ -385,6 +385,18 @@ describe('processEnv', () => {
       expect(xyzEnv.JWT_AUDIENCE).toBe('xyz');
     });
 
+    it('trims JWT_AUDIENCE entries and drops empty ones', async () => {
+      const xyzEnv = await loadEnv({ JWT_AUDIENCE: ' xyz,, other-service ,' });
+
+      expect(xyzEnv.JWT_AUDIENCE).toBe('xyz,other-service');
+    });
+
+    it('applies the JWT_AUDIENCE default to a value without audiences', async () => {
+      const xyzEnv = await loadEnv({ JWT_AUDIENCE: ' , ,' });
+
+      expect(xyzEnv.JWT_AUDIENCE).toBe('xyz');
+    });
+
     it('parses numeric values from configured strings', async () => {
       const xyzEnv = await loadEnv({
         PORT: '8080',

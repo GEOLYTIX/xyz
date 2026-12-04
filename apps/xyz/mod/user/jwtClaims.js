@@ -21,7 +21,7 @@ The `typ` claim distinguishes a real user session token from a key.js API-key to
 
 The claims are always included. Their values are read from the `xyzEnv.JWT_TYPE`, `xyzEnv.JWT_ISSUER`, and `xyzEnv.JWT_AUDIENCE` variables, which the /utils/processEnv module defaults to `session`, `xyz`, and `xyz` when they are not set or empty. The defaults name the deployment itself; a service which verifies a different issuer or audience requires `JWT_ISSUER` and `JWT_AUDIENCE` to be set to match.
 
-The `JWT_AUDIENCE` value is split on commas into the `aud` array, whitespace around each audience is trimmed, and empty audiences, eg. from a trailing comma, are dropped.
+The `JWT_AUDIENCE` value is split on commas into the `aud` array. The /utils/processEnv module trims whitespace around each audience and drops empty audiences, eg. from a trailing comma. A value without any audience, eg. `,`, falls back to the `xyz` default.
 
 @returns {object} The claims object with typ, iss, and aud properties to be merged into the signed token payload.
 */
@@ -29,8 +29,6 @@ export default function jwtClaims() {
   return {
     typ: xyzEnv.JWT_TYPE,
     iss: xyzEnv.JWT_ISSUER,
-    aud: xyzEnv.JWT_AUDIENCE.split(',')
-      .map((aud) => aud.trim())
-      .filter(Boolean),
+    aud: xyzEnv.JWT_AUDIENCE.split(','),
   };
 }

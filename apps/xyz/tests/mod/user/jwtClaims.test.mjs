@@ -32,24 +32,4 @@ describe('jwtClaims:', async () => {
       aud: ['xyz', 'other-service'],
     });
   });
-
-  it('trims whitespace around each audience', () => {
-    globalThis.xyzEnv = {
-      JWT_TYPE: 'session',
-      JWT_ISSUER: 'xyz',
-      JWT_AUDIENCE: 'xyz, other-service ',
-    };
-
-    expect(jwtClaims().aud).toEqual(['xyz', 'other-service']);
-  });
-
-  it('drops empty audiences', () => {
-    globalThis.xyzEnv = {
-      JWT_TYPE: 'session',
-      JWT_ISSUER: 'xyz',
-      JWT_AUDIENCE: 'xyz,, other-service,',
-    };
-
-    expect(jwtClaims().aud).toEqual(['xyz', 'other-service']);
-  });
 });
