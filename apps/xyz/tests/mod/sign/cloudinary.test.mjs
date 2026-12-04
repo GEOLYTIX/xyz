@@ -194,7 +194,8 @@ describe('cloudinary:', () => {
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
 
     const folder = 'xyz_tests';
-    const public_id = `signer-${randomUUID()}`;
+    // A file name with characters which are reserved in a query string must upload and destroy.
+    const public_id = `signer-${randomUUID()} Q&A a+b #1`;
 
     let uploaded = false;
 
