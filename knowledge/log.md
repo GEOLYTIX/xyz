@@ -1,5 +1,20 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- [Locales](workspace/locales.md) notes that a locale request with `layers`
+  composes the layers concurrently, in the order of the layer keys, so layer
+  composition must not depend on another layer of the locale. The locales
+  list, nested locales list and the admin compose, test and scopes methods
+  compose sibling locales concurrently as well.
+- [Workspace source and cache](environment/workspace.md) adds
+  `PROVIDER_CONCURRENCY`, which limits concurrent source provider requests,
+  default `12`, with the benchmarks behind the default.
+- [Sources and signers](environment/sources-and-signers.md) notes that
+  provider requests share the `PROVIDER_CONCURRENCY` limit.
+- [Locales](workspace/locales.md) notes that nested locale composition
+  leaves the `locale` param of the request unchanged.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

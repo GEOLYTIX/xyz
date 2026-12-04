@@ -338,3 +338,135 @@ describe('getSrc: cache workspace sources', () => {
     expect(errors[0]).toBe('file:./failing.json: provider failed');
   });
 });
+
+describe('getSrc: provider concurrency', () => {
+  /**
+  Holds file provider requests until the test resolves or rejects them.
+  @returns {Map} Pending requests keyed by file path.
+  */
+  function holdFileRequests() {
+    const pending = new Map();
+
+    mockFileFn.mockImplementation(
+      (path) =>
+        new Promise((resolve, reject) => {
+          pending.set(path, { resolve, reject });
+        }),
+    );
+
+    return pending;
+  }
+
+  async function withConcurrency(value, fn) {
+    const original = xyzEnv.PROVIDER_CONCURRENCY;
+    xyzEnv.PROVIDER_CONCURRENCY = value;
+    try {
+      await fn();
+    } finally {
+      xyzEnv.PROVIDER_CONCURRENCY = original;
+    }
+  }
+
+  it('limits concurrent provider requests to the PROVIDER_CONCURRENCY', async () => {
+    await withConcurrency('2', async () => {
+      const pending = holdFileRequests();
+
+      const paths = ['a.json', 'b.json', 'c.json', 'd.json'];
+      const responses = Promise.all(
+        paths.map((path) => getSrc(`file:${path}`)),
+      );
+
+      await vi.waitFor(() => expect(pending.size).toBe(2));
+
+      // Requests start in the order they were made once a slot is released.
+      expect([...pending.keys()]).toEqual(['a.json', 'b.json']);
+
+      pending.get('a.json').resolve({ key: 'a' });
+
+      await vi.waitFor(() => expect(pending.size).toBe(3));
+      expect(pending.has('c.json')).toBe(true);
+
+      pending.get('b.json').resolve({ key: 'b' });
+      await vi.waitFor(() => expect(pending.size).toBe(4));
+
+      pending.get('c.json').resolve({ key: 'c' });
+      pending.get('d.json').resolve({ key: 'd' });
+
+      expect(await responses).toEqual([
+        { key: 'a' },
+        { key: 'b' },
+        { key: 'c' },
+        { key: 'd' },
+      ]);
+    });
+  });
+
+  it('releases the slot of a failed provider request', async () => {
+    await withConcurrency('1', async () => {
+      const pending = holdFileRequests();
+
+      const failing = getSrc('file:failing.json');
+      const next = getSrc('file:next.json');
+
+      await vi.waitFor(() => expect(pending.size).toBe(1));
+
+      pending.get('failing.json').reject(new Error('provider failed'));
+
+      await vi.waitFor(() => expect(pending.size).toBe(2));
+
+      pending.get('next.json').resolve({ key: 'next' });
+
+      expect((await failing).message).toBe('provider failed');
+      expect(await next).toEqual({ key: 'next' });
+    });
+  });
+
+  it('limits the cacheSources breadth requests', async () => {
+    await withConcurrency('2', async () => {
+      const pending = holdFileRequests();
+
+      const workspace = {
+        templates: {
+          a: { src: 'file:a.json' },
+          b: { src: 'file:b.json' },
+          c: { src: 'file:c.json' },
+        },
+      };
+
+      const errors = cacheSources(workspace);
+
+      await vi.waitFor(() => expect(pending.size).toBe(2));
+
+      pending.get('a.json').resolve({});
+      await vi.waitFor(() => expect(pending.size).toBe(3));
+
+      pending.get('b.json').resolve({});
+      pending.get('c.json').resolve({});
+
+      expect(await errors).toEqual([]);
+    });
+  });
+
+  it.each([['0'], ['-1'], ['foo'], ['2.5'], ['2junk']])(
+    'uses the default for an invalid PROVIDER_CONCURRENCY: %s',
+    async (value) => {
+      await withConcurrency(value, async () => {
+        const pending = holdFileRequests();
+
+        const paths = Array.from({ length: 14 }, (_, i) => `${i}.json`);
+        const responses = Promise.all(
+          paths.map((path) => getSrc(`file:${path}`)),
+        );
+
+        // The default allows 12 concurrent provider requests.
+        await vi.waitFor(() => expect(pending.size).toBe(12));
+
+        for (const path of paths.slice(0, 12)) pending.get(path).resolve({});
+        await vi.waitFor(() => expect(pending.size).toBe(14));
+        for (const path of paths.slice(12)) pending.get(path).resolve({});
+
+        await responses;
+      });
+    },
+  );
+});

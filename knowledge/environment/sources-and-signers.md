@@ -40,6 +40,10 @@ signers are available from `/api/sign/<signer>`; the `cloudfront` and `s3`
 signers answer `405` when not configured. Key files are read relative to
 `XYZ_CWD`.
 
+Provider requests share a limit of concurrent requests, `PROVIDER_CONCURRENCY`,
+default `12`; further requests wait in order. See
+[source request concurrency](workspace.md#source-request-concurrency).
+
 ## SRC_*
 
 `SRC_<NAME>` replaces `${NAME}` in every src reference the API resolves,
