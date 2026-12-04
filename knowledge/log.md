@@ -4,7 +4,9 @@
 
 - [Locales](workspace/locales.md) notes that a locale request with `layers`
   composes the layers concurrently, in the order of the layer keys, so layer
-  composition must not depend on another layer of the locale.
+  composition must not depend on another layer of the locale. The locales
+  list, nested locales list and the admin compose, test and scopes methods
+  compose sibling locales concurrently as well.
 
 ## 2026-12-02
 

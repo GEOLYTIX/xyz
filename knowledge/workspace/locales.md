@@ -74,6 +74,11 @@ locale into the one before. `locale.locales` lists the template keys which
 can be nested into a locale. Roles of nested locales combine into a scope;
 see [roles](roles.md).
 
+The `locales` list, the nested locales list and the admin `compose`, `test`
+and `scopes` methods compose sibling locales concurrently, so a locale must
+not depend on another locale being composed first. The lists keep the order
+of the locale keys.
+
 ## Constraints
 
 - Composition removes locales and layers the requesting user may not access.
