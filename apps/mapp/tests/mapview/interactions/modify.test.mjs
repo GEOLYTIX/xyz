@@ -210,6 +210,27 @@ describe('mapview interactions modify', () => {
     );
   });
 
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the getFeature method read the current mapview.interaction, eg. a plugin interaction assigned without a finish.
+  it('gets the feature of its own interaction', async () => {
+    const view = await mapview(
+      (view) => new ol.geom.Point(view.Map.getView().getCenter()),
+      { modifyend: vi.fn(), srid: '4326' },
+    );
+
+    const modify = view.interaction;
+
+    // A plugin interaction is assigned without finishing the modify interaction.
+    view.interaction = { type: 'plugin' };
+
+    const [lng, lat] = modify.getFeature().geometry.coordinates;
+
+    expect(lng).toBeCloseTo(-0.1, 6);
+    expect(lat).toBeCloseTo(51.5, 6);
+
+    // Restore the modify interaction to be finished after the test.
+    view.interaction = modify;
+  });
+
   it('finishes the interaction on the escape key', async () => {
     const callback = vi.fn();
 

@@ -172,19 +172,18 @@ export default function draw(params, mapview = this) {
   // Assign snap interaction.
   mapview.interactions.snap(mapview);
 
-  // Get first feature from mapview.interaction.source as GeoJSON.
+  // Get first feature from the source of its own interaction as GeoJSON.
+  // The interaction may no longer be the current mapview.interaction.
   function getFeature() {
     // Return feature as geojson.
     return JSON.parse(
-      mapview.interaction.format.writeFeature(
+      interaction.format.writeFeature(
         // Get first OL feature from source.
-        mapview.interaction.source.getFeatures()[0],
+        interaction.source.getFeatures()[0],
         {
           // The layer srid has precedence over the srid param and the mapview srid.
           dataProjection: `EPSG:${
-            mapview.interaction.layer?.srid ||
-            mapview.interaction.srid ||
-            mapview.srid
+            interaction.layer?.srid || interaction.srid || mapview.srid
           }`,
           featureProjection: 'EPSG:' + mapview.srid,
         },

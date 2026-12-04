@@ -326,6 +326,28 @@ describe('mapview interactions draw', () => {
     expect(lat).toBeCloseTo(51.5, 6);
   });
 
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the getFeature method read the current mapview.interaction, eg. a plugin interaction assigned without a finish.
+  it('gets the feature of its own interaction', async () => {
+    const view = await mapview();
+
+    view.interactions.draw({ type: 'Point', drawend: vi.fn(), srid: '4326' });
+
+    pointerClick(view, [400, 300]);
+
+    const draw = view.interaction;
+
+    // A plugin interaction is assigned without finishing the draw interaction.
+    view.interaction = { type: 'plugin' };
+
+    const [lng, lat] = draw.getFeature().geometry.coordinates;
+
+    expect(lng).toBeCloseTo(-0.1, 6);
+    expect(lat).toBeCloseTo(51.5, 6);
+
+    // Restore the draw interaction to be finished after the test.
+    view.interaction = draw;
+  });
+
   it('finishes the interaction on the escape key', async () => {
     const view = await mapview();
 

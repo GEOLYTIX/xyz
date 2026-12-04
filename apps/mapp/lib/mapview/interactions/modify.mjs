@@ -32,7 +32,8 @@ export default function modify(params, mapview = this) {
 
     format: new ol.format.GeoJSON(),
 
-    getFeature: getFeature.bind(mapview),
+    // The getFeature method reads the feature of its own interaction.
+    getFeature: () => getFeature(interaction, mapview),
 
     Layer: new ol.layer.Vector({
       zIndex: Infinity,
@@ -177,13 +178,15 @@ function finish(feature, interaction, mapview) {
 /**
 @function getFeature
 @description Returns the modified feature as a GeoJSON object.
+@param {Object} interaction The modify interaction which holds the feature.
+@param {mapview} mapview The mapview of the interaction.
 @returns {Object} The modified feature in GeoJSON format.
 */
-function getFeature() {
+function getFeature(interaction, mapview) {
   return JSON.parse(
-    this.interaction.format.writeFeature(this.interaction.Feature, {
-      dataProjection: `EPSG:${this.interaction.srid || this.srid}`,
-      featureProjection: 'EPSG:' + this.srid,
+    interaction.format.writeFeature(interaction.Feature, {
+      dataProjection: `EPSG:${interaction.srid || mapview.srid}`,
+      featureProjection: 'EPSG:' + mapview.srid,
     }),
   );
 }

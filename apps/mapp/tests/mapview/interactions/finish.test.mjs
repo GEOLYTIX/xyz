@@ -17,7 +17,7 @@ describe('mapview interactions finish', () => {
 
     delete view.interaction;
 
-    finishCurrent(view);
+    expect(finishCurrent(view)).toBe(true);
 
     expect(view.interaction).toBeUndefined();
   });
@@ -94,7 +94,7 @@ describe('mapview interactions finish', () => {
     delete view.interaction;
   });
 
-  it('returns true if no interaction is current', async () => {
+  it('returns true after finishing the current interaction', async () => {
     const view = await mapview();
 
     view.interaction = { finish: vi.fn() };
