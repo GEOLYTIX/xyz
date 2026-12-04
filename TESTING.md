@@ -95,15 +95,15 @@ The [Unit Tests](.github/workflows/unit_tests.yml) workflow provides the token f
 
 ### Cloudinary account
 
-The XYZ API cloudinary signer tests request the Cloudinary API with the `CLOUDINARY_URL` from the environment, `cloudinary://<api_key>:<api_secret>@<cloud_name>`. The `test` script passes the environment through varlock to Vitest.
+The XYZ API cloudinary signer tests request the Cloudinary API with the `CLOUDINARY_URL` from the environment, `cloudinary://<api_key>:<api_secret>@<cloud_name>`. The `test` script passes the environment through varlock to Vitest. `pnpm test:cloudinary` runs the signer tests and the MAPP.UI cloudinary entry tests.
 
 ```bash
-CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name> pnpm test:xyz
+CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name> pnpm test:cloudinary
 ```
 
 The tests upload a 1x1 pixel PNG to the `xyz_tests` folder of the account, destroy it, and expect an `Invalid Signature` `HTTP 401` for an upload with an altered signature. The API key needs permission to upload and destroy assets, eg. the Master Admin role. A Media Library User key is refused with an `HTTP 403`, because folders are shared with users, not with API keys. The signer tests without the account and the [MAPP.UI cloudinary entry tests](apps/ui/tests/locations/entries/cloudinary.test.mjs) stub the Cloudinary API and always run.
 
-CI doesn't provide a `CLOUDINARY_URL`, so the workflows skip the tests. A key which can upload and destroy assets has full access to the product environment, and a repository secret is readable by every workflow run. Run the tests locally after changes to the signer, and don't keep the key in a `.env` file of the repository.
+CI doesn't provide a `CLOUDINARY_URL`, so the workflows skip the tests. A key which can upload and destroy assets has full access to the product environment, and a repository secret is readable by every workflow run. Run `pnpm test:cloudinary` with the variable after changes to the signer or the cloudinary entries, and don't keep the key in a `.env` file of the repository.
 
 ### Coverage
 

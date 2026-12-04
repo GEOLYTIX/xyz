@@ -336,25 +336,44 @@ describe('ui/locations/entries/cloudinary', () => {
       expect(entry.node.querySelectorAll('img')).toHaveLength(2);
     });
 
-    it('uploads a dropped image', async () => {
-      const requests = stubRequests();
+    // The upload zone of each entry type uploads a dropped file.
+    for (const [type, method, public_id, value] of [
+      ['image', image, /^dropped$/, `${RES}/new.jpg`],
+      ['images', images, /^dropped$/, [`${RES}/new.jpg`]],
+      [
+        'documents',
+        documents,
+        /^dropped-[\d-]+T[\d:]+\.png$/,
+        [`${RES}/new.jpg`],
+      ],
+    ]) {
+      it(`uploads a file dropped on the ${type} upload zone`, async () => {
+        const requests = stubRequests();
 
-      const entry = cloudinaryEntry({ edit: true, type: 'images' });
+        const entry = cloudinaryEntry({ edit: true, type });
 
-      const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(await pngFile('dropped.png', 8, 8));
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(await pngFile('dropped.png', 8, 8));
 
-      const drop = new DragEvent('drop', { cancelable: true, dataTransfer });
+        const drop = new DragEvent('drop', { cancelable: true, dataTransfer });
 
-      images(entry).querySelector('.drag_and_drop_zone').dispatchEvent(drop);
+        const node = method(entry);
 
-      expect(drop.defaultPrevented).toBe(true);
+        // The image entry returns the zone, the images and documents entries return the zone in a container.
+        const zone = node.matches('.drag_and_drop_zone')
+          ? node
+          : node.querySelector('.drag_and_drop_zone');
 
-      await vi.waitFor(() => expect(requests.query()).toHaveLength(1));
+        zone.dispatchEvent(drop);
 
-      expect(requests.sign()[0].public_id).toBe('dropped');
-      expect(entry.value).toEqual([`${RES}/new.jpg`]);
-    });
+        expect(drop.defaultPrevented).toBe(true);
+
+        await vi.waitFor(() => expect(requests.query()).toHaveLength(1));
+
+        expect(requests.sign()[0].public_id).toMatch(public_id);
+        expect(entry.value).toEqual(value);
+      });
+    }
 
     it('uploads a document as data URL', async () => {
       const requests = stubRequests({
@@ -438,6 +457,40 @@ describe('ui/locations/entries/cloudinary', () => {
       expect(error.mock.calls[0][0].message).toBe('not configured');
       expect(requests.fetch).not.toHaveBeenCalled();
       expect(entry.location.view.classList).not.toContain('disabled');
+    });
+
+    it('does not upload a document without a signed URL', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const requests = stubRequests({ signed: new Error('not configured') });
+
+      const entry = cloudinaryEntry({ edit: true, type: 'documents' });
+
+      selectFile(documents(entry), new File(['x'], 'a.pdf'));
+
+      await vi.waitFor(() => expect(error).toHaveBeenCalled());
+
+      expect(requests.fetch).not.toHaveBeenCalled();
+      expect(entry.location.view.classList).not.toContain('disabled');
+    });
+
+    it('adds an uploaded document to the documents', async () => {
+      const requests = stubRequests({
+        response: Response.json({ secure_url: `${RES}/b.pdf` }),
+      });
+
+      const entry = cloudinaryEntry({
+        edit: true,
+        type: 'documents',
+        value: [`${RES}/a.pdf`],
+      });
+
+      selectFile(documents(entry), new File(['x'], 'b.pdf'));
+
+      await vi.waitFor(() => expect(requests.query()).toHaveLength(1));
+
+      expect(entry.value).toEqual([`${RES}/a.pdf`, `${RES}/b.pdf`]);
+      expect(entry.node.querySelectorAll('a')).toHaveLength(2);
     });
 
     it('does nothing without a file', () => {
@@ -560,6 +613,28 @@ describe('ui/locations/entries/cloudinary', () => {
 
       expect(requests.xhr).not.toHaveBeenCalled();
       expect(requests.fetch).not.toHaveBeenCalled();
+      expect(entry.value).toBe(`${RES}/photo.jpg`);
+    });
+
+    it('does not destroy the resource without a signed URL', async () => {
+      vi.spyOn(mapp.ui.elements, 'confirm').mockResolvedValue(true);
+
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const requests = stubRequests({ signed: new Error('not configured') });
+
+      const entry = cloudinaryEntry({
+        edit: true,
+        type: 'image',
+        value: `${RES}/photo.jpg`,
+      });
+
+      image(entry).querySelector('button.delete').click();
+
+      await vi.waitFor(() => expect(error).toHaveBeenCalled());
+
+      expect(requests.fetch).not.toHaveBeenCalled();
+      expect(requests.query()).toHaveLength(0);
       expect(entry.value).toBe(`${RES}/photo.jpg`);
     });
   });
