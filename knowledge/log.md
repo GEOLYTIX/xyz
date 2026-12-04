@@ -10,6 +10,8 @@
 - [Workspace source and cache](environment/workspace.md) adds
   `PROVIDER_CONCURRENCY`, which limits concurrent source provider requests,
   default `12`, with the benchmarks behind the default.
+- [Sources and signers](environment/sources-and-signers.md) notes that
+  provider requests share the `PROVIDER_CONCURRENCY` limit.
 
 ## 2026-12-02
 
