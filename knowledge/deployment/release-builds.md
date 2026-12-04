@@ -75,6 +75,13 @@ the `public` files and `dist`, so Turborepo restores them from its cache when
 the sources are unchanged.[^turbo] Deleting `public/js/lib` and building
 again is safe. Add `--force` to skip the cache, eg. for a stale frontend.
 
+The root `turbo.json` lists the variables which change test results in the
+`env` of `test` and `test:coverage`, eg. `CLOUDINARY_URL` for the live
+[Cloudinary tests](../../TESTING.md#cloudinary-account). Turborepo hashes their
+values with the task, so a run with a variable set does not replay a cached
+run without it, which skipped the live tests. Add a variable which a test
+reads to that list.[^root-turbo]
+
 ## Debug and stamped builds
 
 ```bash
@@ -122,5 +129,6 @@ workflows.
 [^ui-vite]: apps/ui/vite.config.mjs `emptyOutDir: false`.
 [^release]: .github/workflows/release.yml.
 [^turbo]: apps/mapp/turbo.json and apps/ui/turbo.json; the root turbo.json lists no outputs.
+[^root-turbo]: turbo.json `test` and `test:coverage` `env`.
 [^version]: utils/version.js.
 [^cache]: apps/xyz/utils/cache-workspace.js.

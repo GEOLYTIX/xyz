@@ -1,5 +1,11 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- [Release builds](deployment/release-builds.md) notes that the root
+  `turbo.json` hashes the variables which change test results, eg.
+  `CLOUDINARY_URL`, so a cached run without the live tests is not replayed.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login
