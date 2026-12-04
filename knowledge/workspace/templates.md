@@ -7,7 +7,7 @@ tags: [workspace, template, query, xyz, security]
 status: draft
 x-xyz-keys:
   - { key: workspace.templates, type: object }
-  - { key: workspace.templates.*, type: object, open: true, description: A template; its content is a partial layer, locale or query and not closed. }
+  - { key: workspace.templates.*, type: object, open: true, description: "A template; its content is a partial layer, locale or query and not closed." }
   - { key: workspace.templates.*.src, type: string }
   - { key: workspace.templates.*.template, type: string }
   - { key: workspace.templates.*.module, type: boolean, requires: [workspace.templates.*.src] }
@@ -18,7 +18,7 @@ x-xyz-keys:
   - { key: workspace.templates.*.statement_timeout, type: integer }
   - { key: workspace.templates.*.include_props, type: array }
   - { key: workspace.templates.*.exclude_props, type: array }
-  - { key: layer.template, type: [string, object], open: true, description: A template key, or an inline template object merged under the layer. }
+  - { key: layer.template, type: [string, object], open: true, description: "A template key, or an inline template object merged under the layer." }
   - { key: layer.template.key, type: string }
   - { key: layer.template.src, type: string }
   - { key: layer.template.role, type: string }
@@ -27,7 +27,7 @@ x-xyz-keys:
   - { key: layer.templates, type: array }
   - { key: layer.include_props, type: array, description: "Keys the templates of the layer contribute, unless a template has its own include_props." }
   - { key: layer.exclude_props, type: array, description: "Keys removed from the templates of the layer, unless a template has its own exclude_props." }
-  - { key: "layer.templates[]", type: [string, object], open: true, description: A template key, or an inline template object merged in order. }
+  - { key: "layer.templates[]", type: [string, object], open: true, description: "A template key, or an inline template object merged in order." }
   - { key: "layer.templates[].src", type: string }
   - { key: "layer.templates[].role", type: string }
   - { key: "layer.templates[].include_props", type: array }

@@ -18,6 +18,10 @@
   [drawing](workspace/layer/draw.md) and [editing](workspace/location/editing.md).
 - [Layer formats](workspace/layer/formats.md) cites the layer decorator,
   which skips a layer with an unregistered format.
+- The checker fails on an unknown `x-xyz-keys` field. An unquoted comma in a
+  flow mapping had cut 15 descriptions short, eg. of `style.icon` and
+  `entry.min`; they are quoted ([authoring](workflows/authoring.md),
+  [checks](workflows/checks.md)).
 
 ## 2026-12-02
 

@@ -122,7 +122,7 @@
           }
         },
         "x-xyz-concept": "knowledge/workspace/templates.md",
-        "description": "A template; its content is a partial layer",
+        "description": "A template; its content is a partial layer, locale or query and not closed.",
         "x-xyz-open": true
       },
       "x-xyz-concept": "knowledge/workspace/templates.md"
@@ -1968,7 +1968,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
-          "description": "Keeps the maplibre canvas readable",
+          "description": "Keeps the maplibre canvas readable, eg. for map screenshots.",
           "x-xyz-formats": [
             "maplibre"
           ]
@@ -2020,7 +2020,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/roles.md",
-          "description": "Restricts the layer to users with the role"
+          "description": "Restricts the layer to users with the role, scoped within its locale role."
         },
         "roles": {
           "type": [
@@ -2047,7 +2047,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
-          "description": "Name of the Openlayers tile source class",
+          "description": "Name of the Openlayers tile source class, eg. OSM or XYZ.",
           "default": "OSM",
           "x-xyz-formats": [
             "tiles"
@@ -2167,7 +2167,7 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
-              "description": "CSS filter applied to the tile canvas",
+              "description": "CSS filter applied to the tile canvas, eg. grayscale(100%).",
               "x-xyz-formats": [
                 "tiles"
               ]
@@ -2382,7 +2382,7 @@
                       }
                     },
                     "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-                    "description": "Assigned to icon_scaling when selected; may also set scaleFactor",
+                    "description": "Assigned to icon_scaling when selected; may also set scaleFactor, max or cluster.",
                     "x-xyz-open": true
                   },
                   "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
@@ -2790,7 +2790,7 @@
             }
           ],
           "x-xyz-concept": "knowledge/workspace/templates.md",
-          "description": "A template key",
+          "description": "A template key, or an inline template object merged under the layer.",
           "x-xyz-open": true
         },
         "templates": {
@@ -2838,7 +2838,7 @@
               }
             ],
             "x-xyz-concept": "knowledge/workspace/templates.md",
-            "description": "A template key",
+            "description": "A template key, or an inline template object merged in order.",
             "x-xyz-open": true
           },
           "x-xyz-concept": "knowledge/workspace/templates.md"
@@ -3244,7 +3244,7 @@
                     "null"
                   ],
                   "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-                  "description": "Fill of the dot"
+                  "description": "Fill of the dot, target, triangle, square, diamond and semiCircle symbols."
                 },
                 "layers": {
                   "type": [
@@ -3259,7 +3259,7 @@
                     "x-xyz-concept": "knowledge/workspace/layer/style/icons.md"
                   },
                   "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-                  "description": "Inner rings of the dot-like symbols"
+                  "description": "Inner rings of the dot-like symbols, a map of size fractions (0 to 1) to colours."
                 },
                 "letter": {
                   "type": [
@@ -3399,7 +3399,7 @@
             }
           ],
           "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-          "description": "An icon"
+          "description": "An icon, or an array of icons drawn on top of each other."
         },
         "lineDash": {
           "type": [
@@ -4272,7 +4272,7 @@
                     "null"
                   ],
                   "x-xyz-concept": "knowledge/workspace/layer/filter-entries.md",
-                  "description": "A like filter matches anywhere in the value"
+                  "description": "A like filter matches anywhere in the value, not only at the start."
                 },
                 "max": {
                   "type": [
@@ -4336,7 +4336,7 @@
                     "null"
                   ],
                   "x-xyz-concept": "knowledge/workspace/layer/filter-entries.md",
-                  "description": "Slider step; 1 for integer"
+                  "description": "Slider step; 1 for integer, 0.01 for numeric."
                 },
                 "suffix": {
                   "type": [
@@ -4532,7 +4532,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
-          "description": "Upper bound of numeric and integer entries"
+          "description": "Upper bound of numeric and integer entries, for editing and the range filter."
         },
         "max_size": {
           "type": [
@@ -4547,7 +4547,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
-          "description": "Lower bound of numeric and integer entries"
+          "description": "Lower bound of numeric and integer entries, for editing and the range filter."
         },
         "nullValue": {
           "anyOf": [

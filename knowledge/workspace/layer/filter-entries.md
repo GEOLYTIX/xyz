@@ -18,7 +18,7 @@ x-xyz-keys:
   - { key: entry.filter.field, type: string, description: Column to filter; defaults to entry.field. }
   - { key: entry.filter.label, type: string, description: Checkbox label of boolean and null filters. }
   - { key: entry.filter.meta, type: string, description: Text shown at the top of the filter card. }
-  - { key: entry.filter.leading_wildcard, type: boolean, description: A like filter matches anywhere in the value, not only at the start. }
+  - { key: entry.filter.leading_wildcard, type: boolean, description: "A like filter matches anywhere in the value, not only at the start." }
   - { key: entry.filter.in, type: array, description: Values offered by an in filter instead of the distinct values of the field. }
   - { key: entry.filter.ni, type: array, description: Values offered by a ni filter instead of the distinct values of the field. }
   - { key: entry.filter.dropdown, type: boolean, description: in and ni filters show a dropdown instead of checkboxes. }
@@ -28,7 +28,7 @@ x-xyz-keys:
   - { key: entry.filter.placeholder, type: string, description: Placeholder of the dropdown. }
   - { key: entry.filter.min, type: number, description: Fixed lower bound of a numeric or integer range; queried from the field when unset. }
   - { key: entry.filter.max, type: number, description: Fixed upper bound of a numeric or integer range; queried from the field when unset. }
-  - { key: entry.filter.step, type: number, description: Slider step; 1 for integer, 0.01 for numeric. }
+  - { key: entry.filter.step, type: number, description: "Slider step; 1 for integer, 0.01 for numeric." }
   - { key: entry.filter.prefix, type: string, description: Unit shown in the range labels. }
   - { key: entry.filter.suffix, type: string, description: Unit shown in the range labels when there is no prefix. }
   - { key: entry.filter.label_a, type: string, description: Label of the lower range input. }

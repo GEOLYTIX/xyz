@@ -9,7 +9,7 @@ x-xyz-keys:
   - { key: locale.roles, type: object }
   - { key: locale.roles.*, type: [boolean, object], ref: locale }
   - { key: locale.role, type: string }
-  - { key: layer.role, type: string, description: Restricts the layer to users with the role, scoped within its locale role. }
+  - { key: layer.role, type: string, description: "Restricts the layer to users with the role, scoped within its locale role." }
   - { key: layer.roles, type: object }
   - { key: layer.roles.*, type: [boolean, object], ref: layer }
   - { key: entry.roles, type: object }
