@@ -10,8 +10,9 @@
   `access_log` or replace the session, and a deleted user's cookie is cleared
   with a 401. `apps/auth` ships without a `vercel.json`;
   [Deploy to Vercel](deployment/vercel.md) follows.
-- [User accounts](environment/user-accounts.md) drops the `PASSWORD_REGEXP`
-  JSDoc mismatch, which is fixed.
+- [User accounts](environment/user-accounts.md) and
+  [accounts](security/accounts.md) drop the `PASSWORD_REGEXP` JSDoc
+  mismatch, which is fixed.
 
 ## 2026-12-02
 
