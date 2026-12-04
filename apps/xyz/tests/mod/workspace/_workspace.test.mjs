@@ -1,7 +1,45 @@
 import getKeyMethod from '@geolytix/xyz-app/mod/workspace/_workspace.js';
 import checkWorkspaceCache from '@geolytix/xyz-app/mod/workspace/cache.js';
 import { createMocks } from 'node-mocks-http';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getLocale: vi.fn(),
+  actualGetLocale: undefined,
+}));
+
+// The getLocale proxy calls the actual getLocale unless a test changes the implementation.
+vi.mock(
+  '@geolytix/xyz-app/mod/workspace/getLocale.js',
+  async (importOriginal) => {
+    const actual = await importOriginal();
+    mocks.actualGetLocale = actual.default;
+    mocks.getLocale.mockImplementation(actual.default);
+    return { default: mocks.getLocale };
+  },
+);
+
+/**
+Holds the getLocale calls which match the predicate until the test resolves them. Other calls are passed to the actual getLocale.
+
+@param {Function} predicate Returns true for the params of a held call.
+@returns {Map} The resolve functions of held calls keyed by the locale param.
+*/
+function holdGetLocale(predicate) {
+  const pending = new Map();
+
+  mocks.getLocale.mockImplementation((params, parentLocale) => {
+    if (!predicate(params)) {
+      return mocks.actualGetLocale(params, parentLocale);
+    }
+
+    return new Promise((resolve) => {
+      pending.set(params.locale, resolve);
+    });
+  });
+
+  return pending;
+}
 
 //Assigning console.error to a property to restore original function with.
 const originalConsole = console.error;
@@ -472,6 +510,120 @@ describe('workspace: nested_roles/workspace', () => {
 
     // no accessible nested locales in coremarkets_template
     expect(locales.length === 0).toBeTruthy();
+  });
+
+  it('locales: composes the locales concurrently in the order of the locale keys', async () => {
+    const workspace = await checkWorkspaceCache();
+    const localeKeys = Object.keys(workspace.locales);
+
+    const pending = holdGetLocale((params) =>
+      localeKeys.includes(params.locale),
+    );
+
+    try {
+      const { req, res } = createMocks({
+        params: {
+          key: 'locales',
+          user: { roles: true },
+        },
+      });
+
+      const response = getKeyMethod(req, res);
+
+      // All getLocale calls must start before any locale has resolved.
+      await vi.waitFor(() => {
+        expect([...pending.keys()].sort()).toEqual([...localeKeys].sort());
+      });
+
+      // Resolve in reverse order. The first locale returns an Error.
+      for (const key of [...localeKeys].reverse()) {
+        pending.get(key)(
+          key === localeKeys[0] ? new Error('No access') : { key, name: key },
+        );
+      }
+
+      await response;
+
+      expect(res._getData().map((locale) => locale.key)).toEqual(
+        localeKeys.slice(1),
+      );
+    } finally {
+      mocks.getLocale.mockImplementation(mocks.actualGetLocale);
+    }
+  });
+
+  it('locales: composes the nested locales concurrently in the order of the locale.locales', async () => {
+    const nestedKeys = [
+      'globalvista_template',
+      'coremarkets_template',
+      'no_role_locale',
+    ];
+
+    const pending = holdGetLocale((params) =>
+      nestedKeys.includes(params.locale),
+    );
+
+    try {
+      const { req, res } = createMocks({
+        params: {
+          key: 'locales',
+          locale: 'uk',
+          user: { roles: true },
+        },
+      });
+
+      const response = getKeyMethod(req, res);
+
+      await vi.waitFor(() => {
+        expect([...pending.keys()].sort()).toEqual([...nestedKeys].sort());
+      });
+
+      // Resolve in reverse order. The coremarkets_template returns an Error.
+      for (const key of [...nestedKeys].reverse()) {
+        pending.get(key)(
+          key === 'coremarkets_template'
+            ? new Error('No access')
+            : { keys: ['uk', key], name: `uk/${key}` },
+        );
+      }
+
+      await response;
+
+      expect(res._getData().map((locale) => locale.key)).toEqual([
+        'uk,globalvista_template',
+        'uk,no_role_locale',
+      ]);
+    } finally {
+      mocks.getLocale.mockImplementation(mocks.actualGetLocale);
+    }
+  });
+
+  it('compose: locales in depth first order of the locale keys', async () => {
+    const { req, res } = createMocks({
+      params: {
+        key: 'compose',
+        user: {
+          admin: true,
+        },
+      },
+    });
+
+    await getKeyMethod(req, res);
+
+    const composedWorkspace = res._getData();
+
+    // The key order of the composed locales must be stable for the checksum.
+    expect(Object.keys(composedWorkspace.locales)).toEqual([
+      'germany',
+      'germany,globalvista_template',
+      'uk',
+      'uk,globalvista_template',
+      'uk,coremarkets_template',
+      'uk,coremarkets_template,brand_a_template',
+      'uk,coremarkets_template,brand_b_template',
+      'uk,no_role_locale',
+      'foo_locale',
+    ]);
   });
 
   it('locale: should not see a locale without the correct role', async () => {
