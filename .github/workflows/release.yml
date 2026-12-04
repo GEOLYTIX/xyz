@@ -32,6 +32,10 @@ jobs:
           token: ${{ secrets.PAT_TOKEN }}
           fetch-depth: 0
 
+      # A rerun checks out the same commit without the bundles. When an
+      # earlier run of this commit already pushed its build commit to main,
+      # the build is skipped, the build commit is checked out, and the
+      # remaining steps run from it.
       - name: Resolve version
         id: version
         env:
@@ -42,13 +46,21 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
             echo "Tag $tag already exists."
             echo "exists=true" >> "$GITHUB_OUTPUT"
+            git fetch origin main
             if git ls-files --error-unmatch public/js/lib/mapp.js > /dev/null 2>&1; then
               echo "The bundles are committed to main, skipping build."
+            elif [ "$(git rev-parse origin/main^ 2>/dev/null)" = "$(git rev-parse HEAD)" ] \
+              && git cat-file -e origin/main:public/js/lib/mapp.js 2>/dev/null; then
+              echo "A previous run pushed the build of this commit to main, skipping build."
+              git switch --detach origin/main
+              echo "sync=true" >> "$GITHUB_OUTPUT"
             else
               echo "build=true" >> "$GITHUB_OUTPUT"
+              echo "sync=true" >> "$GITHUB_OUTPUT"
             fi
           else
             echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "sync=true" >> "$GITHUB_OUTPUT"
           fi
           if gh release view "$tag" > /dev/null 2>&1; then
             echo "Release $tag already exists, nothing to release."
@@ -129,12 +141,16 @@ jobs:
       # so both sides add the file since the last sync and the merge conflicts.
       # The release commit is patch plus the final notes, so main's version is
       # taken. Any other conflict fails the step and patch must be synced
-      # manually.
+      # manually. A rerun skips the sync when patch already contains main.
       - name: Sync patch with main
-        if: steps.version.outputs.build == 'true'
+        if: steps.version.outputs.sync == 'true'
         run: |
           main_sha=$(git rev-parse HEAD)
           git fetch origin patch
+          if git merge-base --is-ancestor "$main_sha" origin/patch; then
+            echo "patch already contains main."
+            exit 0
+          fi
           git switch --detach origin/patch
           git merge --no-commit --no-ff "$main_sha" || true
           git rm -r --cached --ignore-unmatch --quiet public/js/lib public/css/mapp.css public/css/ui.css
