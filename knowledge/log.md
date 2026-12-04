@@ -1,5 +1,12 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- [Templates](workspace/templates.md): `include_props` and `exclude_props`
+  on a layer or locale apply to its templates again, as before v4.24.0.
+  An infoj entry with `template: true` no longer fails the layer
+  composition.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

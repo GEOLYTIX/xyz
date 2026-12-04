@@ -74,7 +74,7 @@ async function composeObject(obj, user, defaults) {
       return template;
     }
 
-    template = filterTemplateProperties(template);
+    template = filterTemplateProperties(template, obj);
 
     delete obj.template;
     delete template.src;
@@ -136,7 +136,7 @@ async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
     return;
   }
 
-  template = filterTemplateProperties(template);
+  template = filterTemplateProperties(template, obj);
 
   // The templateScope array must be spread into a new array to prevent the original templateScope from being modified by nested templates.
   templateScope = [...templateScope, template.role].filter(Boolean);
@@ -180,11 +180,17 @@ The filterTemplateProperties method will first remove any properties defined in 
 
 If the template.include_props array is defined, only the properties defined in the include_props array will be retained in the template object.
 
+A template without its own exclude_props or include_props array takes the array of the object it is merged into, eg. a layer with a template key and an exclude_props array.
+
 @param {Object} template
+@param {Object} obj The object the template is merged into.
 
 @returns {Object} The template object with filtered properties.
 */
-function filterTemplateProperties(template) {
+function filterTemplateProperties(template, obj) {
+  template.exclude_props ??= obj.exclude_props;
+  template.include_props ??= obj.include_props;
+
   if (Array.isArray(template.exclude_props)) {
     for (const prop of template.exclude_props) {
       delete template[prop];
@@ -194,7 +200,7 @@ function filterTemplateProperties(template) {
   if (Array.isArray(template.include_props)) {
     const _template = {};
     for (const prop of template.include_props) {
-      _template[prop] = template[prop];
+      if (Object.hasOwn(template, prop)) _template[prop] = template[prop];
     }
     return _template;
   }
@@ -305,7 +311,8 @@ Access to an object is denied if the user does not have access to a prototype te
 function queryTemplate(key, val, obj, user, templateScope) {
   if (key !== 'template') return false;
 
-  if (typeof val === 'string') {
+  // A string or another value which is not an object, eg. the template flag of an infoj entry, is not a query template.
+  if (!(val instanceof Object)) {
     return true;
   }
 
