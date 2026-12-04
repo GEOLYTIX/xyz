@@ -7,6 +7,9 @@
   composition must not depend on another layer of the locale. The locales
   list, nested locales list and the admin compose, test and scopes methods
   compose sibling locales concurrently as well.
+- [Workspace source and cache](environment/workspace.md) adds
+  `PROVIDER_CONCURRENCY`, which limits concurrent source provider requests,
+  default `12`, with the benchmarks behind the default.
 
 ## 2026-12-02
 

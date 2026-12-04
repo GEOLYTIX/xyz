@@ -41,6 +41,16 @@ Module scope source promise map. The map must be cleared when the workspace cach
 const srcMap = new Map();
 
 /**
+Default for the PROVIDER_CONCURRENCY xyzEnv key.
+*/
+const PROVIDER_CONCURRENCY = 12;
+
+/**
+Module scope provider request slots. The number of active provider requests and the queue of requests waiting for a slot.
+*/
+const providerSlots = { active: 0, queue: [] };
+
+/**
 @function getSrc
 @async
 
@@ -260,24 +270,73 @@ function providerPromise(resolvedSrc) {
     );
   }
 
-  return withSpan(
-    'src.provider',
-    {
-      'xyz.src': srcAttribute(resolvedSrc),
-      'xyz.src.provider': method,
-    },
-    async (span) => {
-      const response = await providers[method](resolvedSrc);
+  return withProviderSlot(() =>
+    withSpan(
+      'src.provider',
+      {
+        'xyz.src': srcAttribute(resolvedSrc),
+        'xyz.src.provider': method,
+      },
+      async (span) => {
+        const response = await providers[method](resolvedSrc);
 
-      span.setAttribute('xyz.src.type', typeof response);
+        span.setAttribute('xyz.src.type', typeof response);
 
-      if (typeof response === 'string') {
-        span.setAttribute('xyz.src.length', response.length);
-      }
+        if (typeof response === 'string') {
+          span.setAttribute('xyz.src.length', response.length);
+        }
 
-      return response;
-    },
+        return response;
+      },
+    ),
   ).catch((err) => err);
+}
+
+/**
+@function providerConcurrency
+
+@description
+Returns the maximum number of concurrent provider requests from the PROVIDER_CONCURRENCY xyzEnv key. The default is used if the PROVIDER_CONCURRENCY is not a positive integer.
+
+@returns {Number} Maximum number of concurrent provider requests.
+*/
+function providerConcurrency() {
+  const concurrency = Number.parseInt(xyzEnv.PROVIDER_CONCURRENCY);
+
+  return concurrency > 0 ? concurrency : PROVIDER_CONCURRENCY;
+}
+
+/**
+@function withProviderSlot
+@async
+
+@description
+Calls the request function once a provider request slot is available. Locales, nested locales and layers are composed concurrently, and the cacheSources method requests a whole breadth of sources at once. The slots limit the number of concurrent provider requests to the PROVIDER_CONCURRENCY. Requests wait for a slot in the order they were made.
+
+A provider request does not wait for another source, so a request which holds a slot always releases it.
+
+@param {Function} request Function which returns the provider request promise.
+@returns {Promise} The provider request promise.
+*/
+async function withProviderSlot(request) {
+  if (providerSlots.active < providerConcurrency()) {
+    providerSlots.active++;
+  } else {
+    // The slot is handed over by the request which releases it.
+    await new Promise((resolve) => providerSlots.queue.push(resolve));
+  }
+
+  try {
+    return await request();
+  } finally {
+    const next = providerSlots.queue.shift();
+
+    if (next) {
+      next();
+    } else {
+      providerSlots.active--;
+    }
+  }
 }
 
 /**

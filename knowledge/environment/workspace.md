@@ -1,11 +1,11 @@
 ---
 type: Environment Variable
 title: Workspace source and cache
-description: WORKSPACE selects the JSON workspace and WORKSPACE_AGE controls cache expiry.
+description: WORKSPACE selects the JSON workspace, WORKSPACE_AGE controls cache expiry and PROVIDER_CONCURRENCY limits source requests.
 resource: ../../apps/xyz/mod/workspace/cache.js
 tags: [xyz, environment, workspace]
 status: draft
-x-xyz-variables: [WORKSPACE, WORKSPACE_AGE]
+x-xyz-variables: [WORKSPACE, WORKSPACE_AGE, PROVIDER_CONCURRENCY]
 sources:
   - resource: https://github.com/GEOLYTIX/xyz/wiki/Process-Environment/3fc379b7ada42dff57f19e9f28694868e5a17cac
     x-xyz-revision: 3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -49,3 +49,20 @@ failed fetch resets the cached promise so a later call can retry. Consult the
 [cache implementation](../../apps/xyz/mod/workspace/cache.js) and
 [tests](../../apps/xyz/tests/mod/workspace/cache.test.mjs) before altering this
 behavior. Keep credentials out of workspace examples and source URLs.
+
+## Source request concurrency
+
+Sources load lazily after a rebuild: the first locale requests fetch the
+templates they compose. Layers and sibling locales are composed concurrently,
+and the admin `compose`, `test` and `scopes` methods request every source of
+a nesting depth at once. `PROVIDER_CONCURRENCY` limits the provider requests
+in flight; further requests wait in order. Invalid or non-positive values
+use the default of `12`. A provider request never waits for another source,
+so the limit cannot deadlock nested composition.
+
+The default comes from cold-cache benchmarks of large remote workspaces (16
+to 27 locales, 100 to 200 templates, 30 to 210 CloudFront requests). Times
+fell up to about 8 concurrent requests and were flat from 8 to 16. Above
+16, request latency grew with no faster overall time, and unbounded `compose`
+was 15 to 35% slower than 12. Lower the value if a source host throttles;
+raise it only after measuring.
