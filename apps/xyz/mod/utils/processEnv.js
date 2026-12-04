@@ -112,9 +112,9 @@ The process.ENV object holds configuration provided to the node process from the
 @property {String} [SAML_PROVIDER_NAME] Display name for your service
 @property {String} [SLO_CALLBACK] URL for handling logout callbacks
 @property {Boolean} [LEGACY_ROLES] Enable legacy role checks
-@property {String} [JWT_TYPE='session'] The typ (type) claim which declares the category of the token. Will be assigned to the payload, not the header, of signed user session tokens in the [jwtClaims module]{@link module:/user/jwtClaims}. The default applies only if the variable is not set; an empty value is kept.
-@property {String} [JWT_ISSUER='xyz'] The iss (issuer) claim in a JSON Web Token (JWT) is a case-sensitive string or URI that identifies the principal or authorization server that created and signed the token. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default applies only if the variable is not set; an empty value is kept.
-@property {String} [JWT_AUDIENCE='xyz'] The aud (audience) claim in a JSON Web Token (JWT) identifies the specific recipient or resource server that the token is intended for. The string property will be split on commas into an array of audiences, without trimming whitespace. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default applies only if the variable is not set; an empty value is kept.
+@property {String} [JWT_TYPE='session'] The typ (type) claim which declares the category of the token. Will be assigned to the payload, not the header, of signed user session tokens in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value.
+@property {String} [JWT_ISSUER='xyz'] The iss (issuer) claim in a JSON Web Token (JWT) is a case-sensitive string or URI that identifies the principal or authorization server that created and signed the token. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value.
+@property {String} [JWT_AUDIENCE='xyz'] The aud (audience) claim in a JSON Web Token (JWT) identifies the specific recipient or resource server that the token is intended for. The string property will be split on commas into an array of audiences, with whitespace around each audience trimmed. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value.
 @property {String} [OTEL_EXPORTER_OTLP_ENDPOINT] Enables tracing in the [telemetry module]{@link module:/utils/telemetry} with spans exported to the OTLP/HTTP collector endpoint, eg. http://localhost:4318. See the [OTLP exporter configuration]{@link https://opentelemetry.io/docs/languages/sdk-configuration/otlp-exporter/}.
 @property {String} [OTEL_EXPORTER_OTLP_TRACES_ENDPOINT] Enables tracing in the [telemetry module]{@link module:/utils/telemetry} with a traces specific OTLP/HTTP endpoint which takes precedence over the OTEL_EXPORTER_OTLP_ENDPOINT.
 @property {String} [OTEL_EXPORTER_OTLP_HEADERS] Comma separated key=value headers sent with OTLP export requests, eg. an authorization header for a hosted collector.
@@ -183,9 +183,9 @@ process.env.DIR ||= defaults.DIR;
 process.env.COOKIE_PROPS ??= `Secure; HttpOnly; SameSite=Strict; Path=${process.env.DIR || '/'}`;
 // Session JWT claims — defaults name this deployment "xyz"; a service
 // verifying against a fixed name needs JWT_ISSUER/JWT_AUDIENCE set to match.
-process.env.JWT_TYPE ??= 'session';
-process.env.JWT_ISSUER ??= 'xyz';
-process.env.JWT_AUDIENCE ??= 'xyz';
+process.env.JWT_TYPE ||= 'session';
+process.env.JWT_ISSUER ||= 'xyz';
+process.env.JWT_AUDIENCE ||= 'xyz';
 process.env.FAILED_ATTEMPTS ||= defaults.FAILED_ATTEMPTS;
 process.env.PORT ||= defaults.PORT;
 process.env.RATE_LIMIT_WINDOW ||= defaults.RATE_LIMIT_WINDOW;

@@ -13,6 +13,7 @@ sources:
   - resource: ../../apps/xyz/mod/user/auth.js
   - resource: ../../apps/xyz/mod/user/cookie.js
   - resource: ../../apps/xyz/tests/mod/user/jwtClaims.test.mjs
+  - resource: ../../apps/xyz/tests/mod/utils/processEnv.test.mjs
 ---
 # Session token claims
 
@@ -38,11 +39,10 @@ these claims; an API key is marked by its `api` claim instead. Signing them
 with the claims is tracked in
 [#3166](https://github.com/GEOLYTIX/xyz/issues/3166).
 
-The defaults are applied in `processEnv.js` with `??=`, unlike most XYZ defaults
-which use `||=`. An empty value, as declared by a varlock schema without a value,
-is kept rather than replaced, and gives an empty `typ` or `iss` claim, or an
-`aud` claim of `[""]`. Whitespace around the commas in `JWT_AUDIENCE` is not
-trimmed, so `xyz, other` gives `["xyz", " other"]`.
+The defaults are applied in `processEnv.js` with `||=`, like most XYZ defaults,
+so they also replace an empty value, as declared by a varlock schema without a
+value. Whitespace around each audience is trimmed, so `xyz, other` gives
+`["xyz", "other"]`.
 
 Changing these values invalidates tokens for any service which verifies the
 previous claims.
