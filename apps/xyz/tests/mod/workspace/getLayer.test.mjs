@@ -141,4 +141,25 @@ describe('getLayer: ', async () => {
     const layer = await getLayer(params);
     expect(layer instanceof Error).toBeTruthy();
   });
+
+  it.each([
+    ['a comma separated string', 'europe,UK_locale'],
+    ['an array of nested locale keys', ['europe', 'UK_locale']],
+  ])('does not modify the locale param: %s', async (_, localeParam) => {
+    const params = {
+      locale: localeParam,
+      layer: 'Scratch',
+      user: {
+        roles: ['europe', 'UK', 'scratch_role'],
+      },
+    };
+
+    const expected = structuredClone(localeParam);
+
+    const layer = await getLayer(params);
+
+    expect(layer.key).toBe('Scratch');
+    expect(params.locale).toBe(localeParam);
+    expect(params.locale).toEqual(expected);
+  });
 });

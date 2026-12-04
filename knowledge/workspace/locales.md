@@ -72,7 +72,9 @@ or shorten it; otherwise the whole array is appended to the existing one.
 A request for several keys, eg. `locale=europe,france`, merges each following
 locale into the one before. `locale.locales` lists the template keys which
 can be nested into a locale. Roles of nested locales combine into a scope;
-see [roles](roles.md).
+see [roles](roles.md). Composition reads the keys into a new array and leaves
+the `locale` param unchanged, so a request still holds the requested locale
+after `getLocale` or `getLayer` returns.[^getlocale]
 
 The `locales` list, the nested locales list and the admin `compose`, `test`
 and `scopes` methods compose sibling locales concurrently, so a locale must

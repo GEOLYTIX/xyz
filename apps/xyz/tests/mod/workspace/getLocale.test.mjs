@@ -231,4 +231,46 @@ describe('getLocale', async () => {
     expect(scratchLayer.name === 'SCRATCH ROLE TEMPLATE').toBeTruthy();
     expect(scratchLayer.template.warn).toBeTruthy();
   });
+
+  it.each([
+    ['a locale key', 'europe', 'europe'],
+    ['a comma separated string', 'europe,UK_locale', 'europe/UK_locale'],
+    [
+      'an array of nested locale keys',
+      ['europe', 'UK_locale'],
+      'europe/UK_locale',
+    ],
+  ])('does not modify the locale param: %s', async (_, localeParam, name) => {
+    const params = {
+      locale: localeParam,
+      layers: true,
+      user: {
+        roles: ['europe', 'UK', 'scratch_role'],
+      },
+    };
+
+    const expected = structuredClone(localeParam);
+
+    const locale = await getLocale(params);
+
+    expect(locale.name).toBe(name);
+    expect(params.locale).toBe(localeParam);
+    expect(params.locale).toEqual(expected);
+  });
+
+  it('composes concurrent calls with the same params', async () => {
+    const params = {
+      locale: ['europe', 'UK_locale'],
+      user: {
+        roles: ['europe', 'UK'],
+      },
+    };
+
+    const locales = await Promise.all([getLocale(params), getLocale(params)]);
+
+    expect(locales.map((locale) => locale.name)).toEqual([
+      'europe/UK_locale',
+      'europe/UK_locale',
+    ]);
+  });
 });

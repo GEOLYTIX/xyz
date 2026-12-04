@@ -12,6 +12,8 @@
   default `12`, with the benchmarks behind the default.
 - [Sources and signers](environment/sources-and-signers.md) notes that
   provider requests share the `PROVIDER_CONCURRENCY` limit.
+- [Locales](workspace/locales.md) notes that nested locale composition
+  leaves the `locale` param of the request unchanged.
 
 ## 2026-12-02
 
