@@ -29,6 +29,7 @@ x-xyz-keys:
   - { key: entry.dependents_layers, type: array }
   - { key: layer.deleteLocation, type: boolean }
   - { key: layer.toggleLocationViewEdits, type: boolean }
+  - { key: layer.csv_upload, type: object, open: true, description: "Insert config of a csv upload, eg. a plugin; permits sql_table_insert for its table and fields." }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -43,6 +44,7 @@ sources:
     resource: ../../../apps/ui/lib/locations/view.mjs
   - resource: ../../../apps/ui/lib/locations/entries/geometry.mjs
   - resource: ../../../apps/xyz/mod/workspace/templates/location_update.js
+  - resource: ../../../apps/xyz/mod/workspace/templates/_locationAccess.js
   - resource: ../../../apps/mapp/tests/location/decorate.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/text.test.mjs
   - resource: ../../../apps/mapp/lib/mapview/interactions/modify.mjs
@@ -80,6 +82,10 @@ Restrict layers with editable entries to the users who edit them with layer
   entry is saved, eg. values computed by a trigger.
 - `dependents_layers` lists layer keys which are reloaded.
 - `layer.deleteLocation` adds a delete button to the location view.
+- `layer.csv_upload`, like the `csvupload` and `sqlinsert` dataview
+  toolbars, permits the `sql_table_insert` query for its `queryparams.table`
+  and the columns of its `fields`; see
+  [access control](../../environment/access-control.md).
 - `layer.toggleLocationViewEdits` starts the view read-only, with a button to
   switch editing on.[^view]
 

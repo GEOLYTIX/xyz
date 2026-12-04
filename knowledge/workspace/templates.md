@@ -9,7 +9,7 @@ x-xyz-keys:
   - { key: workspace.templates, type: object }
   - { key: workspace.templates.*, type: object, open: true, description: "A template; its content is a partial layer, locale or query and not closed." }
   - { key: workspace.templates.*.src, type: string }
-  - { key: workspace.templates.*.template, type: string }
+  - { key: workspace.templates.*.template, type: [string, object], description: "SQL or HTML of a query or view template; in a layer or locale template, an object is an inline query template." }
   - { key: workspace.templates.*.module, type: boolean, requires: [workspace.templates.*.src] }
   - { key: workspace.templates.*.dbs, type: string }
   - { key: workspace.templates.*.admin, type: boolean }
@@ -83,6 +83,11 @@ layer or locale, they apply to each of its templates which has no array of
 its own. They never remove a template's `role` or `roles`, which gate it. A
 template with a `role` is only merged for users with that role; see
 [roles](roles.md).
+
+Inside a template or a nested object, a `template` object with a `key` is an
+inline query template. It is added to `workspace.templates` only when a
+sibling property names its key, eg. `"query": "my_query"`; otherwise it is
+not registered, and composition adds a warning.[^compose]
 
 ## Query templates
 

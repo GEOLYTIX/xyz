@@ -191,9 +191,13 @@ const SCALARS = new Set(['string', 'number', 'integer', 'boolean']);
 /** An optional key, which accepts null as unset. */
 const nullableKey = (node) => !requiredRule(node.entry ?? {});
 
-/** A map entry with scalar values, eg. a zoom table, which accepts null. */
+/**
+A map entry with scalar values, eg. a zoom table, or a role which may be a
+flag, accepts null; composition treats a null role as a gate like true.
+Entries which are only objects, eg. the layers of a locale, do not.
+*/
 const nullableEntry = (node) =>
-  !node.entry?.ref && list(node.entry?.type).some((type) => SCALARS.has(type));
+  list(node.entry?.type).some((type) => SCALARS.has(type));
 
 /** The structural part of a node: properties, named entries and items. */
 function structure(node, { strict, partials }) {
@@ -562,20 +566,48 @@ export const keyPattern = (path) =>
   path
     .replace(/\[\d+\]/g, '[]')
     .replace(
-      /(^|\.)(locales|layers|templates|dataviews|themes|roles)\.[^.]+/g,
+      /(^|\.)(locales|layers|templates|dataviews|themes|roles|tables|geoms|labels|hovers|svgTemplates|svg_templates)\.[^.]+/g,
       '$1$2.*',
     );
 
 /** Template contents are partial layers, locales or queries and not checked. */
 const templateContent = (path) => /^templates\.[^.]+\./.test(path);
 
-/** Workspaces of the repository tests, checked for undocumented keys. */
+const XYZ_ASSETS = 'apps/xyz/tests/assets';
+
+/**
+Workspaces of the repository tests, checked for undocumented keys. The XYZ
+fixture of composition errors, test_workspace.json, is invalid on purpose.
+*/
 export const TEST_WORKSPACES = [
   'apps/mapp/tests/workspaces/_workspace.json',
   'apps/ui/tests/workspaces/_workspace.json',
   'packages/testhost/workspaces/testview.json',
   'public/workspace.json',
+  ...[
+    '_workspace.json',
+    'nested_roles/sibling_workspace.json',
+    'nested_roles/workspace.json',
+    'query_workspace.json',
+    'roles_object_workspace.json',
+    'view.json',
+    'workspace_cache_sources.json',
+    'workspace_locale.json',
+    'workspace_locale_layers.json',
+    'workspace_locale_layers_templates.json',
+    'workspace_locales.json',
+    'workspace_locales_layers.json',
+    'workspace_nested_locales.json',
+  ].map((file) => `${XYZ_ASSETS}/${file}`),
 ];
+
+/**
+The directory file: sources of a test workspace resolve from. The XYZ API
+tests run with apps/xyz as XYZ_CWD; the other workspaces name paths from the
+repository root.
+*/
+const sourceRoot = (root, file) =>
+  file.startsWith(`${XYZ_ASSETS}/`) ? resolve(root, 'apps/xyz') : root;
 
 /** The def of a template from its content: a locale has layers, a layer a format. */
 const templateDef = (template) =>
@@ -589,18 +621,33 @@ function testObjects(root) {
     if (!existsSync(path)) continue;
     const workspace = JSON.parse(readFileSync(path, 'utf8'));
     objects.push([file, workspace, undefined]);
+    const sources = sourceRoot(root, file);
     for (const template of Object.values(workspace.templates ?? {})) {
       const src = /^file:(.+\.json)$/.exec(template?.src ?? '')?.[1];
       const value =
-        src && existsSync(resolve(root, src))
-          ? JSON.parse(readFileSync(resolve(root, src), 'utf8'))
+        src && existsSync(resolve(sources, src))
+          ? JSON.parse(readFileSync(resolve(sources, src), 'utf8'))
           : template;
       const def = templateDef(value);
-      if (def) objects.push([src ?? file, value, def]);
+      const label = src ? relative(root, resolve(sources, src)) : file;
+      if (def) objects.push([label.split(sep).join('/'), value, def]);
     }
   }
   return objects;
 }
+
+/**
+Keys which test workspaces use as test data, not as configuration, and
+which no concept documents.
+*/
+const TEST_DATA_KEYS = new Set([
+  // A marker which the getLayer test expects from locale.layer.
+  'locale.layer.locale_layer',
+  // A nested source of the workspace cache test.
+  'layer.nested',
+  // A table named in the layer, which the query tests may not write to.
+  'locale.layers.*.infoj[].table',
+]);
 
 /**
 Validate the repository test workspaces. Returns type errors and the
@@ -613,7 +660,8 @@ export function checkTestWorkspaces(root, schema) {
     const result = validateWorkspace(schema, value, def);
     errors.push(...result.errors.map((error) => `${label}: ${error}`));
     for (const path of result.undocumented.filter((p) => !templateContent(p)))
-      undocumented.set(keyPattern(path), label);
+      if (!TEST_DATA_KEYS.has(keyPattern(path)))
+        undocumented.set(keyPattern(path), label);
   }
   return { errors, undocumented };
 }

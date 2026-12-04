@@ -8,6 +8,15 @@
   ([roles](workspace/roles.md)).
   An infoj entry with `template: true` no longer fails the layer
   composition.
+- The knowledge check validates the whole-workspace fixtures of the XYZ API
+  tests, and generalises `tables`, `geoms`, `labels`, `hovers` and
+  `svgTemplates` entries in its reports (#3157). A `null` role entry passes
+  the schemas, since composition treats it as a gate.
+- [Layer drawing](workspace/layer/draw.md) documents `defaults` and
+  `default_fields`, which also limit what `location_new` accepts;
+  [location editing](workspace/location/editing.md) documents
+  `layer.csv_upload`.
+- [Templates](workspace/templates.md) documents inline query templates.
 - Keys read by the code without a concept are documented (#3157):
   [themes](workspace/layer/style/themes.md) `theme.filterOnly` and the legend
   category toggle, [theme categories](workspace/layer/style/theme-categories.md)

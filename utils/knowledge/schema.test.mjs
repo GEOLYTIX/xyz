@@ -166,7 +166,12 @@ describe('workspace schema:', () => {
       undefined,
       STRICT_KEYS.replace(
         '  - { key: layer.tables, type: object }',
-        '  - { key: layer.tables, type: object }\n  - { key: layer.tables.*, type: string }',
+        [
+          '  - { key: layer.tables, type: object }',
+          '  - { key: layer.tables.*, type: string }',
+          '  - { key: layer.roles, type: object }',
+          '  - { key: layer.roles.*, type: [boolean, object], ref: layer }',
+        ].join('\n'),
       ),
     );
     for (const strict of [false, true]) {
@@ -199,6 +204,8 @@ describe('workspace schema:', () => {
         'layer.display: expected boolean, got string',
       ]);
       expect(errors({ name: 'a', style: { default: null } })).toEqual([]);
+      // A null role gates the layer like true.
+      expect(errors({ name: 'a', roles: { admin: null } })).toEqual([]);
       // A layer of a locale is not optional.
       expect(
         validateWorkspace(schema, { layers: { a: null } }, 'locale').errors,
@@ -353,6 +360,14 @@ describe('workspace schema:', () => {
     expect(keyPattern('locales.uk.layers.osm.infoj[2].field')).toBe(
       'locales.*.layers.*.infoj[].field',
     );
+    // Named entries of the other maps.
+    expect(keyPattern('locale.layers.a.tables.5')).toBe(
+      'locale.layers.*.tables.*',
+    );
+    expect(keyPattern('layer.style.labels.name.font')).toBe(
+      'layer.style.labels.*.font',
+    );
+    expect(keyPattern('locale.svgTemplates.pin')).toBe('locale.svgTemplates.*');
   });
 });
 
