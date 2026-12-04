@@ -32,6 +32,14 @@ jobs:
           token: ${{ secrets.PAT_TOKEN }}
           fetch-depth: 0
 
+      # The build commit and the merge commit of the patch sync are committed
+      # by the bot. A rerun skips the build but may still sync patch, so the
+      # identity is configured unconditionally.
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+
       # A rerun checks out the same commit without the bundles. When an
       # earlier run of this commit already pushed its build commit to main,
       # the build is skipped, the build commit is checked out, and the
@@ -110,8 +118,6 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           EXISTS: ${{ steps.version.outputs.exists }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add --force public/js/lib public/css/mapp.css public/css/ui.css
           git commit -m "Build $TAG"
           refs=("HEAD:refs/heads/main")
