@@ -34,10 +34,13 @@ token type, issuer and audience. A service that verifies against fixed names
 needs `JWT_ISSUER` and `JWT_AUDIENCE` set to match. XYZ itself does not check
 the claims when it verifies a token.
 
-Tokens from `/api/user/token` and API keys from `/api/user/key` do not carry
-these claims; an API key is marked by its `api` claim instead. Signing them
-with the claims is tracked in
-[#3166](https://github.com/GEOLYTIX/xyz/issues/3166).
+`/api/user/token` and `/api/user/key` do not add the claims themselves. A
+token from `/api/user/token` signs the requesting user as decoded from the
+session cookie, so it inherits the cookie's `typ`, `iss` and `aud`; its `typ`
+is `session` like the cookie's, and the values are those the cookie was signed
+with. An API key is signed from its email, roles and `api` claim only, so it
+carries no `typ`, `iss` or `aud`. Signing both with their own claims is tracked
+in [#3166](https://github.com/GEOLYTIX/xyz/issues/3166).
 
 The defaults are applied in `processEnv.js` with `||=`, like most XYZ defaults,
 so they also replace an empty value, as declared by a varlock schema without a
