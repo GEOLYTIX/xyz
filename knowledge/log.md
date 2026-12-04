@@ -1,5 +1,18 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- [Session token claims](environment/jwt-claims.md): `/api/user/token`
+  tokens and `/api/user/key` API keys carry the claims, with `typ` `token` and
+  `api` ([#3166](https://github.com/GEOLYTIX/xyz/issues/3166)).
+- [Authentication](security/authentication.md): `Authorization` header
+  passwords may contain `:`, header requests do not append to the
+  `access_log` or replace the session, and a deleted user's cookie is cleared
+  with a 401. `apps/auth` ships without a `vercel.json`;
+  [Deploy to Vercel](deployment/vercel.md) follows.
+- [User accounts](environment/user-accounts.md) drops the `PASSWORD_REGEXP`
+  JSDoc mismatch, which is fixed.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

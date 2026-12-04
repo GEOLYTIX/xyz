@@ -15,7 +15,7 @@ This module exports the fromACL method to request and validate a user from the A
 */
 
 import { randomBytes } from 'node:crypto';
-import { compareSync } from 'bcrypt';
+import { compare } from 'bcrypt';
 import languageTemplates from '../utils/languageTemplates.js';
 import reqHost from '../utils/reqHost.js';
 import mailer from '../utils/resend.js';
@@ -30,6 +30,8 @@ export default !acl ? null : fromACL;
 @description
 Creates a request object for the getUser(request) method argument.
 The request.email and request.password are taken from the req.body or authorization header.
+
+The credentials in an authorization header are split on the first `:`, so a password may contain a colon. A request with an authorization header is flagged as `request.authorization`; getUser neither appends it to the access_log nor writes a new session key for it.
 
 @param {Object} req The request object.
 @param {string} [req.body.email] The email address of the user.
@@ -57,11 +59,17 @@ async function fromACL(req) {
       'base64',
     ).toString();
 
-    const email_password = user_string.split(':');
+    // Split on the first colon only, the password may contain colons.
+    const separator = user_string.indexOf(':');
 
-    request.email = email_password[0];
+    request.email =
+      separator === -1 ? user_string : user_string.slice(0, separator);
 
-    request.password = email_password[1];
+    request.password =
+      separator === -1 ? undefined : user_string.slice(separator + 1);
+
+    // Header requests authenticate every request and are not logins.
+    request.authorization = true;
   }
 
   // Get remote_address param from request headers.
@@ -103,6 +111,8 @@ async function fromACL(req) {
 @description
 Retrieves the user from the ACL and updates the access_log property.
 
+A request with authorization header credentials is not appended to the access_log, and does not write a new session key to the ACL. The credentials are checked on every header request; logging them or replacing the session would grow the access_log with every request and log the same user out of a browser session when `xyzEnv.USER_SESSION` is enabled.
+
 Will call userExpiry method to check whether user approval has expired.
 
 Will check whether the request.password matches stored user password.
@@ -117,17 +127,25 @@ Returns a validated user object or Error.
 @param {string} request.remote_address The IP address of the client.
 @param {string} request.language The language for the user.
 @param {string} request.host The host for the account verification email.
+@param {boolean} [request.authorization] The credentials are from an authorization header.
 @returns {Promise<Object|Error>} A Promise that resolves with the user object, an Error, or null if the user is not found.
 */
 
 async function getUser(request) {
-  // Update access_log and return user record matched by email.
+  const fields = `email, roles, language, blocked, approved, approved_by, verified, admin, password${xyzEnv.APPROVAL_EXPIRY ? ', expires_on' : ''}`;
+
+  // Header requests select the user, logins update the access_log and return the user record matched by email.
   let rows = await acl(
-    `
+    request.authorization
+      ? `
+    SELECT ${fields}
+    FROM acl_schema.acl_table
+    WHERE lower(email) = lower($1);`
+      : `
     UPDATE acl_schema.acl_table
     SET access_log = array_append(access_log, '${request.date.toISOString().replace(/\..*/, '')}@${request.remote_address}')
     WHERE lower(email) = lower($1)
-    RETURNING email, roles, language, blocked, approved, approved_by, verified, admin, password ${xyzEnv.APPROVAL_EXPIRY ? ', expires_on;' : ';'}`,
+    RETURNING ${fields};`,
     [request.email],
   );
 
@@ -177,11 +195,12 @@ async function getUser(request) {
   }
 
   // Check password from post body against encrypted password from ACL.
-  if (compareSync(request.password, user.password)) {
+  if (await compare(request.password, user.password)) {
     // password must be removed after check
     delete user.password;
 
-    if (xyzEnv.USER_SESSION) {
+    // A header request must not replace the session of a browser login.
+    if (xyzEnv.USER_SESSION && !request.authorization) {
       // Create a random session token.
       user.session = randomBytes(10).toString('hex');
 

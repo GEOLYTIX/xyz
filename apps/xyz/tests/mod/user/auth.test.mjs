@@ -411,5 +411,42 @@ describe('auth:', async () => {
 
       expect(result.session).toEqual(user.session);
     });
+
+    it('user removed from the ACL', async () => {
+      const user = {
+        email: 'removed@geolytix.co.uk',
+        roles: [],
+        session: crypto.randomUUID(),
+      };
+
+      const secret = 'i-am-a-secret';
+
+      const token = jwt.sign(JSON.stringify(user), secret);
+
+      globalThis.xyzEnv = {
+        SECRET: secret,
+        TITLE: 'TEST',
+        USER_SESSION: true,
+      };
+
+      const { req, res } = createMocks({
+        headers: {
+          host: 'http://localhost:3000',
+        },
+        cookies: {
+          TEST: token,
+        },
+        params: {},
+      });
+
+      aclFn.mockImplementation(() => {
+        return [];
+      });
+
+      const result = await auth(req, res);
+
+      expect(result instanceof Error).toBeTruthy();
+      expect(result.message).toEqual('User not found.');
+    });
   });
 });

@@ -12,7 +12,11 @@ sources:
   - resource: ../../apps/xyz/mod/user/redirect.js
   - resource: ../../apps/xyz/mod/user/auth.js
   - resource: ../../apps/xyz/mod/user/cookie.js
+  - resource: ../../apps/xyz/mod/user/token.js
+  - resource: ../../apps/xyz/mod/user/key.js
   - resource: ../../apps/xyz/tests/mod/user/jwtClaims.test.mjs
+  - resource: ../../apps/xyz/tests/mod/user/token.test.mjs
+  - resource: ../../apps/xyz/tests/mod/user/key.test.mjs
   - resource: ../../apps/xyz/tests/mod/utils/processEnv.test.mjs
 ---
 # Session token claims
@@ -34,13 +38,20 @@ token type, issuer and audience. A service that verifies against fixed names
 needs `JWT_ISSUER` and `JWT_AUDIENCE` set to match. XYZ itself does not check
 the claims when it verifies a token.
 
-`/api/user/token` and `/api/user/key` do not add the claims themselves. A
-token from `/api/user/token` signs the requesting user as decoded from the
-session cookie, so it inherits the cookie's `typ`, `iss` and `aud`; its `typ`
-is `session` like the cookie's, and the values are those the cookie was signed
-with. An API key is signed from its email, roles and `api` claim only, so it
-carries no `typ`, `iss` or `aud`. Signing both with their own claims is tracked
-in [#3166](https://github.com/GEOLYTIX/xyz/issues/3166).
+Tokens from `/api/user/token` and API keys from `/api/user/key` carry the
+current `iss` and `aud` with their own `typ`, so a service can tell them from
+a session cookie:
+
+| Token | `typ` |
+|---|---|
+| Session cookie | `JWT_TYPE` |
+| `/api/user/token` | `token` |
+| `/api/user/key` | `api` |
+
+A user token replaces the `typ`, `iss` and `aud` it would inherit from the
+session cookie. API keys do not expire; a key created before v5.1.1 carries no
+claims until the user requests a new one. A token or key sent as a `token`
+param is re-issued as a session cookie with `JWT_TYPE`.
 
 The defaults are applied in `processEnv.js` with `||=`, like most XYZ defaults,
 so they also replace an empty value, as declared by a varlock schema without a
