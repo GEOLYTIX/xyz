@@ -158,7 +158,7 @@ The show method is bound to the geometry type making this the entry object.
 
 The show method sets the entry.display flag and associated checkbox element status true.
 
-A geometry can be requested from an entry.api() method if no geometry entry.value is present.
+A geometry can be requested from an entry.api() method if no geometry entry.value is present. The location view is locked while a blocking entry awaits the api() method.
 
 An existing OL vector layer entry.L will be removed from the mapview and deleted.
 
@@ -176,10 +176,16 @@ async function show() {
   if (chkbox) chkbox.checked = true;
 
   if (!this.value && this.api) {
-    // Disable location view while awaiting API response.
-    this.blocking && this.location.view?.classList.add('disabled');
+    // Lock the location view while awaiting the API response.
+    const release = this.blocking
+      ? this.location.lock('geometry_api')
+      : undefined;
 
-    await this.api(this);
+    try {
+      await this.api(this);
+    } finally {
+      release?.();
+    }
 
     // The api() method should dispatch the location.view event to re-render the list.
     if (this.blocking) return;

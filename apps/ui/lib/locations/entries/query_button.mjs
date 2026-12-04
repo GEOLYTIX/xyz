@@ -59,7 +59,7 @@ export default function _query_button(entry) {
 @description
 Will be called by the onclick event of the query_button element.
 
-The `entry.location.view` will be disabled.
+The `entry.location.view` is locked until the query has been resolved.
 
 Runs the `entry.query` template with the provided `entry.queryparams`.
 
@@ -71,7 +71,7 @@ The entry values of fields in the `entry.dependents` array will be synched after
 
 The `entry.alert` message will be displayed after the query has been resolved.
 
-The `entry.location.view` will be enabled by calling the `updateInfo` element event.
+The `updateInfo` event of the `entry.location.view` is dispatched to render the view.
 
 @param {infoj-entry} entry type:query_button infoj entry.
 @property {string} entry.query Query template.
@@ -93,9 +93,26 @@ async function query(entry) {
     entry.dependents ??= entry.updated_fields;
   }
 
-  // Disable location view.
-  entry.location.view.classList.add('disabled');
+  // Lock the location view until the query has been resolved.
+  const release = entry.location.lock('query_button');
 
+  try {
+    await runQuery(entry);
+  } finally {
+    release();
+  }
+}
+
+/**
+@function runQuery
+@async
+
+@description
+Runs the query of the query_button entry. The runQuery method must only be called by the query method which locks the location view.
+
+@param {infoj-entry} entry type:query_button infoj entry.
+*/
+async function runQuery(entry) {
   entry.queryparams ??= {};
 
   entry.queryparams.template = entry.query;
@@ -111,9 +128,6 @@ async function query(entry) {
   if (response instanceof Error) {
     mapp.ui.elements.alert({ text: mapp.dictionary.query_failed });
 
-    // Enable location view.
-    entry.location.view.classList.remove('disabled');
-
     return;
   }
 
@@ -128,10 +142,5 @@ async function query(entry) {
     await entry.location.syncFields(entry.dependents);
   }
 
-  // Updating the view will enable the view itself.
-  // No need to enable the button and view themselves.
   entry.location.view.dispatchEvent(new Event('updateInfo'));
-
-  // Enable location view.
-  entry.location.view.classList.remove('disabled');
 }
