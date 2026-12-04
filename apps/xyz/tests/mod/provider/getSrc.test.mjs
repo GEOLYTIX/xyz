@@ -447,7 +447,7 @@ describe('getSrc: provider concurrency', () => {
     });
   });
 
-  it.each([['0'], ['-1'], ['foo']])(
+  it.each([['0'], ['-1'], ['foo'], ['2.5'], ['2junk']])(
     'uses the default for an invalid PROVIDER_CONCURRENCY: %s',
     async (value) => {
       await withConcurrency(value, async () => {

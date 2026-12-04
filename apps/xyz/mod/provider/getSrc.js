@@ -301,9 +301,11 @@ Returns the maximum number of concurrent provider requests from the PROVIDER_CON
 @returns {Number} Maximum number of concurrent provider requests.
 */
 function providerConcurrency() {
-  const concurrency = Number.parseInt(xyzEnv.PROVIDER_CONCURRENCY);
+  const concurrency = Number(xyzEnv.PROVIDER_CONCURRENCY);
 
-  return concurrency > 0 ? concurrency : PROVIDER_CONCURRENCY;
+  return Number.isInteger(concurrency) && concurrency > 0
+    ? concurrency
+    : PROVIDER_CONCURRENCY;
 }
 
 /**
