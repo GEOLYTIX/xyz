@@ -156,7 +156,7 @@ describe('mapview interactions modify', () => {
     // The default modifyend method is the modify context menu.
     const view = await mapview(null, { callback });
 
-    const { interaction, Layer } = view.interaction;
+    const { interaction, Layer, source } = view.interaction;
 
     pointerDrag(view, LINE[1], [350, 50]);
 
@@ -180,8 +180,11 @@ describe('mapview interactions modify', () => {
 
     expect(mapInteractions(view)).not.toContain(interaction);
     expect(mapLayers(view)).not.toContain(Layer);
-    expect(view.interaction.source.getFeatures()).toEqual([]);
+    expect(source.getFeatures()).toEqual([]);
     expect(view.popup()).toBeFalsy();
+
+    // The finished interaction is deleted from the mapview.
+    expect(view.interaction).toBeUndefined();
     expect(view.Map.getTargetElement().style.cursor).toBe('default');
   });
 
@@ -205,6 +208,27 @@ describe('mapview interactions modify', () => {
     expect(view.interaction.getFeature().geometry.coordinates).toEqual(
       view.Map.getView().getCenter(),
     );
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the getFeature method read the current mapview.interaction, eg. a plugin interaction assigned without a finish.
+  it('gets the feature of its own interaction', async () => {
+    const view = await mapview(
+      (view) => new ol.geom.Point(view.Map.getView().getCenter()),
+      { modifyend: vi.fn(), srid: '4326' },
+    );
+
+    const modify = view.interaction;
+
+    // A plugin interaction is assigned without finishing the modify interaction.
+    view.interaction = { type: 'plugin' };
+
+    const [lng, lat] = modify.getFeature().geometry.coordinates;
+
+    expect(lng).toBeCloseTo(-0.1, 6);
+    expect(lat).toBeCloseTo(51.5, 6);
+
+    // Restore the modify interaction to be finished after the test.
+    view.interaction = modify;
   });
 
   it('finishes the interaction on the escape key', async () => {
@@ -241,6 +265,40 @@ describe('mapview interactions modify', () => {
     view.interaction.finish();
 
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the finish method acts on its own interaction, not on the current mapview.interaction.
+  it('does not end the current interaction with a stale finish', async () => {
+    const view = await mapview();
+
+    const staleFinish = view.interaction.finish;
+
+    const Feature = new ol.Feature(new ol.geom.Point([0, 0]));
+
+    // The new modify interaction finishes the first interaction.
+    view.interactions.modify({ Feature, modifyend: vi.fn() });
+
+    const current = view.interaction;
+
+    staleFinish();
+
+    expect(view.interaction).toBe(current);
+    expect(mapInteractions(view)).toContain(current.interaction);
+    expect(mapLayers(view)).toContain(current.Layer);
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the interaction is only finished once and the finished interaction is deleted from the mapview.
+  it('calls the callback once if finished twice', async () => {
+    const callback = vi.fn();
+
+    const view = await mapview(null, { callback, modifyend: vi.fn() });
+
+    const { finish } = view.interaction;
+
+    finish();
+    finish();
+
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 
   describe('deleteCondition', () => {

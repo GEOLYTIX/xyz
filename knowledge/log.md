@@ -1,5 +1,16 @@
 # Knowledge changes
 
+## 2026-12-03
+
+- [Location editing](workspace/location/editing.md) notes that saving keeps an
+  interaction started while the update is pending, and that a finished
+  highlight, modify, draw or zoom interaction only removes its own listeners
+  and layers. A new interaction also finishes an interaction started by the
+  callback of the finished interaction (#3179).
+- [Plugin authoring](plugins/authoring.md) adds a pitfall: a plugin with its
+  own interaction starts it with `mapview.interactions.finish()` (#3179).
+  [Locale plugins](workspace/locale/plugins.md) links the pitfall.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login
