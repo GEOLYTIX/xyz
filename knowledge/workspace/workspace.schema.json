@@ -220,6 +220,13 @@
           ],
           "x-xyz-concept": "knowledge/workspace/locales.md"
         },
+        "exclude_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md"
+        },
         "extent": {
           "type": [
             "object",
@@ -432,6 +439,13 @@
             }
           },
           "x-xyz-concept": "knowledge/workspace/locale/gazetteer.md"
+        },
+        "include_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "layer": {
           "anyOf": [
@@ -1296,6 +1310,14 @@
             "layer.geom"
           ]
         },
+        "exclude_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "Keys removed from the templates of the layer, unless a template has its own exclude_props."
+        },
         "fade": {
           "type": [
             "boolean",
@@ -1605,6 +1627,14 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/display.md"
+        },
+        "include_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "Keys the templates of the layer contribute, unless a template has its own include_props."
         },
         "infoj": {
           "type": [

@@ -63,8 +63,10 @@ directly into `filter` has no effect.
 A template or locale with `role` adds that role to the scope of everything
 merged into it. Nested scopes join with dots: a user with the role
 `europe.france` may access objects scoped `europe` and `europe.france`. A
-template whose scope the user lacks is not merged.[^scopes] An authorization
-provider can replace these checks; see the security concepts.
+template whose scope the user lacks is not merged.[^scopes] The
+`include_props` and `exclude_props` of a [template](templates.md) never
+remove its `role` or `roles`, so filtering cannot lift a gate.[^compose] An
+authorization provider can replace these checks; see the security concepts.
 
 ## Pitfalls
 

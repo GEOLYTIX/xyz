@@ -20,8 +20,12 @@ x-xyz-keys:
   - { key: workspace.templates.*.exclude_props, type: array }
   - { key: layer.template, type: [string, object] }
   - { key: layer.templates, type: array }
+  - { key: layer.include_props, type: array, description: "Keys the templates of the layer contribute, unless a template has its own include_props." }
+  - { key: layer.exclude_props, type: array, description: "Keys removed from the templates of the layer, unless a template has its own exclude_props." }
   - { key: locale.template, type: [string, object] }
   - { key: locale.templates, type: array }
+  - { key: locale.include_props, type: array }
+  - { key: locale.exclude_props, type: array }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Templates-%5BWorkspace%5D/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -63,6 +67,9 @@ unreachable src adds an error to the composed object.
 layer is merged into; the layer's own keys win. `templates` lists more
 templates merged into the layer in order. Locales compose the same way.[^compose]
 `include_props` and `exclude_props` limit which keys a template contributes.
+Set on the layer or locale, they apply to each of its templates which has
+no array of its own. They never remove a template's `role` or `roles`, which
+gate it.
 A template with a `role` is only merged for users with that role; see
 [roles](roles.md).
 
