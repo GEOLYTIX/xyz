@@ -214,7 +214,11 @@ describe('cloudinary:', () => {
 
       const response = await post(url, PNG);
 
-      expect(response.status).toEqual(401);
+      // The API key must be valid, so the request is rejected for the signature and not for an unknown key.
+      const text = await response.text();
+
+      expect(response.status, text).toEqual(401);
+      expect(text).toMatch(/Invalid Signature/i);
     });
   });
 });
