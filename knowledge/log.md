@@ -1,5 +1,12 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- [Location editing](workspace/location/editing.md) notes when a `range`
+  entry shows the slider: for a value within `min` and `max`, inclusive, or
+  a `default`. An entry without a value shows the number input. Notes the
+  default `step`.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

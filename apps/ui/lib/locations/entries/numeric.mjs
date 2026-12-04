@@ -45,7 +45,9 @@ export default function numeric(entry) {
 @description
 Returns a numeric input for editing numeric or integer type entries.
 
-Will return a slider element if edit.range is true. A slider element can only be returned if the current value is valid.
+Will return a slider element if edit.range is true. A slider element can only be returned if the current value is a number within the min and max limits, inclusive. The current value is the entry.newValue, eg. from an entry.default, or the entry.value.
+
+An entry without a value returns the numeric input, since a slider can't represent a null value.
 
 Numeric entry edits must be bound by min and max.
 
@@ -68,19 +70,21 @@ function edit(entry) {
   // Set limits for editing.
   entry.edit.min ??= entry.min || -2147483648;
   entry.edit.max ??= entry.max || 2147483647;
-  entry.edit.step ??= entry.step || entry.type === 'integer' ? 1 : 0.1;
+  entry.edit.step ??= entry.step || (entry.type === 'integer' ? 1 : 0.1);
 
   Object.assign(entry, entry.edit);
 
-  // A new value might be set as entry.default
-  const value = entry.value ?? entry.newValue;
+  // A pending newValue, eg. from entry.default, takes priority over the stored value.
+  const value = entry.newValue ?? entry.value;
 
-  // Range must be shown when value is 0 and in range.
+  // A slider can't represent a null value. Number(null) is 0, so nullish values must be excluded before the numeric checks.
   if (
     entry.edit.range &&
+    value !== null &&
+    value !== undefined &&
     !Number.isNaN(Number(value)) &&
-    value > entry.min &&
-    value < entry.max
+    value >= entry.min &&
+    value <= entry.max
   ) {
     return mapp.ui.elements.slider(entry);
   }

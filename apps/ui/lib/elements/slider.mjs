@@ -14,6 +14,8 @@ The params.value property must be between params.min and params.max params.
 
 @param {Object} params Parameter for slider element.
 @property {numeric} params.value Parameter value.
+@property {numeric} [params.val] Value to assign if params.value is undefined.
+@property {numeric} [params.newValue] Pending value, eg. from an entry.default. The range position shows the newValue if defined.
 @property {numeric} params.min Numeric range min.
 @property {numeric} params.max Numeric range max.
 
@@ -30,8 +32,11 @@ export default function slider(params) {
   // Range inputs require a step.
   params.step ??= 1;
 
-  // Set value to val if value is not defined.
-  params.value ??= params.val;
+  // Set value to val if value is not defined. A null value must not be replaced.
+  if (params.value === undefined) params.value = params.val;
+
+  // The range position must show a pending newValue, eg. from an entry.default.
+  const position = params.newValue ?? params.value;
 
   params.title ??= '';
 
@@ -50,7 +55,7 @@ export default function slider(params) {
       style=${`
         --min: ${params.min};
         --max: ${params.max};
-        --a: ${params.value};
+        --a: ${position};
         ${params.style}`}>
       <div class="label-row">
         <label>${params.label}
@@ -64,7 +69,7 @@ export default function slider(params) {
         min=${params.min}
         max=${params.max}
         step=${params.step}
-        value=${params.value}
+        value=${position}
         oninput=${(e) => onRangeInput(e, params)}>`;
 
   return params.sliderElement;
