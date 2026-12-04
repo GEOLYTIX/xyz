@@ -6,14 +6,14 @@ resource: ../../../../apps/mapp/lib/utils/svgSymbols.mjs
 tags: [workspace, layer, style, icon, mapp]
 status: draft
 x-xyz-keys:
-  - { key: style.icon, type: [object, array], description: An icon, or an array of icons drawn on top of each other. }
+  - { key: style.icon, type: [object, array], description: "An icon, or an array of icons drawn on top of each other." }
   - { key: style.icon.type, type: string, default: dot, examples: [dot, target, triangle, square, diamond, semiCircle, markerLetter, markerColor, circle, template], description: The mapp.utils.svgSymbols method drawn when the icon has no url. Plugins add values to the registry; see plugins/extension-points.md. }
   - { key: style.icon.url, type: string, description: Image or SVG URL; takes precedence over type. }
   - { key: style.icon.svg, type: string, deprecated: style.icon.url }
   - { key: style.icon.scale, type: number, default: 1 }
   - { key: style.icon.anchor, type: array, default: [0.5, 0.5], description: "Icon anchor as [x, y] fractions of the icon size." }
-  - { key: style.icon.fillColor, type: string, description: Fill of the dot, target, triangle, square, diamond and semiCircle symbols. }
-  - { key: style.icon.layers, type: object, description: Inner rings of the dot-like symbols, a map of size fractions (0 to 1) to colours. }
+  - { key: style.icon.fillColor, type: string, description: "Fill of the dot, target, triangle, square, diamond and semiCircle symbols." }
+  - { key: style.icon.layers, type: object, description: "Inner rings of the dot-like symbols, a map of size fractions (0 to 1) to colours." }
   - { key: style.icon.layers.*, type: string }
   - { key: style.icon.strokeColor, type: string, default: "#333", description: Ring colour of the circle symbol. }
   - { key: style.icon.strokeWidth, type: number, default: 1, minimum: 0, description: Ring width of the circle symbol. }
@@ -27,7 +27,7 @@ x-xyz-keys:
   - { key: layer.style.icon_scaling, type: object }
   - { key: layer.style.icon_scaling.field, type: string, description: Numeric feature property which scales the icon. }
   - { key: layer.style.icon_scaling.fields, type: object, description: Named fields offered in a style panel dropdown. }
-  - { key: layer.style.icon_scaling.fields.*, type: object, open: true, description: Assigned to icon_scaling when selected; may also set scaleFactor, max or cluster. }
+  - { key: layer.style.icon_scaling.fields.*, type: object, open: true, description: "Assigned to icon_scaling when selected; may also set scaleFactor, max or cluster." }
   - { key: layer.style.icon_scaling.fields.*.field, type: string }
   - { key: layer.style.icon_scaling.fields.*.title, type: string }
   - { key: layer.style.icon_scaling.scaleFactor, type: number }

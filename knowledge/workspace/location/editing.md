@@ -24,6 +24,7 @@ x-xyz-keys:
   - { key: entry.edit.delete, type: boolean }
   - { key: entry.edit.delete_label, type: string }
   - { key: entry.edit.snap, type: [object, boolean] }
+  - { key: entry.hideHelp, type: boolean, description: Hides the help dialog of the geometry modify interaction. }
   - { key: entry.dependents, type: array }
   - { key: entry.dependents_layers, type: array }
   - { key: layer.deleteLocation, type: boolean }
@@ -69,7 +70,8 @@ Restrict layers with editable entries to the users who edit them with layer
   `range` adds a slider.[^numeric]
 - Geometry entries: `draw` enables drawing a new geometry, `modify_btn`
   editing the existing one, `delete` removing it, and `snap` snapping to
-  other features; `modify_label` and `delete_label` label the buttons.
+  other features; `modify_label` and `delete_label` label the buttons. `entry.hideHelp`
+  hides the help dialog shown while modifying.
 - `entry.default` fills a new location's value; see [location infoj](infoj.md).
 
 ## After saving

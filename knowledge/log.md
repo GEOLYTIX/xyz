@@ -1,5 +1,28 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- [Templates](workspace/templates.md): `include_props` and `exclude_props`
+  on a layer or locale apply to its templates again, as before v4.24.0.
+  They never remove the `role` or `roles` of a template
+  ([roles](workspace/roles.md)).
+  An infoj entry with `template: true` no longer fails the layer
+  composition.
+- Keys read by the code without a concept are documented (#3157):
+  [themes](workspace/layer/style/themes.md) `theme.filterOnly` and the legend
+  category toggle, [theme categories](workspace/layer/style/theme-categories.md)
+  `categories[].keys`, [roles](workspace/roles.md) `layer.role`,
+  [templates](workspace/templates.md) inline template objects in
+  `layer.template` and `layer.templates[]`, the layer
+  [gazetteer](workspace/locale/gazetteer.md), and `hideHelp` for
+  [drawing](workspace/layer/draw.md) and [editing](workspace/location/editing.md).
+- [Layer formats](workspace/layer/formats.md) cites the layer decorator,
+  which skips a layer with an unregistered format.
+- The checker fails on an unknown `x-xyz-keys` field. An unquoted comma in a
+  flow mapping had cut 15 descriptions short, eg. of `style.icon` and
+  `entry.min`; they are quoted ([authoring](workflows/authoring.md),
+  [checks](workflows/checks.md)).
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

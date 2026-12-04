@@ -19,6 +19,7 @@ x-xyz-keys:
   - { key: layer.draw.popout, type: boolean }
   - { key: layer.draw.dialog, type: [boolean, object] }
   - { key: layer.draw.classList, type: string }
+  - { key: layer.draw.hideHelp, type: boolean, description: Hides the help dialog of every drawing interaction. }
   - { key: layer.draw.point.label, type: string }
   - { key: layer.draw.line.label, type: string }
   - { key: layer.draw.polygon.label, type: string }
@@ -26,6 +27,13 @@ x-xyz-keys:
   - { key: layer.draw.circle_2pt.label, type: string }
   - { key: layer.draw.circle.label, type: string }
   - { key: layer.draw.locator.label, type: string }
+  - { key: layer.draw.point.hideHelp, type: boolean }
+  - { key: layer.draw.line.hideHelp, type: boolean }
+  - { key: layer.draw.polygon.hideHelp, type: boolean }
+  - { key: layer.draw.rectangle.hideHelp, type: boolean }
+  - { key: layer.draw.circle_2pt.hideHelp, type: boolean }
+  - { key: layer.draw.circle.hideHelp, type: boolean }
+  - { key: layer.draw.locator.hideHelp, type: boolean }
   - { key: entry.draw, type: object }
 sources:
   - id: wiki
@@ -61,6 +69,8 @@ A key set to `true` uses the defaults; an object configures the drawing
 interaction; its `label` is the button text. Keys which are not drawing
 methods are ignored.[^drawing]
 
+- `hideHelp` hides the help dialog shown while drawing; set it on a
+  drawing key's object to hide it for that interaction only.
 - `hidden` creates no drawer; `drawer: false` shows the buttons without a
   drawer; `dialog` shows them in a dialog; `popout` and `classList` change
   the drawer.

@@ -78,6 +78,11 @@ describe('workspace keys:', () => {
         /enum value 1 does not match/,
       ],
       ['  - { key: layer.format, type: string, description: "" }', /text/],
+      // An unquoted comma ends the description and adds a field.
+      [
+        '  - { key: layer.format, type: string, description: A format, eg. wkt }',
+        /unknown field "eg. wkt"; quote a value which contains a comma/,
+      ],
       [
         '  - { key: layer.format, type: string, examples: [wkt, 1] }',
         /examples value 1 does not match/,

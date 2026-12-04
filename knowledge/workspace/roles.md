@@ -9,6 +9,7 @@ x-xyz-keys:
   - { key: locale.roles, type: object }
   - { key: locale.roles.*, type: [boolean, object], ref: locale }
   - { key: locale.role, type: string }
+  - { key: layer.role, type: string, description: "Restricts the layer to users with the role, scoped within its locale role." }
   - { key: layer.roles, type: object }
   - { key: layer.roles.*, type: [boolean, object], ref: layer }
   - { key: entry.roles, type: object }
@@ -21,7 +22,10 @@ sources:
     resource: ../../apps/xyz/mod/workspace/composeObj.js
   - id: scopes
     resource: ../../apps/xyz/mod/workspace/scopes.js
+  - id: getlayer
+    resource: ../../apps/xyz/mod/workspace/getLayer.js
   - resource: ../../apps/xyz/mod/workspace/_workspace.js
+  - resource: ../../apps/xyz/tests/mod/workspace/getLayer.test.mjs
   - resource: ../../apps/xyz/tests/mod/workspace/composeObj.test.mjs
   - resource: ../../apps/xyz/tests/mod/workspace/scopes.test.mjs
 ---
@@ -61,10 +65,13 @@ directly into `filter` has no effect.
 ## Scopes
 
 A template or locale with `role` adds that role to the scope of everything
-merged into it. Nested scopes join with dots: a user with the role
+merged into it. A layer with `role` is only composed for users with that
+role in its locale's scope, eg. `europe.scratch_role`.[^getlayer] Nested scopes join with dots: a user with the role
 `europe.france` may access objects scoped `europe` and `europe.france`. A
-template whose scope the user lacks is not merged.[^scopes] An authorization
-provider can replace these checks; see the security concepts.
+template whose scope the user lacks is not merged.[^scopes] The
+`include_props` and `exclude_props` of a [template](templates.md) never
+remove its `role` or `roles`, so filtering cannot lift a gate.[^compose] An
+authorization provider can replace these checks; see the security concepts.
 
 ## Pitfalls
 
@@ -105,3 +112,4 @@ requests are anonymous and receive the unfiltered layer.
 
 [^compose]: workspace/composeObj.js rolesTemplates
 [^scopes]: workspace/scopes.js checkScope
+[^getlayer]: workspace/getLayer.js
