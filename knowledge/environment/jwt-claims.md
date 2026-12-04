@@ -41,8 +41,8 @@ with the claims is tracked in
 
 The defaults are applied in `processEnv.js` with `||=`, like most XYZ defaults,
 so they also replace an empty value, as declared by a varlock schema without a
-value. Whitespace around each audience is trimmed, so `xyz, other` gives
-`["xyz", "other"]`.
+value. Whitespace around each audience is trimmed and empty audiences are
+dropped, so `xyz, other,` gives `["xyz", "other"]`.
 
 Changing these values invalidates tokens for any service which verifies the
 previous claims.

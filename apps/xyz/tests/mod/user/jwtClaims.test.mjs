@@ -42,4 +42,14 @@ describe('jwtClaims:', async () => {
 
     expect(jwtClaims().aud).toEqual(['xyz', 'other-service']);
   });
+
+  it('drops empty audiences', () => {
+    globalThis.xyzEnv = {
+      JWT_TYPE: 'session',
+      JWT_ISSUER: 'xyz',
+      JWT_AUDIENCE: 'xyz,, other-service,',
+    };
+
+    expect(jwtClaims().aud).toEqual(['xyz', 'other-service']);
+  });
 });
