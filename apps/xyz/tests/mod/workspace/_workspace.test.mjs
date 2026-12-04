@@ -263,24 +263,20 @@ describe('workspace: nested_roles/workspace', () => {
       },
     });
 
+    // The scopes tree keys are sorted like the scopes array.
     const expectedRolesTree = {
+      another_role: {},
       germany: {
         globalvista: {
-          TEMPLATE_ROLE: {},
           another_role: {},
           OBJ_ROLE: {},
+          TEMPLATE_ROLE: {},
         },
       },
+      OBJ_ROLE: {},
       TEMPLATE_ROLE: {},
-      another_role: {},
       uk: {
-        globalvista: {
-          OBJ_ROLE: {},
-          TEMPLATE_ROLE: {},
-        },
         coremarkets: {
-          OBJ_ROLE: {},
-          TEMPLATE_ROLE: {},
           brand_a: {
             OBJ_ROLE: {},
             TEMPLATE_ROLE: {},
@@ -289,12 +285,17 @@ describe('workspace: nested_roles/workspace', () => {
             OBJ_ROLE: {},
             TEMPLATE_ROLE: {},
           },
+          OBJ_ROLE: {},
+          TEMPLATE_ROLE: {},
+        },
+        globalvista: {
+          OBJ_ROLE: {},
+          TEMPLATE_ROLE: {},
         },
         OBJ_ROLE: {},
         TEMPLATE_ROLE: {},
         test: {},
       },
-      OBJ_ROLE: {},
     };
 
     await getKeyMethod(req, res);

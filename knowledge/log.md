@@ -1,5 +1,11 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- [Locales](workspace/locales.md) notes that a locale request with `layers`
+  composes the layers concurrently, in the order of the layer keys, so layer
+  composition must not depend on another layer of the locale.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login

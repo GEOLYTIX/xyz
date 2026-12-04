@@ -136,15 +136,15 @@ export function scopesArray(scopes) {
 @description
 The method converts a set of dot delimited scope strings into a nested tree structure.
 
+The tree is built from the sorted scopesArray. The scopes are recorded in the order in which objects finish composing, which varies with concurrent layer composition. Sorting keeps the order of the tree keys stable.
+
 @param {Set<string>} scopes Set of scope strings.
 @returns {Object} The scopes tree.
 */
 export function scopesTree(scopes) {
   const tree = {};
 
-  for (const scope of scopes) {
-    if (scope === '') continue;
-
+  for (const scope of scopesArray(scopes)) {
     let node = tree;
 
     for (const part of scope.split('.')) {

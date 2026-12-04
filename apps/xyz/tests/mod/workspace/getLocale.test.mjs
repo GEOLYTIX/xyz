@@ -1,6 +1,22 @@
 import checkWorkspaceCache from '@geolytix/xyz-app/mod/workspace/cache.js';
 import getLocale from '@geolytix/xyz-app/mod/workspace/getLocale.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getLayer: vi.fn(),
+  actualGetLayer: undefined,
+}));
+
+// The getLayer proxy calls the actual getLayer unless a test changes the implementation.
+vi.mock(
+  '@geolytix/xyz-app/mod/workspace/getLayer.js',
+  async (importOriginal) => {
+    const actual = await importOriginal();
+    mocks.actualGetLayer = actual.default;
+    mocks.getLayer.mockImplementation(actual.default);
+    return { default: mocks.getLayer };
+  },
+);
 
 describe('getLocale', async () => {
   globalThis.xyzEnv = {
@@ -90,6 +106,54 @@ describe('getLocale', async () => {
 
     expect(layerKeys).toContain('layer');
     expect(layerKeys).not.toContain('layer_b');
+  });
+
+  it('resolves the locale layers concurrently in the order of the layer keys', async () => {
+    const pending = new Map();
+
+    // Each layer resolves only when the test resolves it.
+    mocks.getLayer.mockImplementation(
+      (params) =>
+        new Promise((resolve) => {
+          pending.set(params.layer, resolve);
+        }),
+    );
+
+    try {
+      const localePromise = getLocale({
+        layers: true,
+        locale: {
+          key: 'concurrent_layers',
+          layers: {
+            layer_a: {},
+            layer_b: {},
+            layer_c: {},
+          },
+        },
+      });
+
+      // All getLayer calls must start before any layer has resolved.
+      await vi.waitFor(() => {
+        expect([...pending.keys()]).toEqual(
+          expect.arrayContaining(['layer_a', 'layer_b', 'layer_c']),
+        );
+      });
+
+      const layerKeys = [...pending.keys()];
+
+      // Resolve in reverse order. The layer_b getLayer call returns an Error.
+      for (const key of [...layerKeys].reverse()) {
+        pending.get(key)(key === 'layer_b' ? new Error('No access') : { key });
+      }
+
+      const locale = await localePromise;
+
+      expect(locale.layers.map((layer) => layer.key)).toEqual(
+        layerKeys.filter((key) => key !== 'layer_b'),
+      );
+    } finally {
+      mocks.getLayer.mockImplementation(mocks.actualGetLayer);
+    }
   });
 
   it('nested locales with role[s]; user with first level role', async () => {

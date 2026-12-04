@@ -212,6 +212,19 @@ function mergeParentLocale(locale, parentLocale) {
   return locale;
 }
 
+/**
+@function localeLayers
+@async
+
+@description
+Assigns the locale layers as an array of layer objects if `params.layers` is truthy.
+
+The layers are resolved concurrently with getLayer. Each getLayer call receives its own copy of the params and only reads the shared locale, which is not modified until all layers have resolved. The layers keep the order of the locale.layers keys. Layers which return an Error, eg. without role access, are omitted.
+
+@param {Object} locale The composed locale.
+@param {Object} params
+@property {Boolean} [params.layers] Whether to retrieve layers for the locale.
+*/
 async function localeLayers(locale, params) {
   if (!params.layers) {
     return;
@@ -221,18 +234,12 @@ async function localeLayers(locale, params) {
     return;
   }
 
-  const layers = [];
-
-  for (const layerKey of Object.keys(locale.layers)) {
-    const layer = await getLayer({ ...params, layer: layerKey }, locale);
-
-    if (layer instanceof Error) {
-      continue;
-    }
-
-    layers.push(layer);
-  }
+  const layers = await Promise.all(
+    Object.keys(locale.layers).map((layerKey) =>
+      getLayer({ ...params, layer: layerKey }, locale),
+    ),
+  );
 
   // Locale layers should be returned as an array.
-  locale.layers = layers;
+  locale.layers = layers.filter((layer) => !(layer instanceof Error));
 }

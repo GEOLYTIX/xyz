@@ -58,6 +58,10 @@ array whose items are all in the existing array replaces it, eg. to reorder
 or shorten it; otherwise the whole array is appended to the existing one.
 
 - `locale.layers` maps layer keys to layers; see [layer keys](layer/index.md).
+  A locale request with `layers` composes all layers concurrently and returns
+  them as an array in the order of the layer keys, without the layers the
+  user may not access. Layer composition must therefore not depend on another
+  layer of the locale being composed first.[^getlocale]
 - `locale.layer` is the default for every layer of the locale: each layer is
   merged into a clone of it.[^getlayer]
 - `locale.queryparams` are merged into each layer's `queryparams`.
