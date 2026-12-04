@@ -89,8 +89,6 @@ Restrict layers with editable entries to the users who edit them with layer
 
 ## Pitfalls
 
-- `entry.step` sets the step to 1 whenever it is set, because of operator
-  precedence in the numeric entry. Use `edit.step`.
 - `layer.edit.delete` and `layer.draw.delete` are legacy forms of
   `deleteLocation`.
 

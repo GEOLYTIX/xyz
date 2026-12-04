@@ -74,8 +74,8 @@ function edit(entry) {
 
   Object.assign(entry, entry.edit);
 
-  // A pending newValue, eg. from entry.default, takes priority over the stored value.
-  const value = entry.newValue ?? entry.value;
+  // A pending newValue, eg. from entry.default, takes priority over the stored value. A null newValue is a pending clear and must not fall back to the stored value.
+  const value = entry.newValue === undefined ? entry.value : entry.newValue;
 
   // A slider can't represent a null value. Number(null) is 0, so nullish values must be excluded before the numeric checks.
   if (

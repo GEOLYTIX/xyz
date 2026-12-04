@@ -43,6 +43,17 @@ describe('ui/locations/entries/numeric', () => {
       expect(entry.value).toBeNull();
     });
 
+    // A pending clear must not fall back to the stored value.
+    it('returns the numeric input for a stored value with a null newValue', () => {
+      const { entry } = rangeEntry({ value: 500, newValue: null });
+
+      const node = numeric(entry);
+
+      expect(isSlider(node)).toBe(false);
+      expect(node.value).toBe('');
+      expect(entry.value).toBe(500);
+    });
+
     it('returns a slider at the newValue from a default', () => {
       const { entry } = rangeEntry({ value: null, newValue: 0 });
 
