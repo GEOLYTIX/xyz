@@ -8,6 +8,16 @@
   ([roles](workspace/roles.md)).
   An infoj entry with `template: true` no longer fails the layer
   composition.
+- Keys read by the code without a concept are documented (#3157):
+  [themes](workspace/layer/style/themes.md) `theme.filterOnly` and the legend
+  category toggle, [theme categories](workspace/layer/style/theme-categories.md)
+  `categories[].keys`, [roles](workspace/roles.md) `layer.role`,
+  [templates](workspace/templates.md) inline template objects in
+  `layer.template` and `layer.templates[]`, the layer
+  [gazetteer](workspace/locale/gazetteer.md), and `hideHelp` for
+  [drawing](workspace/layer/draw.md) and [editing](workspace/location/editing.md).
+- [Layer formats](workspace/layer/formats.md) cites the layer decorator,
+  which skips a layer with an unregistered format.
 
 ## 2026-12-02
 

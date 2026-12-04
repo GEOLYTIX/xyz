@@ -18,10 +18,20 @@ x-xyz-keys:
   - { key: workspace.templates.*.statement_timeout, type: integer }
   - { key: workspace.templates.*.include_props, type: array }
   - { key: workspace.templates.*.exclude_props, type: array }
-  - { key: layer.template, type: [string, object] }
+  - { key: layer.template, type: [string, object], open: true, description: A template key, or an inline template object merged under the layer. }
+  - { key: layer.template.key, type: string }
+  - { key: layer.template.src, type: string }
+  - { key: layer.template.role, type: string }
+  - { key: layer.template.include_props, type: array }
+  - { key: layer.template.exclude_props, type: array }
   - { key: layer.templates, type: array }
   - { key: layer.include_props, type: array, description: "Keys the templates of the layer contribute, unless a template has its own include_props." }
   - { key: layer.exclude_props, type: array, description: "Keys removed from the templates of the layer, unless a template has its own exclude_props." }
+  - { key: "layer.templates[]", type: [string, object], open: true, description: A template key, or an inline template object merged in order. }
+  - { key: "layer.templates[].src", type: string }
+  - { key: "layer.templates[].role", type: string }
+  - { key: "layer.templates[].include_props", type: array }
+  - { key: "layer.templates[].exclude_props", type: array }
   - { key: locale.template, type: [string, object] }
   - { key: locale.templates, type: array }
   - { key: locale.include_props, type: array }
@@ -66,11 +76,12 @@ unreachable src adds an error to the composed object.
 `layer.template` names a template, or is an object with a `key`, which the
 layer is merged into; the layer's own keys win. `templates` lists more
 templates merged into the layer in order. Locales compose the same way.[^compose]
-`include_props` and `exclude_props` limit which keys a template contributes.
-Set on the layer or locale, they apply to each of its templates which has
-no array of its own. They never remove a template's `role` or `roles`, which
-gate it.
-A template with a `role` is only merged for users with that role; see
+`template` and `templates` items may also be inline template objects with
+the same keys as a workspace template, eg. a `src`. `include_props` and
+`exclude_props` of a template limit which keys it contributes. Set on the
+layer or locale, they apply to each of its templates which has no array of
+its own. They never remove a template's `role` or `roles`, which gate it. A
+template with a `role` is only merged for users with that role; see
 [roles](roles.md).
 
 ## Query templates

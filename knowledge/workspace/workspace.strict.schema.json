@@ -1206,6 +1206,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1230,6 +1237,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1282,6 +1296,14 @@
               ],
               "x-xyz-concept": "knowledge/workspace/layer/draw.md"
             },
+            "hideHelp": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+              "description": "Hides the help dialog of every drawing interaction."
+            },
             "line": {
               "anyOf": [
                 {
@@ -1290,6 +1312,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1314,6 +1343,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1338,6 +1374,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1362,6 +1405,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1393,6 +1443,13 @@
                 {
                   "type": "object",
                   "properties": {
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1685,6 +1742,15 @@
           ],
           "x-xyz-required": true
         },
+        "gazetteer": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/locale/gazetteer.md",
+          "description": "Adds a search input to the layer view; takes the locale.gazetteer keys and searches the layer by default.",
+          "x-xyz-open": true
+        },
         "geom": {
           "type": [
             "string",
@@ -1947,6 +2013,14 @@
           ],
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
           "x-xyz-open": true
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/roles.md",
+          "description": "Restricts the layer to users with the role"
         },
         "roles": {
           "type": [
@@ -2672,13 +2746,51 @@
               "type": "string"
             },
             {
-              "type": "object"
+              "type": "object",
+              "properties": {
+                "exclude_props": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "include_props": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "src": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                }
+              }
             },
             {
               "type": "null"
             }
           ],
           "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "A template key",
           "x-xyz-open": true
         },
         "templates": {
@@ -2686,6 +2798,49 @@
             "array",
             "null"
           ],
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "exclude_props": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "include_props": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "role": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "src": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  }
+                }
+              }
+            ],
+            "x-xyz-concept": "knowledge/workspace/templates.md",
+            "description": "A template key",
+            "x-xyz-open": true
+          },
           "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "toggleLocationViewEdits": {
@@ -3374,6 +3529,14 @@
                 "description": "Shorthand for style.icon; the parser moves it into the category style.",
                 "x-xyz-open": true
               },
+              "keys": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                "description": "The values a category stands for in the legend filter; toggling the category off excludes all of them; features still match value."
+              },
               "label": {
                 "anyOf": [
                   {
@@ -3475,6 +3638,14 @@
               "theme.field"
             ]
           }
+        },
+        "filterOnly": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/layer/style/themes.md",
+          "description": "A category toggled off in the legend only hides its features instead of filtering the layer; graduated and distributed legends set it."
         },
         "graduated_breaks": {
           "type": [
@@ -4248,6 +4419,14 @@
           "x-xyz-requires": [
             "entry.group"
           ]
+        },
+        "hideHelp": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/editing.md",
+          "description": "Hides the help dialog of the geometry modify interaction."
         },
         "hideLayer": {
           "type": [
