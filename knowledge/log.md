@@ -1,5 +1,17 @@
 # Knowledge changes
 
+## 2026-12-04
+
+- Twelve `x-xyz-keys` descriptions lost their text after an unquoted comma,
+  in [filter entries](workspace/layer/filter-entries.md),
+  [icons](workspace/layer/style/icons.md),
+  [tile formats](workspace/layer/tile-formats.md),
+  [entry types](workspace/location/entry-types.md) and
+  [templates](workspace/templates.md). They are quoted and the workspace
+  schemas regenerated. The check fails on an unknown entry field, and the
+  [authoring workflow](workflows/authoring.md) says to quote a description
+  with a comma.
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login
