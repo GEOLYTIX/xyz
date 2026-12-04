@@ -40,10 +40,9 @@ with the claims is tracked in
 
 The defaults are applied in `processEnv.js` with `??=`, unlike most XYZ defaults
 which use `||=`. An empty value, as declared by a varlock schema without a value,
-is kept rather than replaced, and gives an empty claim. The
-[jwtClaims JSDoc](../../apps/xyz/mod/user/jwtClaims.js) still says the variables
-must be configured for the claims to be included; the defaults make that
-obsolete ([#3155](https://github.com/GEOLYTIX/xyz/issues/3155)).
+is kept rather than replaced, and gives an empty `typ` or `iss` claim, or an
+`aud` claim of `[""]`. Whitespace around the commas in `JWT_AUDIENCE` is not
+trimmed, so `xyz, other` gives `["xyz", " other"]`.
 
 Changing these values invalidates tokens for any service which verifies the
 previous claims.
