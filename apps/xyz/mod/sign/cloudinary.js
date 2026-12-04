@@ -72,7 +72,11 @@ export default async function cloudinary(req, res) {
       ];
 
   // The raw values are signed. The api_secret is appended to the string to sign and must not be a param of the signed URL.
-  const toSign = `${params.map(([key, value]) => `${key}=${value}`).join('&')}${cloudinary[2]}`;
+  const paramString = params
+    .map(([key, value]) => `${key}=${value}`)
+    .join('&');
+
+  const toSign = paramString + cloudinary[2];
 
   const signature = createHash('sha256').update(toSign).digest('hex');
 
