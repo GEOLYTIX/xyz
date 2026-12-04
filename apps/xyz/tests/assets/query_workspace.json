@@ -136,7 +136,7 @@
           { "field": "name" },
           { "field": "category" },
           { "field": "name_upper", "fieldfx": "upper(name)" },
-          { "field": "name_length", "template": "name_length" },
+          { "field": "name_length", "template": true },
           { "field": "nearby", "query": "nearby_query" }
         ]
       },
