@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   buildSchema,
+  checkTestWorkspaces,
   keyPattern,
   validateWorkspace,
   writeSchema,
@@ -368,6 +369,38 @@ describe('workspace schema:', () => {
       'layer.style.labels.*.font',
     );
     expect(keyPattern('locale.svgTemplates.pin')).toBe('locale.svgTemplates.*');
+  });
+});
+
+describe('test workspaces:', () => {
+  /** Write files below a fixture root. */
+  const write = (root, files) => {
+    for (const [path, value] of Object.entries(files)) {
+      const target = join(root, path);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, JSON.stringify(value));
+    }
+  };
+
+  it('resolves file templates of the XYZ fixtures from apps/xyz', () => {
+    const root = fixture();
+    const layer = { format: 'wkt', display: 'yes' };
+    write(root, {
+      // XYZ API tests run with apps/xyz as XYZ_CWD.
+      'apps/xyz/tests/assets/_workspace.json': {
+        templates: { a: { src: 'file:./tests/assets/layer.json' } },
+      },
+      'apps/xyz/tests/assets/layer.json': layer,
+      // Other workspaces name sources from the repository root.
+      'apps/mapp/tests/workspaces/_workspace.json': {
+        templates: { b: { src: 'file:apps/mapp/tests/workspaces/layer.json' } },
+      },
+      'apps/mapp/tests/workspaces/layer.json': layer,
+    });
+    expect(checkTestWorkspaces(root, buildSchema(root)).errors).toEqual([
+      'apps/mapp/tests/workspaces/layer.json: layer.display: expected boolean, got string',
+      'apps/xyz/tests/assets/layer.json: layer.display: expected boolean, got string',
+    ]);
   });
 });
 
