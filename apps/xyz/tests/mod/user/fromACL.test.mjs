@@ -1,7 +1,7 @@
 import { createMocks } from 'node-mocks-http';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockCompareSyncFn = vi.fn((req_pass, user_pass) => {
+const mockCompareFn = vi.fn(async (req_pass, user_pass) => {
   return !req_pass.includes('fail');
 });
 
@@ -9,11 +9,9 @@ const VALID_AUTH_VALUE = ['test', 'value'].join('-');
 const FAILING_AUTH_VALUE = ['fail', 'value'].join('-');
 
 vi.mock('bcrypt', () => ({
-  //bcrypt: {
-  compareSync: (...args) => {
-    return mockCompareSyncFn(...args);
+  compare: (...args) => {
+    return mockCompareFn(...args);
   },
-  //},
 }));
 
 const mockAclRows = (query, email) => {
@@ -216,5 +214,78 @@ describe('acl', async () => {
       'expires_on',
       'failedattempts',
     ]);
+  });
+
+  describe('authorization header', () => {
+    const createHeaderMocks = (credentials) =>
+      createMocks({
+        params: {},
+        headers: {
+          host: 'localhost:3000',
+          authorization: `Basic ${Buffer.from(credentials).toString('base64')}`,
+        },
+      });
+
+    it('splits the credentials on the first colon', async () => {
+      const password = `${VALID_AUTH_VALUE}:with:colons`;
+
+      const { req, res } = createHeaderMocks(
+        `header@geolytix.co.uk:${password}`,
+      );
+
+      const result = await fromACL(req, res);
+
+      expect(result instanceof Error).toBeFalsy();
+      expect(aclMockFn.mock.lastCall[1]).toEqual(['header@geolytix.co.uk']);
+      expect(mockCompareFn).toHaveBeenLastCalledWith(
+        password,
+        VALID_AUTH_VALUE,
+      );
+    });
+
+    it('returns missing_password without a colon', async () => {
+      const { req, res } = createHeaderMocks('header@geolytix.co.uk');
+
+      await expectAuthError(fromACL, req, res, 'missing_password');
+    });
+
+    it('does not append to the access_log or write a session', async () => {
+      aclMockFn.mockClear();
+
+      globalThis.xyzEnv.USER_SESSION = true;
+
+      const { req, res } = createHeaderMocks(
+        `header@geolytix.co.uk:${VALID_AUTH_VALUE}`,
+      );
+
+      const result = await fromACL(req, res);
+
+      globalThis.xyzEnv.USER_SESSION = false;
+
+      expect(result instanceof Error).toBeFalsy();
+      expect(result.session).toBeUndefined();
+
+      // Only the user is selected; neither the access_log nor the session is updated.
+      expect(aclMockFn).toHaveBeenCalledTimes(1);
+      expect(aclMockFn.mock.calls[0][0]).toMatch(/^\s*SELECT/);
+      expect(aclMockFn.mock.calls[0][0]).not.toMatch(/access_log/);
+    });
+
+    it('a login appends to the access_log and writes a session', async () => {
+      aclMockFn.mockClear();
+
+      globalThis.xyzEnv.USER_SESSION = true;
+
+      const { req, res } = createLoginMocks({ email: 'login@geolytix.co.uk' });
+
+      const result = await fromACL(req, res);
+
+      globalThis.xyzEnv.USER_SESSION = false;
+
+      expect(typeof result.session).toBe('string');
+      expect(aclMockFn).toHaveBeenCalledTimes(2);
+      expect(aclMockFn.mock.calls[0][0]).toMatch(/array_append\(access_log/);
+      expect(aclMockFn.mock.calls[1][0]).toMatch(/SET session/);
+    });
   });
 });
