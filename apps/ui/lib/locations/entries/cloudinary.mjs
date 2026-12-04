@@ -229,6 +229,7 @@ The updateLocation method is called to store the item reference to the location 
 @param {image} img The image element to upload.
 @param {object} entry
 @property {integer} [entry.max_size=1024] The default max_size applied to image size transformation.
+@property {boolean} [entry.suffix_date] The upload timestamp is appended to the public_id of the image unless suffix_date is false. An upload to an existing public_id overwrites the stored image, eg. camera captures which are all named image.jpg.
 */
 async function imgOnload(entry, img, file) {
   const canvas = document.createElement('canvas');
@@ -252,9 +253,7 @@ async function imgOnload(entry, img, file) {
 
   const public_id =
     file.name.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '') +
-    entry.suffix_date
-      ? `@${Date.now()}`
-      : '';
+    (entry.suffix_date === false ? '' : `@${Date.now()}`);
 
   const signedUrl = await getSignedUrl(entry, { public_id });
 
@@ -423,7 +422,7 @@ Signs a parameterised request to upload or destroy a resource on cloudinary.
 @property {string} params.public_id
 @property {boolean} [params.destroy] The request is to detroy a stored resource.
 
-@returns {Promise<String>} signedURL
+@returns {Promise<String|undefined>} The signed URL, or undefined if the sign request failed.
 */
 async function getSignedUrl(entry, params) {
   const paramString = mapp.utils.paramString({
@@ -439,6 +438,7 @@ async function getSignedUrl(entry, params) {
   if (signedUrl instanceof Error) {
     console.error(signedUrl);
     entry.location.view?.classList.remove('disabled');
+    return;
   }
 
   return signedUrl;
