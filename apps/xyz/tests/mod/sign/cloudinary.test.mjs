@@ -122,6 +122,45 @@ describe('cloudinary:', () => {
       ]);
     });
 
+    it('signs the raw values and encodes them in the URL', async () => {
+      // A file name with characters which split, change or end a query string.
+      const public_id = 'Q&A a+b #1';
+
+      const signature = sha256(
+        `folder=test/&public_id=${public_id}&timestamp=${TIMESTAMP}${API_SECRET}`,
+      );
+
+      const upload = await signedURL({ folder: 'test', public_id });
+
+      expect(upload.hash).toEqual('');
+
+      expect([...upload.searchParams]).toEqual([
+        ['folder', 'test/'],
+        ['public_id', public_id],
+        ['timestamp', String(TIMESTAMP)],
+        ['signature', signature],
+        ['api_key', API_KEY],
+      ]);
+
+      // A + would be read as a space, so the value must be percent encoded.
+      expect(upload.search).toContain('public_id=Q%26A%20a%2Bb%20%231&');
+
+      const destroy = await signedURL({
+        destroy: true,
+        folder: 'test',
+        public_id,
+      });
+
+      expect(destroy.searchParams.get('public_id')).toEqual(
+        `test/${public_id}`,
+      );
+      expect(destroy.searchParams.get('signature')).toEqual(
+        sha256(
+          `public_id=test/${public_id}&timestamp=${TIMESTAMP}${API_SECRET}`,
+        ),
+      );
+    });
+
     it('does not expose the api_secret in the signed URL', async () => {
       const upload = await signedURL({ folder: 'test', public_id: 'photo' });
 

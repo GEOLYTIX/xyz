@@ -60,7 +60,10 @@ function stubRequests({
       params.url.includes('/api/sign/cloudinary') ? signed : {},
     );
 
-  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
+  // A response body can only be read once, so each request gets a clone.
+  const fetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => response.clone());
 
   const requests = (path) =>
     xhr.mock.calls
@@ -253,7 +256,10 @@ describe('ui/locations/entries/cloudinary', () => {
       await vi.waitFor(() => expect(requests.query()).toHaveLength(1));
 
       expect(requests.sign()).toEqual([
-        { folder: 'folder', public_id: 'photo' },
+        {
+          folder: 'folder',
+          public_id: expect.stringMatching(/^photo@\d{13}$/),
+        },
       ]);
 
       const [url, init] = requests.fetch.mock.calls[0];
@@ -303,12 +309,35 @@ describe('ui/locations/entries/cloudinary', () => {
       expect(await imageSize(file)).toEqual({ height: 1024, width: 5 });
     });
 
-    it('suffixes the public_id with the date', async () => {
+    it('gives uploads of the same file name different public_ids', async () => {
+      const requests = stubRequests();
+
+      // Camera captures are commonly all named image.jpg.
+      const first = cloudinaryEntry({ edit: true, type: 'image' });
+
+      selectFile(image(first), await pngFile('image.jpg', 8, 8));
+
+      await vi.waitFor(() => expect(requests.query()).toHaveLength(1));
+
+      const second = cloudinaryEntry({ edit: true, type: 'image' });
+
+      selectFile(image(second), await pngFile('image.jpg', 8, 8));
+
+      await vi.waitFor(() => expect(requests.query()).toHaveLength(2));
+
+      const [a, b] = requests.sign().map((params) => params.public_id);
+
+      expect(a).toMatch(/^image@\d{13}$/);
+      expect(b).toMatch(/^image@\d{13}$/);
+      expect(a).not.toEqual(b);
+    });
+
+    it('keeps the file name as public_id with suffix_date false', async () => {
       const requests = stubRequests();
 
       const entry = cloudinaryEntry({
         edit: true,
-        suffix_date: true,
+        suffix_date: false,
         type: 'image',
       });
 
@@ -316,7 +345,7 @@ describe('ui/locations/entries/cloudinary', () => {
 
       await vi.waitFor(() => expect(requests.query()).toHaveLength(1));
 
-      expect(requests.sign()[0].public_id).toMatch(/^photo@\d{13}$/);
+      expect(requests.sign()[0].public_id).toBe('photo');
     });
 
     it('adds an uploaded image to the images', async () => {
@@ -338,8 +367,8 @@ describe('ui/locations/entries/cloudinary', () => {
 
     // The upload zone of each entry type uploads a dropped file.
     for (const [type, method, public_id, value] of [
-      ['image', image, /^dropped$/, `${RES}/new.jpg`],
-      ['images', images, /^dropped$/, [`${RES}/new.jpg`]],
+      ['image', image, /^dropped@\d{13}$/, `${RES}/new.jpg`],
+      ['images', images, /^dropped@\d{13}$/, [`${RES}/new.jpg`]],
       [
         'documents',
         documents,

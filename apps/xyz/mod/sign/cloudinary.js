@@ -58,26 +58,34 @@ export default async function cloudinary(req, res) {
   // The timestamp is required for the signature which is valid for 1hr.
   const timestamp = Date.now();
 
-  const params = [`timestamp=${timestamp}`];
+  // The [key, value] params to sign, in alphabetical order of their keys.
+  const params = req.params.destroy
+    ? [
+        ['public_id', `${folder}${req.params.public_id}`],
+        ['timestamp', timestamp],
+      ]
+    : [
+        // Request is to upload a resource.
+        ['folder', folder],
+        ['public_id', req.params.public_id],
+        ['timestamp', timestamp],
+      ];
 
-  if (req.params.destroy) {
-    params.unshift(`public_id=${folder}${req.params.public_id}`);
-  } else {
-    // Request is to upload a resource.
-    params.unshift(`public_id=${req.params.public_id}`);
-    params.unshift(`folder=${req.params.folder}`);
-  }
-
-  // The api_secret is appended to the string to sign and must not be a param of the signed URL.
-  const toSign = `${params.join('&')}${cloudinary[2]}`;
+  // The raw values are signed. The api_secret is appended to the string to sign and must not be a param of the signed URL.
+  const toSign = `${params.map(([key, value]) => `${key}=${value}`).join('&')}${cloudinary[2]}`;
 
   const signature = createHash('sha256').update(toSign).digest('hex');
 
-  params.push(`signature=${signature}`, `api_key=${cloudinary[1]}`);
+  params.push(['signature', signature], ['api_key', cloudinary[1]]);
+
+  // The values are encoded in the URL, eg. a public_id from a file name with &, + or #.
+  const query = params
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
 
   const method = req.params.destroy ? 'image/destroy' : 'upload';
 
-  const signedUrl = `https://api.cloudinary.com/v1_1/${cloudinary[3]}/${method}?${params.join('&')}`;
+  const signedUrl = `https://api.cloudinary.com/v1_1/${cloudinary[3]}/${method}?${query}`;
 
   return signedUrl;
 }
