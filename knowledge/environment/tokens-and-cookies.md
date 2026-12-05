@@ -92,4 +92,5 @@ Unlike the other defaults, the `COOKIE_PROPS` default only applies when the
 variable is undefined. A varlock schema which declares `COOKIE_PROPS` without
 a value injects an empty string, and every cookie is set without attributes.
 Leave it out of the schema, or give it a value. An empty `TITLE`,
-`COOKIE_TTL` or `SECRET_ALGORITHM` takes the default.
+`COOKIE_TTL`, `SECRET_ALGORITHM`, `JWT_TYPE`, `JWT_ISSUER` or `JWT_AUDIENCE`
+takes the default.
