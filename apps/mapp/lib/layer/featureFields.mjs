@@ -53,37 +53,55 @@ export function reset(layer) {
 @description
 The featureFields.process(layer) method will calculate the distribution of featureFields fields.values[] for featureStyle methods.
 
+The method is not awaited by the featureFormats and never rejects. An error, eg. from an icon_scaling field which is not in the featureFields or from a failed distribution, is logged; the distribution is then not ready and no legend is drawn.
+
 @param {layer} layer A decorated mapp layer object.
 @property {layer-style} layer.style The layer style configuration.
 @property {Object} style.icon_scaling Configuration to scale style icons for point features.
 @property {Object} style.theme The current theme to style features according to their properties.
 */
 export async function process(layer) {
+  try {
+    await processFields(layer);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/**
+@function processFields
+
+@description
+Assigns the icon_scaling max and processes the distribution of the current theme for the process method. The legend is drawn once the distribution has been processed.
+
+@param {layer} layer A decorated mapp layer object.
+*/
+async function processFields(layer) {
   if (layer.style.icon_scaling?.field) {
-    const numbers = layer.featureFields[layer.style.icon_scaling?.field].values
+    const numbers = layer.featureFields[layer.style.icon_scaling.field].values
       .map(Number)
-      .filter((n) => !Number.isNaN(Number(n)));
+      .filter((n) => !Number.isNaN(n));
 
     layer.style.icon_scaling.max = Math.max(...numbers);
   }
 
   // Check if the distribution method is defined in the distribution object.
-  if (Object.hasOwn(distribution, layer.style?.theme?.distribution)) {
-    const theme = layer.style.theme;
+  if (!Object.hasOwn(distribution, layer.style?.theme?.distribution)) return;
 
-    // Call the corresponding distribution function.
-    await distribution[theme.distribution](layer);
+  const theme = layer.style.theme;
 
-    // The Openlayers layer may have been removed while the distribution was processed.
-    if (!layer.L) return;
+  // Call the corresponding distribution function.
+  await distribution[theme.distribution](layer);
 
-    processedThemes.set(layer, theme);
+  // The Openlayers layer may have been removed while the distribution was processed.
+  if (!layer.L) return;
 
-    layer.L.changed();
+  processedThemes.set(layer, theme);
 
-    // The ui library replaces the mapp.layer.drawLegend method to render into the layer.style.legend
-    mapp.layer.drawLegend(layer);
-  }
+  layer.L.changed();
+
+  // The ui library replaces the mapp.layer.drawLegend method to render into the layer.style.legend
+  mapp.layer.drawLegend(layer);
 }
 
 /**
@@ -120,6 +138,7 @@ export const distribution = {
 The jenks distribution method requires the stats.jenks utility method to calculate natural breaks within the `featureFields.values[]` array.
 
 @param {layer} layer A decorated mapp layer object.
+@throws {Error} The simple-statistics module failed to load.
 */
 async function jenks(layer) {
   const theme = layer.style.theme;
@@ -138,7 +157,8 @@ async function jenks(layer) {
 
   const simpleStatistics = await mapp.utils.simpleStatistics();
 
-  if (simpleStatistics instanceof Error) return;
+  // The distribution must not be marked as processed without breaks.
+  if (simpleStatistics instanceof Error) throw simpleStatistics;
 
   // Compute Jenks natural breaks.
   layer.featureFields[theme.field].jenks = simpleStatistics.jenks(
