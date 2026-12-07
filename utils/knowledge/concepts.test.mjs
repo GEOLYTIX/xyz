@@ -84,7 +84,7 @@ describe('workspace keys:', () => {
       ],
       [
         '  - { key: layer.format, type: string, enums: [wkt] }',
-        /unknown field "enums"/,
+        /unknown field "enums"; check its spelling/,
       ],
       [
         '  - { key: layer.format, type: string, examples: [wkt, 1] }',

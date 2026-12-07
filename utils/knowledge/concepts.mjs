@@ -133,7 +133,7 @@ function checkEntry(entry) {
   );
   if (unknown !== undefined)
     throw new Error(
-      `${KEYS}: ${entry.key} has unknown field ${JSON.stringify(unknown)}; quote a description which contains a comma`,
+      `${KEYS}: ${entry.key} has unknown field ${JSON.stringify(unknown)}; check its spelling, or quote a description which contains a comma`,
     );
   const types = list(entry.type);
   if (!types.length || !types.every((type) => KEY_TYPES.includes(type)))
