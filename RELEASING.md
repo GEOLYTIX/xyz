@@ -79,7 +79,7 @@ Open a pull request into `main` and wait for the required checks and review. **M
 
 ## 5. Sync the development branch
 
-The workflow merges `main` into `patch` after each release; check `patch` has a new `Merge main into patch` commit. The sync step fails when the merge conflicts in files other than the bundles, eg. when `patch` received changes during the release. Sync `patch` manually in that case.
+The workflow merges `main` into `patch` after each release; check `patch` has a new `Merge main into patch` commit. The sync step fails when the merge conflicts in files other than the bundles, eg. when `patch` received changes during the release. Sync `patch` manually in that case, or resolve the cause and re-run the failed job; the re-run skips the build and only syncs `patch`.
 
 Merging `main` either adds the bundles or stops with a modify/delete conflict on them; untracking them resolves both cases and keeps the built files in the working tree.
 
@@ -99,7 +99,7 @@ git push origin patch
 
 `git status --short` must not list any other conflicts or bundle files before the commit.
 
-If the workflow fails before the tag is pushed, fix the cause in a new commit to `main`, or re-run the failed job for a transient failure. The next push to `main` retries the release while the version is still untagged. If the tag was pushed but the GitHub release is missing, re-run the job; it skips the build when `main` already contains the bundles and only creates the release. Never move or overwrite a published release tag.
+If the workflow fails before the tag is pushed, fix the cause in a new commit to `main`, or re-run the failed job for a transient failure. The next push to `main` retries the release while the version is still untagged. If the tag was pushed but a later step failed, eg. the GitHub release is missing, re-run the job; it skips the build when `main` already contains the build commit of the run, and continues with the remaining steps from that commit. A re-run fails when another commit was pushed to `main` after the build commit; finish the remaining steps manually in that case. Never move or overwrite a published release tag.
 
 ## Publish the MAPP library to npm
 
