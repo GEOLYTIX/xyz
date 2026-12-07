@@ -159,7 +159,6 @@ async function checkParamToken(req, res, user) {
     if (rows.blocked) {
       // The user is blocked.
       return new Error('Account is blocked.');
-      return;
     }
 
     if (rows[0].api !== req.params.token) {

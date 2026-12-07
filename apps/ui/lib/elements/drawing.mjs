@@ -446,7 +446,7 @@ function setUnits(circle, option) {
   circle.radius ??= entry.min;
 
   // Update the value of the slider to ensure it is within the new min and max values.
-  circle.radius = circle.radius > entry.max ? entry.max : circle.radius;
+  circle.radius = Math.min(circle.radius, entry.max ?? circle.radius);
 
   // Render the slider after changes
   mapp.utils.render(

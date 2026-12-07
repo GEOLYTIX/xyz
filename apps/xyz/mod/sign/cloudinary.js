@@ -64,8 +64,10 @@ export default async function cloudinary(req, res) {
     params.unshift(`public_id=${folder}${req.params.public_id}`);
   } else {
     // Request is to upload a resource.
-    params.unshift(`public_id=${req.params.public_id}`);
-    params.unshift(`folder=${req.params.folder}`);
+    params.unshift(
+      `folder=${req.params.folder}`,
+      `public_id=${req.params.public_id}`,
+    );
   }
 
   const toSign = params.join('&');
