@@ -258,7 +258,7 @@ describe('acl', async () => {
         `header@geolytix.co.uk:${VALID_AUTH_VALUE}`,
       );
 
-      const result = await fromACL(req, res);
+      const result = await fromACL(req, { authorization: true });
 
       globalThis.xyzEnv.USER_SESSION = false;
 
@@ -285,6 +285,27 @@ describe('acl', async () => {
       expect(typeof result.session).toBe('string');
       expect(aclMockFn).toHaveBeenCalledTimes(2);
       expect(aclMockFn.mock.calls[0][0]).toMatch(/array_append\(access_log/);
+      expect(aclMockFn.mock.calls[1][0]).toMatch(/SET session/);
+    });
+
+    it('a login with an authorization header appends to the access_log and writes a session', async () => {
+      aclMockFn.mockClear();
+
+      globalThis.xyzEnv.USER_SESSION = true;
+
+      const { req, res } = createHeaderMocks(
+        `header@geolytix.co.uk:${VALID_AUTH_VALUE}`,
+      );
+
+      // loginBody calls fromACL without the authorization option.
+      const result = await fromACL(req, res);
+
+      globalThis.xyzEnv.USER_SESSION = false;
+
+      expect(typeof result.session).toBe('string');
+      expect(aclMockFn).toHaveBeenCalledTimes(2);
+      expect(aclMockFn.mock.calls[0][0]).toMatch(/array_append\(access_log/);
+      expect(aclMockFn.mock.calls[0][1]).toEqual(['header@geolytix.co.uk']);
       expect(aclMockFn.mock.calls[1][0]).toMatch(/SET session/);
     });
   });

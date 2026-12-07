@@ -112,7 +112,7 @@ The process.ENV object holds configuration provided to the node process from the
 @property {String} [SAML_PROVIDER_NAME] Display name for your service
 @property {String} [SLO_CALLBACK] URL for handling logout callbacks
 @property {Boolean} [LEGACY_ROLES] Enable legacy role checks
-@property {String} [JWT_TYPE='session'] The typ (type) claim which declares the category of the token. Will be assigned to the payload, not the header, of signed user session tokens in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value.
+@property {String} [JWT_TYPE='session'] The typ (type) claim which declares the category of the token. Will be assigned to the payload, not the header, of signed user session tokens in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value. The values `token` and `api` are reserved for user tokens and API keys; processEnv warns if JWT_TYPE is set to either, as session cookies could then not be told apart from them.
 @property {String} [JWT_ISSUER='xyz'] The iss (issuer) claim in a JSON Web Token (JWT) is a case-sensitive string or URI that identifies the principal or authorization server that created and signed the token. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value.
 @property {String} [JWT_AUDIENCE='xyz'] The aud (audience) claim in a JSON Web Token (JWT) identifies the specific recipient or resource server that the token is intended for. The string property will be split on commas into an array of audiences. Whitespace around each audience is trimmed and empty audiences are dropped. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value, or a value without any audience, eg. `,`.
 @property {String} [OTEL_EXPORTER_OTLP_ENDPOINT] Enables tracing in the [telemetry module]{@link module:/utils/telemetry} with spans exported to the OTLP/HTTP collector endpoint, eg. http://localhost:4318. See the [OTLP exporter configuration]{@link https://opentelemetry.io/docs/languages/sdk-configuration/otlp-exporter/}.
@@ -184,6 +184,12 @@ process.env.COOKIE_PROPS ??= `Secure; HttpOnly; SameSite=Strict; Path=${process.
 // Session JWT claims — defaults name this deployment "xyz"; a service
 // verifying against a fixed name needs JWT_ISSUER/JWT_AUDIENCE set to match.
 process.env.JWT_TYPE ||= 'session';
+// The token and key modules sign user tokens and API keys with these types.
+if (['token', 'api'].includes(process.env.JWT_TYPE)) {
+  console.warn(
+    `JWT_TYPE '${process.env.JWT_TYPE}' is reserved for user tokens and API keys. Session cookies can not be told apart from them.`,
+  );
+}
 process.env.JWT_ISSUER ||= 'xyz';
 // Trim the comma separated audiences and drop empty ones, so a list without audiences, eg. ',', also falls back to the default.
 process.env.JWT_AUDIENCE = (process.env.JWT_AUDIENCE ?? '')

@@ -31,7 +31,9 @@ export default !acl ? null : fromACL;
 Creates a request object for the getUser(request) method argument.
 The request.email and request.password are taken from the req.body or authorization header.
 
-The credentials in an authorization header are split on the first `:`, so a password may contain a colon. A request with an authorization header is flagged as `request.authorization`; getUser neither appends it to the access_log nor writes a new session key for it.
+The credentials in an authorization header are split on the first `:`, so a password may contain a colon.
+
+The caller decides whether the request is a header request. The [auth module]{@link module:/user/auth} passes `options.authorization` for a request authorized by its header; getUser neither appends it to the access_log nor writes a new session key for it. A login POST is always a login, even if its credentials are sent in an authorization header.
 
 @param {Object} req The request object.
 @param {string} [req.body.email] The email address of the user.
@@ -39,12 +41,15 @@ The credentials in an authorization header are split on the first `:`, so a pass
 @param {string} [req.params.language] The language for the user.
 @param {Object} req.headers The request headers.
 @param {string} [req.headers.authorization] The authorization header containing the email and password.
+@param {Object} [options]
+@param {boolean} [options.authorization] The request is authorized by its authorization header and is not a login.
 
 @returns {Promise<Object|Error>}
 Validated user object or an Error if authentication fails.
 */
-async function fromACL(req) {
+async function fromACL(req, options = {}) {
   const request = {
+    authorization: options.authorization === true,
     date: new Date(),
     email: req.body?.email,
     headers: req.headers,
@@ -67,9 +72,6 @@ async function fromACL(req) {
 
     request.password =
       separator === -1 ? undefined : user_string.slice(separator + 1);
-
-    // Header requests authenticate every request and are not logins.
-    request.authorization = true;
   }
 
   // Get remote_address param from request headers.

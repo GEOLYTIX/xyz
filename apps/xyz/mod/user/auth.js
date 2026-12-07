@@ -51,7 +51,8 @@ export default async function auth(req, res) {
   if (acl === null) return null;
 
   if (req.headers.authorization) {
-    const user = await fromACL(req);
+    // Header requests authenticate every request and are not logins.
+    const user = await fromACL(req, { authorization: true });
     if (user instanceof Error) {
       res.status(401).send(user.message);
       return;

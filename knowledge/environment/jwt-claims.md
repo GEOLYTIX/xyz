@@ -48,6 +48,10 @@ a session cookie:
 | `/api/user/token` | `token` |
 | `/api/user/key` | `api` |
 
+`token` and `api` are reserved. Set `JWT_TYPE` to neither, or session cookies
+carry the same `typ` as user tokens or API keys; `processEnv.js` warns on
+startup if it is.
+
 A user token replaces the `typ`, `iss` and `aud` it would inherit from the
 session cookie. API keys do not expire; a key created before v5.1.1 carries no
 claims until the user requests a new one. A token or key sent as a `token`

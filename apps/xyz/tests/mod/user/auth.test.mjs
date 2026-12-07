@@ -48,6 +48,8 @@ describe('auth:', async () => {
     const result = await auth(req, res);
 
     expect(result).toEqual(user);
+    // A header request is not a login.
+    expect(fromACLFn).toHaveBeenLastCalledWith(req, { authorization: true });
   });
 
   it('no secret defined', async () => {
