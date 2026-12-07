@@ -1,11 +1,11 @@
 ---
 type: Environment Variable
 title: Workspace source and cache
-description: WORKSPACE selects the JSON workspace, WORKSPACE_AGE controls cache expiry and PROVIDER_CONCURRENCY limits source requests.
+description: WORKSPACE selects the JSON workspace, WORKSPACE_AGE controls cache expiry, PROVIDER_CONCURRENCY limits source requests and PROVIDER_TIMEOUT aborts stalled ones.
 resource: ../../apps/xyz/mod/workspace/cache.js
 tags: [xyz, environment, workspace]
 status: draft
-x-xyz-variables: [WORKSPACE, WORKSPACE_AGE, PROVIDER_CONCURRENCY]
+x-xyz-variables: [WORKSPACE, WORKSPACE_AGE, PROVIDER_CONCURRENCY, PROVIDER_TIMEOUT]
 sources:
   - resource: https://github.com/GEOLYTIX/xyz/wiki/Process-Environment/3fc379b7ada42dff57f19e9f28694868e5a17cac
     x-xyz-revision: 3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -59,6 +59,13 @@ a nesting depth at once. `PROVIDER_CONCURRENCY` limits the provider requests
 in flight; further requests wait in order. Invalid or non-positive values
 use the default of `12`. A provider request never waits for another source,
 so the limit cannot deadlock nested composition.
+
+`PROVIDER_TIMEOUT` aborts an `https:`, `cloudfront:` or `SIGN_*` request after
+the given milliseconds, default `30000`. Without it, a host which accepts the
+connection but does not answer would hold a slot for minutes, and once every
+slot is held, all other source requests in the process wait, including
+`file:` sources and other workspaces. An aborted source resolves to an error,
+like a failed request. Invalid or non-positive values use the default.
 
 The default comes from cold-cache benchmarks of large remote workspaces (16
 to 27 locales, 100 to 200 templates, 30 to 210 CloudFront requests). Times

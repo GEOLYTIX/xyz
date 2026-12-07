@@ -46,6 +46,11 @@ Default for the PROVIDER_CONCURRENCY xyzEnv key.
 const PROVIDER_CONCURRENCY = 12;
 
 /**
+Default for the PROVIDER_TIMEOUT xyzEnv key in milliseconds.
+*/
+const PROVIDER_TIMEOUT = 30000;
+
+/**
 Module scope provider request slots. The number of active provider requests and the queue of requests waiting for a slot.
 */
 const providerSlots = { active: 0, queue: [] };
@@ -258,6 +263,8 @@ Creates a provider request promise for a resolved src. Provider errors are resol
 
 The provider request is traced in a src.provider span. The span is a child of the span which requested the src first. Concurrent requests for the same src share the provider request and span.
 
+The provider is called with an abort signal which times out after the PROVIDER_TIMEOUT. The fetch based providers pass the signal to fetch, so a source host which accepts the connection but does not respond releases the provider slot after the timeout instead of blocking every waiting request. The aborted request resolves to an Error.
+
 @param {String} resolvedSrc Resolved source reference.
 @returns {Promise<String|Object|Error>} Provider response promise.
 */
@@ -278,7 +285,10 @@ function providerPromise(resolvedSrc) {
         'xyz.src.provider': method,
       },
       async (span) => {
-        const response = await providers[method](resolvedSrc);
+        const response = await providers[method](
+          resolvedSrc,
+          AbortSignal.timeout(providerTimeout()),
+        );
 
         span.setAttribute('xyz.src.type', typeof response);
 
@@ -309,13 +319,27 @@ function providerConcurrency() {
 }
 
 /**
+@function providerTimeout
+
+@description
+Returns the time in milliseconds after which a provider request is aborted from the PROVIDER_TIMEOUT xyzEnv key. The default is used if the PROVIDER_TIMEOUT is not a positive integer.
+
+@returns {Number} Provider request timeout in milliseconds.
+*/
+function providerTimeout() {
+  const timeout = Number(xyzEnv.PROVIDER_TIMEOUT);
+
+  return Number.isInteger(timeout) && timeout > 0 ? timeout : PROVIDER_TIMEOUT;
+}
+
+/**
 @function withProviderSlot
 @async
 
 @description
 Calls the request function once a provider request slot is available. Locales, nested locales and layers are composed concurrently, and the cacheSources method requests a whole breadth of sources at once. The slots limit the number of concurrent provider requests to the PROVIDER_CONCURRENCY. Requests wait for a slot in the order they were made.
 
-A provider request does not wait for another source, so a request which holds a slot always releases it.
+A provider request does not wait for another source, so a request which holds a slot always releases it. A fetch based provider request is aborted after the PROVIDER_TIMEOUT, so a source host which does not respond holds a slot for no longer than the timeout.
 
 @param {Function} request Function which returns the provider request promise.
 @returns {Promise} The provider request promise.
@@ -377,17 +401,18 @@ The method will extract a cloudfront URL from the ref param string.
 The fetch request will be created from the cloudfront provider module with the cloudfront url.
 
 @param {string} ref Cloudfront resource reference.
+@param {AbortSignal} [signal] Aborts the fetch request.
 
 @returns {Promise<String|JSON|Error>} The fetch is resolved into either a string or JSON depending on the url ending.
 */
-async function Cloudfront(ref) {
+async function Cloudfront(ref, signal) {
   if (!xyzEnv.KEY_CLOUDFRONT) {
     return new Error('Cloudfront key is missing');
   }
 
   const url = ref.split(':')[1];
 
-  return await cloudfront(url);
+  return await cloudfront(url, { signal });
 }
 
 /**
@@ -419,12 +444,13 @@ The method will extract a https URL from the ref param string.
 The fetch request will be created with the https url.
 
 @param {string} ref Https resource reference.
+@param {AbortSignal} [signal] Aborts the fetch request.
 
 @returns {Promise<String|JSON|Error>} The fetch is resolved into either a string or JSON depending on the url ending.
 */
-async function Https(url) {
+async function Https(url, signal) {
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal });
 
     logger(`${response.status} - ${response.url}`, 'fetch');
 
@@ -447,10 +473,11 @@ async function Https(url) {
 The method splits the reference string into a params object for the XYZ file signer.
 
 @param {string} ref Reference for the XYZ signer.
+@param {AbortSignal} [signal] Aborts the fetch request.
 
 @returns {Promise<String|JSON|Error>} The fetch is resolved into either a string or JSON depending on the url ending.
 */
-async function XYZ(ref) {
+async function XYZ(ref, signal) {
   const params = {
     signing_key: ref.split(':')[0],
     url: ref.split(':')[1],
@@ -473,6 +500,7 @@ async function XYZ(ref) {
     headers: {
       'Content-Type': contentType,
     },
+    signal,
   });
 
   logger(

@@ -41,7 +41,8 @@ signers answer `405` when not configured. Key files are read relative to
 `XYZ_CWD`.
 
 Provider requests share a limit of concurrent requests, `PROVIDER_CONCURRENCY`,
-default `12`; further requests wait in order. See
+default `12`; further requests wait in order. A request which does not answer
+within `PROVIDER_TIMEOUT`, default 30 seconds, is aborted. See
 [source request concurrency](workspace.md#source-request-concurrency).
 
 ## SRC_*

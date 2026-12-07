@@ -9,7 +9,9 @@
   compose sibling locales concurrently as well.
 - [Workspace source and cache](environment/workspace.md) adds
   `PROVIDER_CONCURRENCY`, which limits concurrent source provider requests,
-  default `12`, with the benchmarks behind the default.
+  default `12`, with the benchmarks behind the default, and
+  `PROVIDER_TIMEOUT`, which aborts a source request that does not answer,
+  default 30 seconds.
 - [Sources and signers](environment/sources-and-signers.md) notes that
   provider requests share the `PROVIDER_CONCURRENCY` limit.
 - [Locales](workspace/locales.md) notes that nested locale composition
