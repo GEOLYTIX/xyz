@@ -8,6 +8,35 @@
 - [Release builds](deployment/release-builds.md) notes that the root
   `turbo.json` hashes the variables which change test results, eg.
   `CLOUDINARY_URL`, so a cached run without the live tests is not replayed.
+- [Templates](workspace/templates.md): `include_props` and `exclude_props`
+  on a layer or locale apply to its templates again, as before v4.24.0.
+  They never remove the `role` or `roles` of a template
+  ([roles](workspace/roles.md)).
+  An infoj entry with `template: true` no longer fails the layer
+  composition.
+- The knowledge check validates the whole-workspace fixtures of the XYZ API
+  tests, and generalises `tables`, `geoms`, `labels`, `hovers` and
+  `svgTemplates` entries in its reports (#3157). A `null` role entry passes
+  the schemas, since composition treats it as a gate.
+- [Layer drawing](workspace/layer/draw.md) documents `defaults` and
+  `default_fields`, which also limit what `location_new` accepts;
+  [location editing](workspace/location/editing.md) documents
+  `layer.csv_upload`.
+- [Templates](workspace/templates.md) documents inline query templates.
+- Keys read by the code without a concept are documented (#3157):
+  [themes](workspace/layer/style/themes.md) `theme.filterOnly` and the legend
+  category toggle, [theme categories](workspace/layer/style/theme-categories.md)
+  `categories[].keys`, [roles](workspace/roles.md) `layer.role`,
+  [templates](workspace/templates.md) inline template objects in
+  `layer.template` and `layer.templates[]`, the layer
+  [gazetteer](workspace/locale/gazetteer.md), and `hideHelp` for
+  [drawing](workspace/layer/draw.md) and [editing](workspace/location/editing.md).
+- [Layer formats](workspace/layer/formats.md) cites the layer decorator,
+  which skips a layer with an unregistered format.
+- The checker fails on an unknown `x-xyz-keys` field. An unquoted comma in a
+  flow mapping had cut 15 descriptions short, eg. of `style.icon` and
+  `entry.min`; they are quoted ([authoring](workflows/authoring.md),
+  [checks](workflows/checks.md)).
 - Twelve `x-xyz-keys` descriptions lost their text after an unquoted comma,
   in [filter entries](workspace/layer/filter-entries.md),
   [icons](workspace/layer/style/icons.md),

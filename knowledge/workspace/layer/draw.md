@@ -19,6 +19,22 @@ x-xyz-keys:
   - { key: layer.draw.popout, type: boolean }
   - { key: layer.draw.dialog, type: [boolean, object] }
   - { key: layer.draw.classList, type: string }
+  - { key: layer.draw.hideHelp, type: boolean, description: Hides the help dialog of every drawing interaction. }
+  - { key: layer.draw.defaults, type: object, description: Column values stored in every new record; they override the defaults of the drawing key. }
+  - { key: layer.draw.point.defaults, type: object }
+  - { key: layer.draw.point.default_fields, type: object }
+  - { key: layer.draw.line.defaults, type: object }
+  - { key: layer.draw.line.default_fields, type: object }
+  - { key: layer.draw.polygon.defaults, type: object }
+  - { key: layer.draw.polygon.default_fields, type: object }
+  - { key: layer.draw.rectangle.defaults, type: object }
+  - { key: layer.draw.rectangle.default_fields, type: object }
+  - { key: layer.draw.circle_2pt.defaults, type: object }
+  - { key: layer.draw.circle_2pt.default_fields, type: object }
+  - { key: layer.draw.circle.defaults, type: object }
+  - { key: layer.draw.circle.default_fields, type: object }
+  - { key: layer.draw.locator.defaults, type: object }
+  - { key: layer.draw.locator.default_fields, type: object }
   - { key: layer.draw.point.label, type: string }
   - { key: layer.draw.line.label, type: string }
   - { key: layer.draw.polygon.label, type: string }
@@ -26,6 +42,13 @@ x-xyz-keys:
   - { key: layer.draw.circle_2pt.label, type: string }
   - { key: layer.draw.circle.label, type: string }
   - { key: layer.draw.locator.label, type: string }
+  - { key: layer.draw.point.hideHelp, type: boolean }
+  - { key: layer.draw.line.hideHelp, type: boolean }
+  - { key: layer.draw.polygon.hideHelp, type: boolean }
+  - { key: layer.draw.rectangle.hideHelp, type: boolean }
+  - { key: layer.draw.circle_2pt.hideHelp, type: boolean }
+  - { key: layer.draw.circle.hideHelp, type: boolean }
+  - { key: layer.draw.locator.hideHelp, type: boolean }
   - { key: entry.draw, type: object }
 sources:
   - id: wiki
@@ -39,6 +62,7 @@ sources:
     resource: ../../../apps/mapp/lib/location/create.mjs
   - resource: ../../../apps/ui/lib/locations/entries/geometry.mjs
   - resource: ../../../apps/xyz/mod/workspace/templates/location_new.js
+  - resource: ../../../apps/xyz/mod/workspace/templates/_locationAccess.js
   - resource: ../../../apps/mapp/lib/mapview/interactions/draw.mjs
   - resource: ../../../apps/mapp/tests/mapview/interactions/draw.test.mjs
 ---
@@ -61,9 +85,17 @@ A key set to `true` uses the defaults; an object configures the drawing
 interaction; its `label` is the button text. Keys which are not drawing
 methods are ignored.[^drawing]
 
+- `hideHelp` hides the help dialog shown while drawing; set it on a
+  drawing key's object to hide it for that interaction only.
 - `hidden` creates no drawer; `drawer: false` shows the buttons without a
   drawer; `dialog` shows them in a dialog; `popout` and `classList` change
   the drawer.
+- `defaults` of a drawing key, or of `layer.draw` for every key, maps
+  columns to the values stored in the new record. `default_fields` of a
+  drawing key maps columns to keys of the interaction, eg. the `radius` of a
+  `circle`.[^create] The `location_new` query only accepts these columns
+  besides `geom` and editable fields, and a `defaults` column only with its
+  configured value; see [access control](../../environment/access-control.md).
 - A geometry infoj entry has its own `draw` configuration for the geometry it
   edits; see [location editing](../location/editing.md).
 - New records get the default values of infoj entries with `default`; see

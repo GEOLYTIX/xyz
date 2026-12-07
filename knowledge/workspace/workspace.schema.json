@@ -112,11 +112,20 @@
             "x-xyz-concept": "knowledge/workspace/templates.md"
           },
           "template": {
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "x-xyz-concept": "knowledge/workspace/templates.md"
+            "x-xyz-concept": "knowledge/workspace/templates.md",
+            "description": "SQL or HTML of a query or view template; in a layer or locale template, an object is an inline query template.",
+            "x-xyz-open": true
           }
         },
         "x-xyz-concept": "knowledge/workspace/templates.md",
@@ -219,6 +228,13 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/locales.md"
+        },
+        "exclude_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "extent": {
           "type": [
@@ -432,6 +448,13 @@
             }
           },
           "x-xyz-concept": "knowledge/workspace/locale/gazetteer.md"
+        },
+        "include_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "layer": {
           "anyOf": [
@@ -704,6 +727,9 @@
               },
               {
                 "$ref": "#/$defs/locale"
+              },
+              {
+                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/workspace/roles.md"
@@ -1048,6 +1074,15 @@
             "vector"
           ]
         },
+        "csv_upload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/editing.md",
+          "description": "Insert config of a csv upload, eg. a plugin; permits sql_table_insert for its table and fields.",
+          "x-xyz-open": true
+        },
         "dataviews": {
           "type": [
             "object",
@@ -1094,6 +1129,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1117,6 +1175,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1138,6 +1219,15 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+            },
+            "defaults": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+              "description": "Column values stored in every new record; they override the defaults of the drawing key.",
+              "x-xyz-open": true
             },
             "dialog": {
               "anyOf": [
@@ -1168,6 +1258,14 @@
               ],
               "x-xyz-concept": "knowledge/workspace/layer/draw.md"
             },
+            "hideHelp": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+              "description": "Hides the help dialog of every drawing interaction."
+            },
             "line": {
               "anyOf": [
                 {
@@ -1176,6 +1274,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1199,6 +1320,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1222,6 +1366,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1245,6 +1412,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1275,6 +1465,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1295,6 +1508,14 @@
           "x-xyz-requires": [
             "layer.geom"
           ]
+        },
+        "exclude_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "Keys removed from the templates of the layer, unless a template has its own exclude_props."
         },
         "fade": {
           "type": [
@@ -1553,6 +1774,15 @@
           ],
           "x-xyz-required": true
         },
+        "gazetteer": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/locale/gazetteer.md",
+          "description": "Adds a search input to the layer view; takes the locale.gazetteer keys and searches the layer by default.",
+          "x-xyz-open": true
+        },
         "geom": {
           "type": [
             "string",
@@ -1605,6 +1835,14 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/display.md"
+        },
+        "include_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "Keys the templates of the layer contribute, unless a template has its own include_props."
         },
         "infoj": {
           "type": [
@@ -1806,6 +2044,14 @@
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
           "x-xyz-open": true
         },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/roles.md",
+          "description": "Restricts the layer to users with the role, scoped within its locale role."
+        },
         "roles": {
           "type": [
             "object",
@@ -1818,6 +2064,9 @@
               },
               {
                 "$ref": "#/$defs/layer"
+              },
+              {
+                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/workspace/roles.md"
@@ -2519,13 +2768,51 @@
               "type": "string"
             },
             {
-              "type": "object"
+              "type": "object",
+              "properties": {
+                "exclude_props": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "include_props": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "src": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                }
+              }
             },
             {
               "type": "null"
             }
           ],
           "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "A template key, or an inline template object merged under the layer.",
           "x-xyz-open": true
         },
         "templates": {
@@ -2533,6 +2820,49 @@
             "array",
             "null"
           ],
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "exclude_props": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "include_props": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "role": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "src": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  }
+                }
+              }
+            ],
+            "x-xyz-concept": "knowledge/workspace/templates.md",
+            "description": "A template key, or an inline template object merged in order.",
+            "x-xyz-open": true
+          },
           "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "toggleLocationViewEdits": {
@@ -3019,6 +3349,14 @@
                 "description": "Shorthand for style.icon; the parser moves it into the category style.",
                 "x-xyz-open": true
               },
+              "keys": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                "description": "The values a category stands for in the legend filter; toggling the category off excludes all of them; features still match value."
+              },
               "label": {
                 "anyOf": [
                   {
@@ -3117,6 +3455,14 @@
               "theme.field"
             ]
           }
+        },
+        "filterOnly": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/layer/style/themes.md",
+          "description": "A category toggled off in the legend only hides its features instead of filtering the layer; graduated and distributed legends set it."
         },
         "graduated_breaks": {
           "type": [
@@ -3778,6 +4124,14 @@
             "entry.group"
           ]
         },
+        "hideHelp": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/editing.md",
+          "description": "Hides the help dialog of the geometry modify interaction."
+        },
         "hideLayer": {
           "type": [
             "boolean",
@@ -4000,6 +4354,9 @@
               },
               {
                 "$ref": "#/$defs/entry"
+              },
+              {
+                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/workspace/roles.md"
@@ -4114,11 +4471,19 @@
           "x-xyz-open": true
         },
         "template": {
-          "type": [
-            "boolean",
-            "null"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+          "description": "Take the field expression from the workspace template named like the field."
         },
         "title": {
           "type": [
