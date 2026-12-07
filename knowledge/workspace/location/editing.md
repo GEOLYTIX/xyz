@@ -24,10 +24,12 @@ x-xyz-keys:
   - { key: entry.edit.delete, type: boolean }
   - { key: entry.edit.delete_label, type: string }
   - { key: entry.edit.snap, type: [object, boolean] }
+  - { key: entry.hideHelp, type: boolean, description: Hides the help dialog of the geometry modify interaction. }
   - { key: entry.dependents, type: array }
   - { key: entry.dependents_layers, type: array }
   - { key: layer.deleteLocation, type: boolean }
   - { key: layer.toggleLocationViewEdits, type: boolean }
+  - { key: layer.csv_upload, type: object, open: true, description: "Insert config of a csv upload, eg. a plugin; permits sql_table_insert for its table and fields." }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -42,6 +44,7 @@ sources:
     resource: ../../../apps/ui/lib/locations/view.mjs
   - resource: ../../../apps/ui/lib/locations/entries/geometry.mjs
   - resource: ../../../apps/xyz/mod/workspace/templates/location_update.js
+  - resource: ../../../apps/xyz/mod/workspace/templates/_locationAccess.js
   - resource: ../../../apps/mapp/tests/location/decorate.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/text.test.mjs
   - resource: ../../../apps/mapp/lib/mapview/interactions/modify.mjs
@@ -75,7 +78,8 @@ Restrict layers with editable entries to the users who edit them with layer
   default.[^numeric]
 - Geometry entries: `draw` enables drawing a new geometry, `modify_btn`
   editing the existing one, `delete` removing it, and `snap` snapping to
-  other features; `modify_label` and `delete_label` label the buttons.
+  other features; `modify_label` and `delete_label` label the buttons. `entry.hideHelp`
+  hides the help dialog shown while modifying.
 - `entry.default` fills a new location's value; see [location infoj](infoj.md).
 
 ## After saving
@@ -84,6 +88,10 @@ Restrict layers with editable entries to the users who edit them with layer
   entry is saved, eg. values computed by a trigger.
 - `dependents_layers` lists layer keys which are reloaded.
 - `layer.deleteLocation` adds a delete button to the location view.
+- `layer.csv_upload`, like the `csvupload` and `sqlinsert` dataview
+  toolbars, permits the `sql_table_insert` query for its `queryparams.table`
+  and the columns of its `fields`; see
+  [access control](../../environment/access-control.md).
 - `layer.toggleLocationViewEdits` starts the view read-only, with a button to
   switch editing on.[^view]
 - Saving restores the highlight interaction. An interaction started while the
