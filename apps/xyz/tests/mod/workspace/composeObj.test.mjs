@@ -177,6 +177,52 @@ describe('composeObj', async () => {
     expect(analyst.secret).toBe('restricted');
   });
 
+  it('include_props of an object do not filter its own role objects', async () => {
+    const obj = () => ({
+      include_props: ['shared'],
+      templates: [{ shared: 'open', hidden: 'filtered' }],
+      roles: { analyst: { secret: 'restricted' } },
+    });
+
+    const analyst = await composeObj(obj(), { roles: ['analyst'] });
+
+    expect(analyst.shared).toBe('open');
+    expect(Object.hasOwn(analyst, 'hidden')).toBe(false);
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('exclude_props of an object do not filter its own role objects', async () => {
+    const analyst = await composeObj(
+      {
+        exclude_props: ['secret'],
+        templates: [{ shared: 'open', secret: 'filtered' }],
+        roles: { analyst: { secret: 'restricted' } },
+      },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.shared).toBe('open');
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('include_props of an object do not filter the role objects of its prototype', async () => {
+    const analyst = await composeObj(
+      {
+        include_props: ['shared'],
+        template: {
+          shared: 'open',
+          hidden: 'filtered',
+          roles: { analyst: { secret: 'restricted' } },
+        },
+      },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.shared).toBe('open');
+    expect(Object.hasOwn(analyst, 'hidden')).toBe(false);
+    expect(analyst.secret).toBe('restricted');
+  });
+
   it('a template flag which is not an object is not a query template', async () => {
     const obj = {
       infoj: [

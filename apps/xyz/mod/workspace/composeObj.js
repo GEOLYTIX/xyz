@@ -124,10 +124,17 @@ The mergeTemplateIntoObj method merges a template into an object. It first retri
 @param {Object} template The template maybe an object with a src property or a string.
 @param {User} [user] The requesting user from request params.
 @param {array} [templateScope] The templateScope is an array that represents nested template roles/scope.
+@param {boolean} [inherit=true] Whether a template without its own include_props or exclude_props array takes the array of the obj. Role objects from a roles object do not inherit the arrays.
 
 @returns {Promise<Object>} Returns the merged obj.
 */
-async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
+async function mergeTemplateIntoObj(
+  obj,
+  template,
+  user,
+  templateScope = [],
+  inherit = true,
+) {
   template = await getTemplate(template);
 
   if (template instanceof Error) {
@@ -136,7 +143,7 @@ async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
     return;
   }
 
-  template = filterTemplateProperties(template, obj);
+  template = filterTemplateProperties(template, inherit ? obj : {});
 
   // The templateScope array must be spread into a new array to prevent the original templateScope from being modified by nested templates.
   templateScope = [...templateScope, template.role].filter(Boolean);
@@ -450,7 +457,8 @@ async function rolesTemplates(key, val, obj, user, templateScope, root) {
       role: roleKey,
       ...roleVal,
     };
-    await mergeTemplateIntoObj(obj, template, user, templateScope);
+    // The include_props and exclude_props arrays of the obj filter its templates, not its own role specific properties.
+    await mergeTemplateIntoObj(obj, template, user, templateScope, false);
     accessRoles.push(roleKey);
   }
 
