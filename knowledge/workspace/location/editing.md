@@ -68,8 +68,14 @@ Restrict layers with editable entries to the users who edit them with layer
   dropdown, or radio buttons with `radio`. An empty `options` array, or
   `dynamic: true`, loads the options with `edit.query`, `distinct_values` of
   the field by default.[^text] `arraySeparator` splits text into an array.
-- Numbers: `min` and `max` bound the value, `step` sets the increment, and
-  `range` adds a slider.[^numeric]
+- Numbers: `min` and `max` bound the value, `step` sets the increment, 1
+  for integer and 0.1 for numeric entries by default, and `range` adds a
+  slider. The slider shows only for a value within `min` and `max`,
+  inclusive. A slider can't represent a null value, so an entry without a
+  value shows the number input; a typed value shows the slider the next
+  time the entry renders. Configure a `default` within `min` and `max` for
+  a field which should always show the slider; the slider starts at the
+  default.[^numeric]
 - Geometry entries: `draw` enables drawing a new geometry, `modify_btn`
   editing the existing one, `delete` removing it, and `snap` snapping to
   other features; `modify_label` and `delete_label` label the buttons. `entry.hideHelp`
@@ -91,8 +97,6 @@ Restrict layers with editable entries to the users who edit them with layer
 
 ## Pitfalls
 
-- `entry.step` sets the step to 1 whenever it is set, because of operator
-  precedence in the numeric entry. Use `edit.step`.
 - `layer.edit.delete` and `layer.draw.delete` are legacy forms of
   `deleteLocation`.
 
