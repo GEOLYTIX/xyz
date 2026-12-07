@@ -1,7 +1,7 @@
 ---
 type: Workspace Key
 title: Gazetteer
-description: locale.gazetteer adds a search box which finds locations by a column of a layer table, or through a provider plugin; use to let users search places or records.
+description: locale.gazetteer, or layer.gazetteer in a layer view, adds a search box which finds locations by a column of a layer table, or through a provider plugin; use to let users search places or records.
 resource: ../../../apps/mapp/lib/utils/gazetteer.mjs
 tags: [workspace, locale, gazetteer, search, mapp, ui]
 status: draft
@@ -20,6 +20,7 @@ x-xyz-keys:
   - { key: locale.gazetteer.query, type: string, default: gaz_query }
   - { key: locale.gazetteer.provider, type: string }
   - { key: locale.gazetteer.datasets, type: array }
+  - { key: layer.gazetteer, type: object, description: Adds a search input to the layer view; takes the locale.gazetteer keys and searches the layer by default. }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -29,6 +30,9 @@ sources:
   - id: template
     resource: ../../../apps/xyz/mod/workspace/templates/gaz_query.js
   - resource: ../../../apps/ui/lib/Gazetteer.mjs
+  - id: panel
+    resource: ../../../apps/ui/lib/layers/panels/gazetteer.mjs
+  - resource: ../../../apps/ui/tests/layers/panels/gazetteer.test.mjs
   - resource: ../../../apps/ui/tests/Gazetteer.test.mjs
   - resource: ../../../apps/mapp/tests/utils/gazetteer.test.mjs
 ---
@@ -51,6 +55,12 @@ and lists up to `limit` results; selecting one opens the location.[^gazetteer]
   some, eg. another `qterm` and `title`.
 - `provider` searches an external service through a plugin, eg. Google
   Places; such plugins have their own keys and API keys.
+
+## Layer gazetteer
+
+`layer.gazetteer` adds a search input to the layer view. It takes the same
+keys as `locale.gazetteer`; `layer` defaults to the layer itself, so `qterm`
+is usually the only key needed.[^panel]
 
 ## Pitfalls
 
@@ -91,3 +101,4 @@ Search retail points by store name and by postcode.
 
 [^gazetteer]: mapp utils/gazetteer.mjs datasets and search
 [^template]: templates/gaz_query.js
+[^panel]: ui layers/panels/gazetteer.mjs
