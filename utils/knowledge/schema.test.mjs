@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   buildSchema,
+  checkTestWorkspaces,
   keyPattern,
   validateWorkspace,
   writeSchema,
@@ -166,7 +167,12 @@ describe('workspace schema:', () => {
       undefined,
       STRICT_KEYS.replace(
         '  - { key: layer.tables, type: object }',
-        '  - { key: layer.tables, type: object }\n  - { key: layer.tables.*, type: string }',
+        [
+          '  - { key: layer.tables, type: object }',
+          '  - { key: layer.tables.*, type: string }',
+          '  - { key: layer.roles, type: object }',
+          '  - { key: layer.roles.*, type: [boolean, object], ref: layer }',
+        ].join('\n'),
       ),
     );
     for (const strict of [false, true]) {
@@ -199,6 +205,8 @@ describe('workspace schema:', () => {
         'layer.display: expected boolean, got string',
       ]);
       expect(errors({ name: 'a', style: { default: null } })).toEqual([]);
+      // A null role gates the layer like true.
+      expect(errors({ name: 'a', roles: { admin: null } })).toEqual([]);
       // A layer of a locale is not optional.
       expect(
         validateWorkspace(schema, { layers: { a: null } }, 'locale').errors,
@@ -353,6 +361,64 @@ describe('workspace schema:', () => {
     expect(keyPattern('locales.uk.layers.osm.infoj[2].field')).toBe(
       'locales.*.layers.*.infoj[].field',
     );
+    // Named entries of the other maps.
+    expect(keyPattern('locale.layers.a.tables.5')).toBe(
+      'locale.layers.*.tables.*',
+    );
+    expect(keyPattern('layer.style.labels.name.font')).toBe(
+      'layer.style.labels.*.font',
+    );
+    expect(keyPattern('locale.svgTemplates.pin')).toBe('locale.svgTemplates.*');
+  });
+});
+
+describe('test workspaces:', () => {
+  /** Write files below a fixture root. */
+  const write = (root, files) => {
+    for (const [path, value] of Object.entries(files)) {
+      const target = join(root, path);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, JSON.stringify(value));
+    }
+  };
+
+  it('resolves file templates of the XYZ fixtures from apps/xyz', () => {
+    const root = fixture();
+    const layer = { format: 'wkt', display: 'yes' };
+    write(root, {
+      // XYZ API tests run with apps/xyz as XYZ_CWD.
+      'apps/xyz/tests/assets/_workspace.json': {
+        templates: { a: { src: 'file:./tests/assets/layer.json' } },
+      },
+      'apps/xyz/tests/assets/layer.json': layer,
+      // Other workspaces name sources from the repository root.
+      'apps/mapp/tests/workspaces/_workspace.json': {
+        templates: { b: { src: 'file:apps/mapp/tests/workspaces/layer.json' } },
+      },
+      'apps/mapp/tests/workspaces/layer.json': layer,
+    });
+    expect(checkTestWorkspaces(root, buildSchema(root)).errors).toEqual([
+      'apps/mapp/tests/workspaces/layer.json: layer.display: expected boolean, got string',
+      'apps/xyz/tests/assets/layer.json: layer.display: expected boolean, got string',
+    ]);
+  });
+
+  it('exempts a test data key only in its own fixture', () => {
+    const root = fixture();
+    const workspace = {
+      locale: { layers: { a: { infoj: [{ table: 'scratch' }] } } },
+    };
+    write(root, {
+      'apps/xyz/tests/assets/query_workspace.json': workspace,
+      'apps/mapp/tests/workspaces/_workspace.json': workspace,
+    });
+    const { undocumented } = checkTestWorkspaces(root, buildSchema(root));
+    expect([...undocumented]).toEqual([
+      [
+        'locale.layers.*.infoj[].table',
+        'apps/mapp/tests/workspaces/_workspace.json',
+      ],
+    ]);
   });
 });
 
