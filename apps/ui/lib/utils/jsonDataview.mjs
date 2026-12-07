@@ -110,7 +110,7 @@ function copyToClipboard(dataview) {
   const button = mapp.utils.html.node`<button onclick=${() => {
     const text = JSON.stringify(dataview.data, null, 2);
 
-    mapp.utils.copyToClipboard(text);
+    void mapp.utils.copyToClipboard(text);
   }}>Copy to Clipboard</button>`;
 
   return button;
