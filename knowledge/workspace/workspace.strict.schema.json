@@ -4533,7 +4533,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
-          "description": "Step of the range filter of numeric and integer entries; editing uses edit.step."
+          "description": "Step of the range filter of numeric and integer entries, and the edit step unless edit.step is set."
         },
         "style": {
           "anyOf": [

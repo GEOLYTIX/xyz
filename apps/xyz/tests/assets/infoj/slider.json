@@ -15,6 +15,18 @@
       "filter": {
         "type": "integer"
       }
+    },
+    {
+      "title": "int without default",
+      "field": "integer_field",
+      "type": "integer",
+      "formatterParams": null,
+      "edit": {
+        "range": true
+      },
+      "min": -100000,
+      "max": 10000,
+      "prefix": "£"
     }
   ]
 }
