@@ -18,7 +18,7 @@ x-xyz-keys:
     description: The entry method of the ui entries registry. Aliases datetime, html, integer, image, images, documents and report; mvt_clone and vector_layer are deprecated for layer, defaults does nothing. Plugins add values to the registry; see plugins/extension-points.md.
   - { key: entry.field, type: string }
   - { key: entry.fieldfx, type: string }
-  - { key: entry.template, type: boolean }
+  - { key: entry.template, type: [boolean, string], description: Take the field expression from the workspace template named like the field. }
   - { key: entry.default, type: [string, number, boolean, object, array] }
   - { key: entry.nullValue, type: [string, number, boolean, object, array] }
   - { key: entry.jsonb_field, type: string }
@@ -65,7 +65,8 @@ see [extension points](../../plugins/extension-points.md).[^entries]
   eg. `"fieldfx": "ARRAY[ST_X(geom),ST_Y(geom)]"`. It is written into the SQL,
   so it must only come from the workspace.
 - With `template: true`, a workspace template named like the `field` supplies
-  the expression.[^query]
+  the expression.[^query] A string counts as `true`; it does not name
+  another template.
 - `jsonb_field` and `jsonb_key`, or `json_field` and `json_key`, read one key
   of a JSON column. `objectAssignFromField` and `objectMergeFromField` take an
   object value from another entry.
