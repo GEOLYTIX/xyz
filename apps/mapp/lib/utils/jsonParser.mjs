@@ -10,6 +10,9 @@ export default jsonParser;
 
 let sourceObjArray, targetObjArray;
 
+// The ignoreKeys contain checks against prototype pollution.
+const ignoreKeys = new Set(['__proto__', 'constructor', 'mapview']);
+
 /**
 @function jsonParser
 
@@ -59,10 +62,7 @@ function propertyParser(target, source) {
 
   // Iterate through the source own enumerable string-keyed property key-value pairs.
   for (const [key, value] of Object.entries(source)) {
-    // The ignoreKeys contain checks against prototype pollution.
-    if (new Set(['__proto__', 'constructor', 'mapview']).has(key)) {
-      continue;
-    }
+    if (ignoreKeys.has(key)) continue;
 
     if (excludeProperty(value)) continue;
 
@@ -75,24 +75,38 @@ function propertyParser(target, source) {
       continue;
     }
 
-    // value objects created not from a default Object prototype should not be parsed.
-    if (typeof value.hasOwnProperty !== 'function') continue;
-
-    if (value.hasOwnProperty('__parsed')) {
-      if (value.key) {
-        target[key] = value.key;
-      }
-      continue;
-    }
-
-    // Value must be an object at this point.
-    target[key] ??= {};
-
-    // Call recursive merge for target key object.
-    propertyParser(target[key], value);
+    objectParser(target, key, value);
   }
 
   return target;
+}
+
+/**
+@function objectParser
+
+@description
+The objectParser assigns an object value to the target key. An object which has already been parsed is assigned as its key, other objects are parsed recursively into the target key object.
+
+@param {Object} target
+@param {string} key
+@param {Object} value
+*/
+function objectParser(target, key, value) {
+  // value objects created not from a default Object prototype should not be parsed.
+  if (typeof value.hasOwnProperty !== 'function') return;
+
+  if (value.hasOwnProperty('__parsed')) {
+    if (value.key) {
+      target[key] = value.key;
+    }
+    return;
+  }
+
+  // Value must be an object at this point.
+  target[key] ??= {};
+
+  // Call recursive merge for target key object.
+  propertyParser(target[key], value);
 }
 
 /**

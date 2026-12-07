@@ -7,6 +7,10 @@
   cloudinary upload or blocking geometry `api()` is pending, and renders keep
   the lock. A value set during a save stays unsaved and saveable. Plugins use
   `location.lock()` instead of the `disabled` class.
+- `pnpm knowledge:changed` leaves out a file whose every changed line only
+  replaces the release version of the root `package.json`, as
+  `pnpm bump:patch` writes it, so a release pull request passes without the
+  `knowledge-unaffected` label; see [knowledge checks](workflows/checks.md).
 
 ## 2026-12-02
 
