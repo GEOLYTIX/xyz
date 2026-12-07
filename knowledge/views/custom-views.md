@@ -123,7 +123,9 @@ variables; see [templates](../workspace/templates.md). A template named
   `hooks: true` writes the map state to the URL.[^mapview] See
   [locale view](../workspace/locale/view.md).
 - **Layers.** `addLayer` decorates clones of the JSON layers. Use
-  `mapview.layers[key]` afterwards, not the objects passed in.[^addlayer]
+  `mapview.layers[key]` afterwards, not the objects passed in. A layer which
+  fails to decorate, eg. a `maplibre` layer without WebGL, is logged and left
+  out of `mapview.layers`; the other layers are still added.[^addlayer]
 - **Interactions.** No interaction runs until the view starts one, eg.
   `mapview.interactions.highlight()` to select locations by click.
 - **Attribution.** `attribution.target` is the container. The mapview adds
