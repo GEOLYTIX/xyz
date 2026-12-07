@@ -314,8 +314,8 @@ async function generateMinMax(layer, filter) {
       ? Math.round(Number.parseFloat(max))
       : Number.parseFloat(max);
 
-  filter.min = filter.val_a < filter.min ? filter.val_a : filter.min;
-  filter.max = filter.val_b > filter.max ? filter.val_b : filter.max;
+  filter.min = Math.min(filter.val_a ?? filter.min, filter.min);
+  filter.max = Math.max(filter.val_b ?? filter.max, filter.max);
 }
 
 /**
