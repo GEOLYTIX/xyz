@@ -69,7 +69,12 @@ HTML links are not checked.
 `pnpm knowledge:changed --base <ref>` compares a branch with its merge base:
 it fails when a concept's `resource` changed but the concept did not, and
 warns when a module in its `sources` changed. A directory resource covers the
-files inside it. Deleting a resource counts as a change. It also compares the
+files inside it. Deleting a resource counts as a change. When the release
+version in the root `package.json` changed, as in a release pull request, a
+file whose every changed line only replaces that version, eg. `5.1.0` with
+`5.1.1`, does not count. Lines are compared within each diff hunk. Any other
+change in the file, a version which is part of a longer one such as `15.1.0`,
+`5.1.0-rc.1` or `5.1.0+build.1`, or a line moved to another hunk still counts. It also compares the
 concepts at the merge base with those on the branch: when a concept or its
 `resource` is deleted, a module which it described and which still exists
 must be described by another concept, or the check fails. A changed module
