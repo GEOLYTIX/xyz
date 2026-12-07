@@ -41,10 +41,12 @@ sources:
   - resource: ../../../apps/ui/lib/locations/entries/query_button.mjs
   - resource: ../../../apps/ui/lib/locations/entries/cloudinary.mjs
   - resource: ../../../apps/ui/lib/locations/entries/numeric.mjs
+  - resource: ../../../apps/ui/lib/locations/entries/ping.mjs
   - resource: ../../../apps/ui/lib/locations/entries/tab.mjs
   - resource: ../../../apps/ui/lib/Tabview.mjs
   - resource: ../../../apps/ui/tests/locations/entries/_entries.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/layer.test.mjs
+  - resource: ../../../apps/ui/tests/locations/entries/ping.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/query_button.test.mjs
 ---
 # Entry types
@@ -71,7 +73,7 @@ an error and is skipped.[^entries]
 | `layer` | A layer derived from the location | `layer`, `data`, `query`, `display`, `style` |
 | `query_button` | A button which runs a query | `query`, `queryparams`, `label`, `alert`, `reload`, `dependents` |
 | `image`, `images`, `documents` | Uploads to Cloudinary | `cloudinary_folder`, `max_size` |
-| `ping` | A textarea with the responses of the ping utility, for testing | |
+| `ping` | A textarea with the responses of the ping utility, for testing; a failed ping query shows the error | |
 
 ## Notes
 
