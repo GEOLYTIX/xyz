@@ -82,8 +82,7 @@ the same keys as a workspace template, eg. a `src`. `include_props` and
 layer or locale, they apply to each of its templates which has no array of
 its own, but not to the role objects in the layer's own `roles`. They never
 remove a template's `role` or `roles`, which gate it. A template with a
-`role` is only merged for users with that role; see
-[roles](roles.md).
+`role` is only merged for users with that role; see [roles](roles.md).
 
 Inside a template or a nested object, a `template` object with a `key` is an
 inline query template. It is added to `workspace.templates` only when a
