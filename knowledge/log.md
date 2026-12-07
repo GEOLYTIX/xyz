@@ -6,6 +6,13 @@
   `turbo.json` hashes the variables which change test results, eg.
   `CLOUDINARY_URL`, so a cached run without the live tests is not replayed.
 
+## 2026-12-03
+
+- `pnpm knowledge:changed` leaves out a file whose every changed line only
+  replaces the release version of the root `package.json`, as
+  `pnpm bump:patch` writes it, so a release pull request passes without the
+  `knowledge-unaffected` label; see [knowledge checks](workflows/checks.md).
+
 ## 2026-12-02
 
 - [Authentication](security/authentication.md) notes that a `lookup` login
