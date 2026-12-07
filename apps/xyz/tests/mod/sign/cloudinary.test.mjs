@@ -194,8 +194,8 @@ describe('cloudinary:', () => {
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
 
     const folder = 'xyz_tests';
-    // A file name with characters which are reserved in a query string must upload and destroy.
-    const public_id = `signer-${randomUUID()} Q&A a+b #1`;
+    // A file name with characters which are reserved in a query string must upload and destroy. Cloudinary does not allow ? & # \ % < > in a public_id, so the URL encoding of & and # is only checked by the exact signature tests.
+    const public_id = `signer-${randomUUID()} a+b c`;
 
     let uploaded = false;
 

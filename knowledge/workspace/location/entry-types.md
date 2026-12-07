@@ -22,6 +22,7 @@ x-xyz-keys:
   - { key: entry.data, type: [object, array] }
   - { key: entry.cloudinary_folder, type: string }
   - { key: entry.max_size, type: integer }
+  - { key: entry.suffix_date, type: boolean, description: "An image upload appends @<timestamp> to its public_id unless suffix_date is false; without the suffix, uploads with the same file name overwrite each other." }
   - { key: entry.alert, type: string }
   - { key: entry.reload, type: boolean }
   - { key: entry.min, type: number, description: Lower bound of numeric and integer entries, for editing and the range filter. }
@@ -73,7 +74,7 @@ an error and is skipped.[^entries]
 | `dataview` | A table or chart from a query | `target`, `query`, `display`, `tab_style` and the tab keys; see dataviews |
 | `layer` | A layer derived from the location | `layer`, `data`, `query`, `display`, `style` |
 | `query_button` | A button which runs a query | `query`, `queryparams`, `label`, `alert`, `reload`, `dependents` |
-| `image`, `images`, `documents` | Uploads to Cloudinary | `cloudinary_folder`, `max_size` |
+| `image`, `images`, `documents` | Uploads to Cloudinary | `cloudinary_folder`, `max_size`, `suffix_date` |
 | `ping` | A textarea with the responses of the ping utility, for testing; a failed ping query shows the error | |
 
 ## Notes
@@ -96,6 +97,13 @@ an error and is skipped.[^entries]
 - A `tab` entry sets its own `tab_style` from the location colour; only
   `dataview` entries keep a configured one.
 - Uploads need the Cloudinary environment configuration of the instance.
+- An image upload is stored with its file name, without the extension, and
+  the upload time as `public_id`, eg. `site.plan@1764932400000`. With
+  `suffix_date: false` the `public_id` is the file name alone, so an upload
+  with the same file name overwrites the stored image, eg. camera captures
+  which are all named `image.jpg`. Cloudinary does not allow
+  `? & # \ % < >` in a `public_id`, so a file name with these characters
+  fails to upload.
 
 # Examples
 

@@ -596,6 +596,58 @@ describe('ui/locations/entries/cloudinary', () => {
       expect(entry.value).toEqual([`${RES}/a.jpg`]);
     });
 
+    it('destroys the public_id of an uploaded image with dots in its file name', async () => {
+      vi.spyOn(mapp.ui.elements, 'confirm').mockResolvedValue(true);
+
+      const upload = stubRequests();
+
+      const entry = cloudinaryEntry({ edit: true, type: 'images' });
+
+      selectFile(images(entry), await pngFile('site.plan.png', 8, 8));
+
+      await vi.waitFor(() => expect(upload.query()).toHaveLength(1));
+
+      const public_id = upload.sign()[0].public_id;
+
+      // Only the file extension is removed from the file name.
+      expect(public_id).toMatch(/^site\.plan@\d{13}$/);
+
+      vi.restoreAllMocks();
+      vi.spyOn(mapp.ui.elements, 'confirm').mockResolvedValue(true);
+
+      const destroy = stubRequests({
+        response: Response.json({ result: 'ok' }),
+      });
+
+      // Cloudinary appends the image format to the public_id of the secure_url.
+      entry.value = [`${RES}/${public_id}.jpg`];
+
+      const button = images(entry).querySelector('button.delete');
+
+      expect(button.dataset.name).toBe(public_id);
+
+      button.click();
+
+      await vi.waitFor(() => expect(destroy.query()).toHaveLength(1));
+
+      expect(destroy.sign()[0].public_id).toBe(public_id);
+    });
+
+    it('keeps the dots of a document name', () => {
+      const entry = cloudinaryEntry({
+        edit: true,
+        type: 'documents',
+        value: [`${RES}/site.plan-12-7T10:30.pdf`],
+      });
+
+      const node = documents(entry);
+
+      expect(node.querySelector('button.delete').dataset.name).toBe(
+        'site.plan-12-7T10:30',
+      );
+      expect(node.querySelector('a').textContent).toBe('site.plan-12-7T10:30');
+    });
+
     it('assigns null when the last document is destroyed', async () => {
       const confirm = vi
         .spyOn(mapp.ui.elements, 'confirm')

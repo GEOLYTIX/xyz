@@ -20,6 +20,19 @@ const types = {
 export default (entry) => types[entry.type](entry);
 
 /**
+@function resourceName
+
+@description
+Returns the name of a file or resource URL without its path and file extension. Only the trailing extension is removed, so a name with more dots, eg. `site.plan.jpg`, keeps them. The name of an uploaded image is its public_id, and the name of its secure_url is the public_id to destroy.
+
+@param {string} name A file name or resource URL.
+@returns {string} The name without path and extension.
+*/
+function resourceName(name) {
+  return name.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
+}
+
+/**
 @function image
 
 @description
@@ -39,7 +52,7 @@ function image(entry) {
       mapp.utils.html`<button
       title="${mapp.dictionary.delete}"
       class="notranslate material-symbols-outlined color-danger delete"
-      data-name=${entry.value.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '')}
+      data-name=${resourceName(entry.value)}
       data-src=${entry.value}
       onclick=${(e) => trash(e, entry, mapp.dictionary.remove_image_confirm)}>delete`;
 
@@ -86,7 +99,7 @@ function images(entry) {
       entry.edit &&
       mapp.utils.html`<button title="${mapp.dictionary.delete}"
       class="notranslate material-symbols-outlined color-danger delete"
-      data-name=${image.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '')}
+      data-name=${resourceName(image)}
       data-src=${image}
       onclick=${(e) => trash(e, entry, mapp.dictionary.remove_image_confirm)}>delete`;
 
@@ -138,11 +151,11 @@ function documents(entry) {
       mapp.utils.html`<button
       title="${mapp.dictionary.delete}"
       class="notranslate material-symbols-outlined color-danger delete"
-      data-name=${doc.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '')}
+      data-name=${resourceName(doc)}
       data-href=${doc}
       onclick=${(e) => trash(e, entry, mapp.dictionary.remove_document_confirm)}>delete`;
 
-    const title = doc.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '');
+    const title = resourceName(doc);
 
     docs.push(mapp.utils.html`<div class="link-with-img">
       <a target="_blank" href=${doc}>${title}</a>${trashBtn}`);
@@ -252,7 +265,7 @@ async function imgOnload(entry, img, file) {
   canvas.getContext('2d').drawImage(img, 0, 0, img.width, img.height);
 
   const public_id =
-    file.name.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '') +
+    resourceName(file.name) +
     (entry.suffix_date === false ? '' : `@${Date.now()}`);
 
   const signedUrl = await getSignedUrl(entry, { public_id });
