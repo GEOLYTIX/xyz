@@ -66,8 +66,9 @@ directly into `filter` has no effect.
 
 A template or locale with `role` adds that role to the scope of everything
 merged into it. A layer with `role` is only composed for users with that
-role in its locale's scope, eg. `europe.scratch_role`.[^getlayer] Nested scopes join with dots: a user with the role
-`europe.france` may access objects scoped `europe` and `europe.france`. A
+role in its locale's scope, eg. `europe.scratch_role`: getLayer passes the
+locale scope as `parentRoles`, and composeObj checks the scope.[^getlayer]
+Nested scopes join with dots: a user with the role `europe.france` may access objects scoped `europe` and `europe.france`. A
 template whose scope the user lacks is not merged.[^scopes] The
 `include_props` and `exclude_props` of a [template](templates.md) never
 remove its `role` or `roles`, so filtering cannot lift a gate.[^compose] An
@@ -112,4 +113,4 @@ requests are anonymous and receive the unfiltered layer.
 
 [^compose]: workspace/composeObj.js rolesTemplates
 [^scopes]: workspace/scopes.js checkScope
-[^getlayer]: workspace/getLayer.js
+[^getlayer]: workspace/getLayer.js parentRoles and workspace/composeObj.js composeObject
