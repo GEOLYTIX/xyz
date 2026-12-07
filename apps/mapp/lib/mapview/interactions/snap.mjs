@@ -19,6 +19,9 @@ export default function (mapview) {
   // The current draw/modify interaction doesn't snap.
   if (!mapview.interaction.snap) return;
 
+  // The remove method acts on the snap of its own interaction, which may no longer be the current mapview.interaction.
+  const interaction = mapview.interaction;
+
   if (mapview.interaction.snap === true) {
     // Assign the interaction layer as snap layer if snap is true.
     mapview.interaction.snap = {
@@ -39,20 +42,20 @@ export default function (mapview) {
      */
     remove: () => {
       // The tile layer and the tileloadend event are for the featureSource of the snap layer, which may not be the layer of the interaction.
-      const featureSource = mapview.interaction.snap.layer?.featureSource;
+      const featureSource = interaction.snap.layer?.featureSource;
 
       if (featureSource) {
         // Detach tile load event,
         featureSource.un('tileloadend', tileloadend);
 
         // Remove featureSource layer from mapview.Map,
-        mapview.Map.removeLayer(mapview.interaction.snap.vectorTileLayer);
+        mapview.Map.removeLayer(interaction.snap.vectorTileLayer);
 
         // And clear featureSource.
         featureSource.clear();
       }
 
-      mapview.Map.removeInteraction(mapview.interaction.snap.interaction);
+      mapview.Map.removeInteraction(interaction.snap.interaction);
     },
 
     ...mapview.interaction.snap,
@@ -85,7 +88,7 @@ export default function (mapview) {
 
     // Try adding features to prevent a crash adding the same feature twice.
     try {
-      mapview.interaction.snap.source.addFeatures(features);
+      interaction.snap.source.addFeatures(features);
     } catch {}
   }
 

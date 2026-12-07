@@ -66,31 +66,30 @@ export const FEATURE_HEADINGS = [
   'Pitfalls',
 ];
 
+const list = (value) =>
+  value === undefined ? [] : Array.isArray(value) ? value : [value];
+
 /**
-Fields of an x-xyz-keys entry. An unquoted comma in a flow mapping ends a
-value and turns the rest into a field, eg. of a description, so an unknown
-field fails the entry.
+Fields of an x-xyz-keys entry. An unknown field fails the entry, eg. the rest
+of an unquoted description after a comma, which YAML reads as another key.
 */
-export const KEY_FIELDS = [
+const ENTRY_FIELDS = [
   'key',
   'type',
-  'default',
-  'formats',
-  'requires',
-  'required',
   'description',
+  'default',
   'enum',
   'examples',
   'deprecated',
+  'formats',
+  'requires',
+  'required',
   'pattern',
   'minimum',
   'maximum',
   'open',
   'ref',
 ];
-
-const list = (value) =>
-  value === undefined ? [] : Array.isArray(value) ? value : [value];
 
 const rethrow = (error) => {
   throw error;
@@ -130,11 +129,11 @@ function checkEntry(entry) {
   if (typeof entry.key !== 'string' || !KEY_PATH.test(entry.key))
     throw new Error(`${KEYS}: invalid key path ${JSON.stringify(entry.key)}`);
   const unknown = Object.keys(entry).find(
-    (field) => !KEY_FIELDS.includes(field),
+    (field) => !ENTRY_FIELDS.includes(field),
   );
   if (unknown !== undefined)
     throw new Error(
-      `${KEYS}: ${entry.key} has unknown field ${JSON.stringify(unknown)}; quote a value which contains a comma`,
+      `${KEYS}: ${entry.key} has unknown field ${JSON.stringify(unknown)}; check its spelling, or quote a description which contains a comma`,
     );
   const types = list(entry.type);
   if (!types.length || !types.every((type) => KEY_TYPES.includes(type)))

@@ -19,10 +19,13 @@ export default {
 @description
 This is a context menu for the modify interaction.
 It pushes the save and cancel options to the context menu.
+
+The context menu acts on the interaction of the modifyend event, which may no longer be the current mapview.interaction when an option is clicked.
 @param {Object} e The event object.
+@param {Object} [interaction=this.interaction] The modify interaction of the modifyend event.
 @returns {void}
 */
-function modify(e) {
+function modify(e, interaction = this.interaction) {
   e?.preventDefault?.();
 
   const menu = [];
@@ -31,20 +34,20 @@ function modify(e) {
     // Show save option in contextmenu
     mapp.utils.html`
     <li
-      onclick=${() => this.interaction.finish(this.interaction.getFeature())}>
+      onclick=${() => interaction.finish(interaction.getFeature())}>
       ${mapp.dictionary.save}`,
 
     // Add cancel option to contextmenu.
     mapp.utils.html`
     <li
-      onclick=${() => this.interaction.finish()}>
+      onclick=${() => interaction.finish()}>
       ${mapp.dictionary.cancel}`,
   );
 
   // Set context menu popup on last vertex.
   this.popup({
     content: mapp.utils.html.node`<ul>${menu}`,
-    coords: this.interaction.vertices[this.interaction.vertices.length - 1],
+    coords: interaction.vertices[interaction.vertices.length - 1],
   });
 }
 
@@ -53,33 +56,38 @@ function modify(e) {
 @description
 This is a context menu for the draw interaction.
 It pushes the save and cancel options to the context menu.
+
+The context menu acts on the interaction of the drawend event. The popup is shown after a timeout and is not shown if the interaction has been finished before, eg. by the escape key.
 @param {Object} e The event object.
 @returns {void}
 */
 function draw(e) {
-  if (this.interaction.vertices.length === 0) return;
+  const interaction = this.interaction;
+
+  if (interaction.vertices.length === 0) return;
 
   const menu = [];
 
   menu.push(
     mapp.utils.html`
   <li
-    onclick=${() => this.interaction.finish(this.interaction.getFeature())}>
+    onclick=${() => interaction.finish(interaction.getFeature())}>
       ${mapp.dictionary.save}`,
     mapp.utils.html`
     <li
-      onclick=${() => this.interaction.finish()}>
+      onclick=${() => interaction.finish()}>
       ${mapp.dictionary.cancel}`,
   );
 
   // Set timeout to for the drawend popup to appear after async onchange event popup.
-  setTimeout(
-    () =>
-      this.popup({
-        autoPan: true,
-        content: mapp.utils.html.node`<ul>${menu}`,
-        coords: this.interaction.vertices[this.interaction.vertices.length - 1],
-      }),
-    100,
-  );
+  setTimeout(() => {
+    // The interaction was finished before the timeout.
+    if (interaction.finished) return;
+
+    this.popup({
+      autoPan: true,
+      content: mapp.utils.html.node`<ul>${menu}`,
+      coords: interaction.vertices[interaction.vertices.length - 1],
+    });
+  }, 100);
 }

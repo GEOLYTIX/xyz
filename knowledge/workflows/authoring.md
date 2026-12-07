@@ -51,8 +51,8 @@ x-xyz-keys:
 
 - `key` (required) is a path from one of `workspace`, `locale`, `layer`,
   `style`, `theme`, `entry`, `dataview` or `filter`. `*` is a named map entry and `[]`
-  an array item, eg. `locale.layers.*`, `layer.infoj[]`. In `{ … }` mappings
-  quote paths with `[]` or `*`, and values with a comma, which ends a value: `{ key: "layer.infoj[]", description: "A, B" }`.
+  an array item, eg. `locale.layers.*`, `layer.infoj[]`. In `{ … }` flow
+  mappings, quote a path with `[]` or `*`, and a description with a comma.
 - `type` (required) is one or a list of `string`, `number`, `integer`,
   `boolean`, `object` and `array`.
 - `default`, `formats` and `requires` are filled in when known. `formats` are
