@@ -24,8 +24,8 @@ x-xyz-keys:
   - { key: entry.max_size, type: integer }
   - { key: entry.alert, type: string }
   - { key: entry.reload, type: boolean }
-  - { key: entry.min, type: number, description: "Lower bound of numeric and integer entries, for editing and the range filter." }
-  - { key: entry.max, type: number, description: "Upper bound of numeric and integer entries, for editing and the range filter." }
+  - { key: entry.min, type: number, description: 'Lower bound of numeric and integer entries, for editing and the range filter.' }
+  - { key: entry.max, type: number, description: 'Upper bound of numeric and integer entries, for editing and the range filter.' }
   - { key: entry.step, type: number, description: "Step of the range filter of numeric and integer entries, and the edit step unless edit.step is set." }
   - { key: entry.dynamic, type: boolean, description: A dataview or tab entry is recreated and updated each time its tab is shown. }
   - { key: entry.disabled, type: boolean, description: The tab of a tab or dataview entry is dimmed and inert; the display toggle of a layer entry is disabled. }
