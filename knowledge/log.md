@@ -2,6 +2,15 @@
 
 ## 2026-12-04
 
+- Twelve `x-xyz-keys` descriptions lost their text after an unquoted comma,
+  in [filter entries](workspace/layer/filter-entries.md),
+  [icons](workspace/layer/style/icons.md),
+  [tile formats](workspace/layer/tile-formats.md),
+  [entry types](workspace/location/entry-types.md) and
+  [templates](workspace/templates.md). They are quoted and the workspace
+  schemas regenerated. The check fails on an unknown entry field, and the
+  [authoring workflow](workflows/authoring.md) says to quote a description
+  with a comma.
 - [Location editing](workspace/location/editing.md) notes when a `range`
   entry shows the slider: for a value within `min` and `max`, inclusive, or
   a `default`. An entry without a value shows the number input. Notes the
