@@ -104,6 +104,27 @@ describe('mapview contextMenu', () => {
       view.popup(null);
     });
 
+    // https://github.com/GEOLYTIX/xyz/pull/3180#discussion_r4790154200: the draw interaction may be finished and deleted from the mapview before the timeout.
+    it('does not show a popup if the interaction is finished before the timeout', async () => {
+      vi.useFakeTimers();
+
+      const { view } = await mapview(VERTICES);
+
+      const { interaction } = view;
+
+      contextMenu.draw.call(view);
+
+      // The interaction is finished, eg. by the escape key.
+      interaction.finished = true;
+      delete view.interaction;
+
+      vi.advanceTimersByTime(100);
+
+      vi.useRealTimers();
+
+      expect(view.popup()).toBeFalsy();
+    });
+
     it('does not show a popup without vertices', async () => {
       vi.useFakeTimers();
 
