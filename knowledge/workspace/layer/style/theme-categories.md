@@ -21,6 +21,7 @@ x-xyz-keys:
   - { key: "theme.categories[].value", type: [string, number] }
   - { key: "theme.categories[].label", type: [string, number], description: Legend label; defaults to value. }
   - { key: "theme.categories[].field", type: string }
+  - { key: "theme.categories[].keys", type: array, description: The values a category stands for in the legend filter; toggling the category off excludes all of them; features still match value. }
   - { key: "theme.categories[].style", type: [object, array], ref: style }
   - { key: "theme.categories[].icon", type: [object, array], description: Shorthand for style.icon; the parser moves it into the category style. }
   - { key: theme.cat, type: object }

@@ -125,7 +125,8 @@
           "field": "geom_3857",
           "fieldfx": "ST_asGeoJSON(geom_3857)",
           "type": "geometry",
-          "display": true
+          "display": true,
+          "draw": {}
         }
       ],
       "wkt_properties": true,

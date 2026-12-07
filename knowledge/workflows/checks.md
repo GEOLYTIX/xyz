@@ -30,7 +30,8 @@ other files. The checker fails on:
   `superseded_by`, `computation`, `executor.resource`, `attester.resource`,
   a bundle `license` path), and paths escaping the repository
 - path-like path field values without a `./`, `../` or `/` prefix
-- malformed `x-xyz-keys` entries, a workspace key owned by two concepts, a
+- malformed `x-xyz-keys` entries, including unknown fields, eg. the rest of
+  a value after an unquoted comma, a workspace key owned by two concepts, a
   `requires` or `required` key which no concept owns, a `required` rule naming
   a key which is not a sibling, and a `formats` value which is not a key of
   the MAPP format registry (`apps/mapp/lib/layer/format/_format.mjs`)
