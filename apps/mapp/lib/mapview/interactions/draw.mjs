@@ -4,10 +4,12 @@
 The module exports the draw interaction method which is bound to a mapview in the [decorator]{@link module:/mapview~decorate} method.
 
 @requires /mapview/contextMenu
+@requires /mapview/interactions/finish
 @module /mapview/interactions/draw
 */
 
 import contextMenu from '../contextMenu.mjs';
+import finishCurrent from './finish.mjs';
 
 /**
 @function draw
@@ -19,8 +21,9 @@ Defines the behaviour for a draw interaction performed on the map.
 @param {mapview} mapview The mapview object to which the interaction will be added.
 */
 export default function draw(params, mapview = this) {
-  // Finish the current interaction.
-  mapview.interaction?.finish();
+  // Finish the current interaction and any interaction started by its callback.
+  // The current interaction must not be overwritten if it could not be finished.
+  if (!finishCurrent(mapview)) return;
 
   // Assign params onto the defaults as mapview.interaction.
   mapview.interaction = {
@@ -106,6 +109,9 @@ export default function draw(params, mapview = this) {
     ...params,
   };
 
+  // The escape and finish methods act on their own interaction, which may no longer be the current mapview.interaction.
+  const interaction = mapview.interaction;
+
   // Change cursor style over mapview element.
   mapview.Map.getTargetElement().style.cursor = 'crosshair';
 
@@ -118,7 +124,7 @@ export default function draw(params, mapview = this) {
   document.addEventListener('keyup', escape);
 
   function escape(e) {
-    e.key === 'Escape' && mapview.interaction.finish();
+    e.key === 'Escape' && interaction.finish();
   }
 
   // Create OL draw interaction.
@@ -166,19 +172,18 @@ export default function draw(params, mapview = this) {
   // Assign snap interaction.
   mapview.interactions.snap(mapview);
 
-  // Get first feature from mapview.interaction.source as GeoJSON.
+  // Get first feature from the source of its own interaction as GeoJSON.
+  // The interaction may no longer be the current mapview.interaction.
   function getFeature() {
     // Return feature as geojson.
     return JSON.parse(
-      mapview.interaction.format.writeFeature(
+      interaction.format.writeFeature(
         // Get first OL feature from source.
-        mapview.interaction.source.getFeatures()[0],
+        interaction.source.getFeatures()[0],
         {
           // The layer srid has precedence over the srid param and the mapview srid.
           dataProjection: `EPSG:${
-            mapview.interaction.layer?.srid ||
-            mapview.interaction.srid ||
-            mapview.srid
+            interaction.layer?.srid || interaction.srid || mapview.srid
           }`,
           featureProjection: 'EPSG:' + mapview.srid,
         },
@@ -187,10 +192,15 @@ export default function draw(params, mapview = this) {
   }
 
   function finish(feature) {
+    // The interaction is only finished once.
+    if (interaction.finished) return;
+
+    interaction.finished = true;
+
     document.removeEventListener('keyup', escape);
 
     // Remove snap interaction.
-    mapview.interaction.snap?.remove?.();
+    interaction.snap?.remove?.();
 
     // Reset the cursor style.
     mapview.Map.getTargetElement().style.cursor = 'default';
@@ -199,11 +209,14 @@ export default function draw(params, mapview = this) {
     mapview.popup(null);
 
     // Remove interaction from mapview.Map.
-    mapview.Map.removeInteraction(mapview.interaction.interaction);
+    mapview.Map.removeInteraction(interaction.interaction);
 
     // Remove draw Layer from mapview.Map.
-    mapview.Map.removeLayer(mapview.interaction.Layer);
+    mapview.Map.removeLayer(interaction.Layer);
 
-    mapview.interaction.callback?.(feature);
+    interaction.callback?.(feature);
+
+    // A callback may have started a new interaction.
+    if (mapview.interaction === interaction) delete mapview.interaction;
   }
 }
