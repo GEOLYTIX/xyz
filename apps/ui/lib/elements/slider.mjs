@@ -36,7 +36,7 @@ export default function slider(params) {
   if (params.value === undefined) params.value = params.val;
 
   // The range position must show a pending newValue, eg. from an entry.default.
-  const position = params.newValue ?? params.value;
+  const position = params.newValue === undefined ? params.value : params.newValue;
 
   params.title ??= '';
 
