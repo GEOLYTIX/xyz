@@ -193,9 +193,12 @@ The location view is locked from the call of the update method until the update 
 function update(callback) {
   const release = this.lock('location_update');
 
+  // The interaction which is current when the update is called.
+  const interaction = this.layer.mapview.interaction;
+
   // Chain the update to the completion of any pending location update.
   const pending = (this.updatePending ?? Promise.resolve())
-    .then(() => updateLocation.call(this, callback))
+    .then(() => updateLocation.call(this, callback, interaction))
     .finally(release);
 
   // A failed update must not block subsequent updates.
@@ -213,9 +216,10 @@ function update(callback) {
 Executes the location update described in the update method. The updateLocation method must only be called by the update method which serializes updates of the location.
 
 @param {function} [callback] The callback function overrides the default location updateCallbacks.
+@param {object} [interaction] The mapview.interaction which was current when the update was called.
 @returns {Promise<Error|undefined>}
 */
-async function updateLocation(callback) {
+async function updateLocation(callback, interaction) {
   if (this.infoj.some((entry) => entry.invalid)) {
     mapp.utils.alert({ text: mapp.dictionary.invalid_entry_value });
     return new Error('Unable to update.');
@@ -321,7 +325,11 @@ async function updateLocation(callback) {
   this.layer.reload();
 
   // Ensure that modify/draw interactions are finished.
-  this.layer.mapview.interactions.highlight();
+  // An interaction started while the update was pending is not finished.
+  const { mapview } = this.layer;
+  if (!mapview.interaction || mapview.interaction === interaction) {
+    mapview.interactions.highlight();
+  }
 
   if (typeof callback === 'function') {
     callback(this);
