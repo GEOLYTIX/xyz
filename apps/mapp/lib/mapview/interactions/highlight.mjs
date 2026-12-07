@@ -7,8 +7,11 @@ The module exports the highlight interaction method which is bound to a mapview 
 @requires /location/nnearest
 @requires /mapview/allFeatures
 
+@requires /mapview/interactions/finish
 @module /mapview/interactions/highlight
 */
+
+import finishCurrent from './finish.mjs';
 
 /**
 @typedef {Object} interaction The highlight interaction object.
@@ -33,6 +36,8 @@ The highlight interaction method is bound to a mapview object [this].
 
 The highlight interaction method will call the finish() method of the mapview.interaction before assigning a highlight interaction object as mapview.interaction.
 
+The event methods and the finish method act on the highlight interaction object they were created for, which may no longer be the current mapview.interaction.
+
 The configuration params are spread into the interaction configuration overriding any of the defaults.
 
 The highlight interaction works by assigning mousedown, touchstart, mouseup, and mouseleave events to the mapview.Map object.
@@ -43,10 +48,11 @@ The optional getLocation function property will be executed the [mapp.location.g
 @param {mapview} mapview The mapview object to which the interaction will be added.
 */
 export default function highlight(params, mapview = this) {
-  // Finish the current interaction.
-  mapview.interaction?.finish();
+  // Finish the current interaction and any interaction started by its callback.
+  // The current interaction must not be overwritten if it could not be finished.
+  if (!finishCurrent(mapview)) return;
 
-  mapview.interaction = {
+  const interaction = {
     candidateKeys: new Set(),
 
     candidates: {},
@@ -69,6 +75,8 @@ export default function highlight(params, mapview = this) {
     // Spread params argument.
     ...params,
   };
+
+  mapview.interaction = interaction;
 
   // pointerMove will highlight features.
   mapview.Map.on('pointermove', pointerMove);
@@ -108,7 +116,7 @@ export default function highlight(params, mapview = this) {
   */
   function mouseleave() {
     // Reset candidateKeys Set
-    mapview.interaction.candidateKeys = new Set();
+    interaction.candidateKeys = new Set();
     clear();
   }
 
@@ -124,17 +132,16 @@ export default function highlight(params, mapview = this) {
   */
   function mouseDown() {
     // Short circuit the mouseDown event method if the longClickMethod is falsy.
-    if (!mapview.interaction.longClickMethod) return;
+    if (!interaction.longClickMethod) return;
 
-    delete mapview.interaction.longClick;
+    delete interaction.longClick;
 
-    mapview.interaction.longClickTimeout &&
-      clearTimeout(mapview.interaction.longClickTimeout);
+    interaction.longClickTimeout && clearTimeout(interaction.longClickTimeout);
 
-    mapview.interaction.longClickTimeout = setTimeout(() => {
-      mapview.interaction.longClick = true;
+    interaction.longClickTimeout = setTimeout(() => {
+      interaction.longClick = true;
       mapview.Map.getTargetElement().style.cursor = 'wait';
-    }, mapview.interaction.longClickMS);
+    }, interaction.longClickMS);
   }
 
   /**
@@ -178,45 +185,42 @@ export default function highlight(params, mapview = this) {
   */
   function pointerMove(e) {
     // Undo longClick state
-    if (mapview.interaction.longClick) {
-      delete mapview.interaction.longClick;
+    if (interaction.longClick) {
+      delete interaction.longClick;
       mapview.Map.getTargetElement().style.cursor = 'grab';
     }
 
-    mapview.interaction.candidates = {};
+    interaction.candidates = {};
 
     mapview.Map.forEachFeatureAtPixel(e.pixel, featureCallback, {
-      hitTolerance: mapview.interaction.hitTolerance,
-      layerFilter: mapview.interaction.layerFilter,
+      hitTolerance: interaction.hitTolerance,
+      layerFilter: interaction.layerFilter,
     });
 
-    const objectKeys = Object.keys(mapview.interaction.candidates);
+    const objectKeys = Object.keys(interaction.candidates);
 
     if (!objectKeys.length) {
       // There is no candidate to highlight.
-      mapview.interaction.candidateKeys.clear();
+      interaction.candidateKeys.clear();
       clear();
       return;
     }
 
     // Find the key of a candidate not in the candidateKeys set.
     let candidateKey = objectKeys.find((key) => {
-      return !mapview.interaction.candidateKeys.has(key);
+      return !interaction.candidateKeys.has(key);
     });
 
     // candidateKeys set is assumed to be equal to candidates keys.
-    if (
-      !candidateKey &&
-      objectKeys.length === mapview.interaction.candidateKeys.size
-    )
+    if (!candidateKey && objectKeys.length === interaction.candidateKeys.size)
       return;
 
     // Assign new Set of candidateKeys.
-    mapview.interaction.candidateKeys = new Set(objectKeys);
+    interaction.candidateKeys = new Set(objectKeys);
 
     candidateKey ??= objectKeys[0];
 
-    const feature = mapview.interaction.candidates[candidateKey];
+    const feature = interaction.candidates[candidateKey];
 
     // Assign feature.layer from mapview.layer
     feature.layer = mapview.layers[feature.L.get('key')];
@@ -228,16 +232,16 @@ export default function highlight(params, mapview = this) {
     feature.layer.highlight = feature.id;
 
     // Clear highlight if current feature is on a different layer.
-    if (mapview.interaction.current?.layer.key !== feature.layer.key) {
+    if (interaction.current?.layer.key !== feature.layer.key) {
       clear();
     }
 
     // Assign feature as current.
-    mapview.interaction.current = feature;
+    interaction.current = feature;
 
     if (e.originalEvent.pointerType !== 'mouse') {
       // The pointMove() method maybe called from touch/click event.
-      e.type !== 'pointermove' && mapview.interaction.getFeature(feature);
+      e.type !== 'pointermove' && interaction.getFeature(feature);
 
       // Touch events should not highlight style features or call hover method since there is no cursor.
       clear();
@@ -252,7 +256,7 @@ export default function highlight(params, mapview = this) {
     // Execute hover method assigned to the current feature layer.
     feature.layer.style?.hover?.method?.(feature.F, feature.layer);
 
-    mapview.interaction.current.layer.L.changed();
+    interaction.current.layer.L.changed();
   }
 
   /**
@@ -273,7 +277,7 @@ export default function highlight(params, mapview = this) {
     // Compose candidate key from layerKey and featureID.
     const key = `${layerKey}!${featureID}`;
 
-    mapview.interaction.candidates[key] = { key, F, L };
+    interaction.candidates[key] = { key, F, L };
   }
 
   /**
@@ -299,24 +303,24 @@ export default function highlight(params, mapview = this) {
     // Reset cursor.
     mapview.Map.getTargetElement().style.cursor = 'auto';
 
-    clearTimeout(mapview.interaction.longClickTimeout);
+    clearTimeout(interaction.longClickTimeout);
 
-    if (mapview.interaction.longClick) {
-      mapview.interaction.longClickMethod(e, mapview);
+    if (interaction.longClick) {
+      interaction.longClickMethod(e, mapview);
       return;
     }
 
     // Limit click event to 600ms
-    if (mapview.interaction.clicked) return;
+    if (interaction.clicked) return;
 
-    mapview.interaction.clicked = setTimeout(() => {
-      mapview.interaction.clicked = null;
+    interaction.clicked = setTimeout(() => {
+      interaction.clicked = null;
     }, 600);
 
     // There is no current highlighted feature without pointerMove.
     // Simulate pointermove on the touch click coordinates.
     if (e.originalEvent.pointerType === 'touch') {
-      mapview.interaction.candidateKeys = new Set();
+      interaction.candidateKeys = new Set();
       e.type = 'touchClick';
       pointerMove(e);
       return;
@@ -325,26 +329,26 @@ export default function highlight(params, mapview = this) {
     // Remove any existing popup. e.g. Cluster select dialogue.
     mapview.popup(null);
 
-    // if there's a mapview.interaction.Click method, execute it.
-    if (typeof mapview.interaction.Click === 'function') {
+    // if there's an interaction.Click method, execute it.
+    if (typeof interaction.Click === 'function') {
       // Execute the Click method
-      mapview.interaction.Click(e);
+      interaction.Click(e);
       return;
     }
 
-    // if there's a mapview.interaction.noLocationClick method
+    // if there's an interaction.noLocationClick method
     if (
-      !mapview.interaction.current &&
-      typeof mapview.interaction.noLocationClick === 'function'
+      !interaction.current &&
+      typeof interaction.noLocationClick === 'function'
     ) {
       // Execute the noLocationClick method
-      mapview.interaction.noLocationClick(e);
+      interaction.noLocationClick(e);
       return;
     }
 
     // Get the feature from the current highlight.
-    if (mapview.interaction.current) {
-      mapview.interaction.getFeature(mapview.interaction.current);
+    if (interaction.current) {
+      interaction.getFeature(interaction.current);
     }
   }
 
@@ -362,20 +366,20 @@ export default function highlight(params, mapview = this) {
   */
   function clear() {
     // Highlight has already been cleared.
-    if (!mapview.interaction.current) return;
+    if (!interaction.current) return;
 
     mapview.infotip(null);
 
     mapview.Map.getTargetElement().style.cursor = 'auto';
 
     // Prevent highlight render.
-    delete mapview.interaction.current.layer.highlight;
+    delete interaction.current.layer.highlight;
 
-    mapview.interaction.current.layer.L.changed();
+    interaction.current.layer.L.changed();
 
     // Delete the current highlight feature after render.
     // The [feature] current.layer object is required for the featureStyle render.
-    delete mapview.interaction.current;
+    delete interaction.current;
   }
 
   /**
@@ -437,7 +441,7 @@ export default function highlight(params, mapview = this) {
       }
 
       // Features are not clustered in source.
-      mapp.location.nnearest({
+      void mapp.location.nnearest({
         feature: feature.F,
         layer: feature.layer,
         mapview,
@@ -463,8 +467,17 @@ export default function highlight(params, mapview = this) {
   Any popup will be removed from mapview.
 
   Event listener will be removed the mapview.Map element.
+
+  The interaction is only finished once. The mapview.interaction is deleted after the callback if it is still the finished interaction. A callback may have started a new interaction.
   */
   function finish() {
+    if (interaction.finished) return;
+
+    interaction.finished = true;
+
+    // A pending long click must not set the wait cursor after the finish.
+    clearTimeout(interaction.longClickTimeout);
+
     // Clear must be called before interaction is nulled.
     clear();
 
@@ -485,7 +498,9 @@ export default function highlight(params, mapview = this) {
       mouseleave,
     );
 
-    mapview.interaction.callback?.();
+    interaction.callback?.();
+
+    if (mapview.interaction === interaction) delete mapview.interaction;
   }
 }
 
