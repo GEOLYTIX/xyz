@@ -229,6 +229,28 @@ describe('Query: layer queries', () => {
     expect(res.data).toEqual([[2, 'POINT(2.3522 48.8566)', 'Paris']]);
   });
 
+  it('applies the viewport to the distinct_values template', async () => {
+    // The request method assigns the layer object to the params.
+    const params = () => ({
+      template: 'distinct_values',
+      layer: 'locations',
+      table: 'example.locations',
+      field: 'category',
+    });
+
+    const res = await request(params());
+
+    expect(res.data).toEqual([{ category: 'city' }, { category: 'office' }]);
+
+    // The viewport covers Berlin only.
+    const viewport = await request({
+      ...params(),
+      viewport: '10,50,15,55,4326',
+    });
+
+    expect(viewport.data).toEqual({ category: 'city' });
+  });
+
   it('applies the default layer filter and checks the layer tables', async () => {
     // The table is referenced in the cities layer tables.
     // The cluster label and style theme fields are accessible fields.

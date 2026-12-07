@@ -251,7 +251,7 @@ describe('ui/layers/panels/filter', () => {
         'Retailer',
       );
       expect(filter.card.querySelectorAll('input[type=checkbox]')).toHaveLength(
-        filter.in.length,
+        (await filter.distinct.values).length,
       );
 
       expect(layer.filter.clearAll.style.display).toBe('inline-block');
