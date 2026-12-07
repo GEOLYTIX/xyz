@@ -3,8 +3,11 @@
 
 The module exports the zoom interaction method which is bound to a mapview in the [decorator]{@link module:/mapview~decorate} method.
 
+@requires /mapview/interactions/finish
 @module /mapview/interactions/zoom
 */
+
+import finishCurrent from './finish.mjs';
 
 /**
 @function zoom
@@ -16,8 +19,9 @@ Defines the behaviour for a zoom interaction performed on the map.
 @param {mapview} mapview The mapview object to which the interaction will be added.
 */
 export default function zoom(params, mapview = this) {
-  // Finish the current interaction.
-  mapview.interaction?.finish();
+  // Finish the current interaction and any interaction started by its callback.
+  // The current interaction must not be overwritten if it could not be finished.
+  if (!finishCurrent(mapview)) return;
 
   mapview.interaction = {
     finish: finish,
@@ -29,6 +33,9 @@ export default function zoom(params, mapview = this) {
     // Spread params argument.
     ...params,
   };
+
+  // The finish method acts on its own interaction, which may no longer be the current mapview.interaction.
+  const interaction = mapview.interaction;
 
   mapview.interaction.Layer.getSource().clear();
 
@@ -55,14 +62,22 @@ export default function zoom(params, mapview = this) {
   mapview.Map.addInteraction(mapview.interaction.interaction);
 
   function finish() {
+    // The interaction is only finished once.
+    if (interaction.finished) return;
+
+    interaction.finished = true;
+
     mapview.Map.getTargetElement().style.cursor = 'auto';
 
-    mapview.Map.removeInteraction(mapview.interaction.interaction);
+    mapview.Map.removeInteraction(interaction.interaction);
 
-    mapview.Map.removeLayer(mapview.interaction.Layer);
+    mapview.Map.removeLayer(interaction.Layer);
 
-    mapview.interaction.Layer.getSource().clear();
+    interaction.Layer.getSource().clear();
 
-    mapview.interaction.callback?.();
+    interaction.callback?.();
+
+    // A callback may have started a new interaction.
+    if (mapview.interaction === interaction) delete mapview.interaction;
   }
 }
