@@ -13,11 +13,15 @@ import {
   changedFiles,
   commitConcepts,
   conceptLinks,
+  diffLines,
   freshness,
+  hunksBumpOnly,
   lostCoverage,
   malformedReport,
   mergeBase,
   parseArgs,
+  releaseVersion,
+  versionBumpOnly,
 } from './changed.mjs';
 
 const roots = [];
@@ -135,6 +139,154 @@ describe('knowledge freshness:', () => {
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'c');
     git('checkout', '-q', 'branch');
     expect(changedFiles(root, 'base')).toEqual(['apps/b.js']);
+  });
+
+  it('leaves out files whose only change is the release version bump', () => {
+    const root = fixture({
+      'package.json': '{\n  "name": "xyz",\n  "version": "v5.1.0"\n}\n',
+      'README.md': '**v5.1.0**\n\nText\n',
+      'apps/mapp/package.json':
+        '{\n  "version": "5.1.0",\n  "dependencies": {\n    "ol": "^10.8.0"\n  }\n}\n',
+      'apps/mapp/lib/mapp.mjs': "const mapp = {\n  version: '5.1.0',\n};\n",
+      'apps/a.js': 'const a = 1;\n',
+    });
+    const git = (...args) =>
+      execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+    git('init', '-q', '-b', 'base');
+    // A user config without the a/ and b/ diff prefixes must not change the result.
+    git('config', 'diff.noprefix', 'true');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'a');
+    git('checkout', '-qb', 'branch');
+    write(root, {
+      'package.json': '{\n  "name": "xyz",\n  "version": "v5.1.1"\n}\n',
+      'README.md': '**v5.1.1**\n\nText\n',
+      // The version bump and a dependency change in the same file count.
+      'apps/mapp/package.json':
+        '{\n  "version": "5.1.1",\n  "dependencies": {\n    "ol": "^10.9.0"\n  }\n}\n',
+      // The version bump and another change in the same line count.
+      'apps/mapp/lib/mapp.mjs':
+        "const mapp = {\n  version: '5.1.1', a: 1,\n};\n",
+      'apps/a.js': 'const a = 2;\n',
+    });
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'b');
+    expect(releaseVersion(root, 'base')).toBe('5.1.0');
+    expect(releaseVersion(root, 'HEAD')).toBe('5.1.1');
+    expect(changedFiles(root, 'base')).toEqual([
+      'apps/a.js',
+      'apps/mapp/lib/mapp.mjs',
+      'apps/mapp/package.json',
+    ]);
+  });
+
+  it('counts every changed file when the release version is unchanged', () => {
+    const root = fixture({
+      'package.json': '{\n  "version": "v5.1.0"\n}\n',
+      'README.md': '**v5.1.0**\n',
+    });
+    const git = (...args) =>
+      execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+    git('init', '-q', '-b', 'base');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'a');
+    git('checkout', '-qb', 'branch');
+    write(root, { 'README.md': '**v5.1.1**\n' });
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'b');
+    expect(changedFiles(root, 'base')).toEqual(['README.md']);
+  });
+
+  it('detects a diff which only bumps the release version', () => {
+    expect(
+      versionBumpOnly(
+        ['  "version": "v5.1.0",'],
+        ['  "version": "v5.1.1",'],
+        '5.1.0',
+        '5.1.1',
+      ),
+    ).toBe(true);
+    // A longer version which contains the release version is not replaced.
+    expect(
+      versionBumpOnly(
+        ['"ol": "^15.1.0"'],
+        ['"ol": "^15.1.1"'],
+        '5.1.0',
+        '5.1.1',
+      ),
+    ).toBe(false);
+    expect(
+      versionBumpOnly(['"5.1.0-rc.1"'], ['"5.1.1-rc.1"'], '5.1.0', '5.1.1'),
+    ).toBe(false);
+    expect(
+      versionBumpOnly(
+        ['"5.1.0+build.1"'],
+        ['"5.1.1+build.1"'],
+        '5.1.0',
+        '5.1.1',
+      ),
+    ).toBe(false);
+    // An added or removed line, an unchanged line, or no change count.
+    expect(versionBumpOnly(['5.1.0'], ['5.1.1', 'a'], '5.1.0', '5.1.1')).toBe(
+      false,
+    );
+    expect(versionBumpOnly(['a'], ['a'], '5.1.0', '5.1.1')).toBe(false);
+    expect(versionBumpOnly([], [], '5.1.0', '5.1.1')).toBe(false);
+    expect(versionBumpOnly(['5.1.0'], ['5.1.0'], '5.1.0', '5.1.0')).toBe(false);
+  });
+
+  it('pairs the version lines within each hunk', () => {
+    const bump = { removed: ["  v: '5.1.0',"], added: ["  v: '5.1.1',"] };
+    expect(hunksBumpOnly([bump, bump], '5.1.0', '5.1.1')).toBe(true);
+    // A line removed in one hunk and added, bumped, in another has moved.
+    expect(
+      hunksBumpOnly(
+        [
+          { removed: ["  v: '5.1.0',"], added: [] },
+          { removed: [], added: ["  v: '5.1.1',"] },
+        ],
+        '5.1.0',
+        '5.1.1',
+      ),
+    ).toBe(false);
+    expect(hunksBumpOnly([], '5.1.0', '5.1.1')).toBe(false);
+  });
+
+  it('collects the removed and added lines of each file of a diff', () => {
+    const diff = [
+      'diff --git a/a.md b/a.md',
+      'index 1..2 100644',
+      '--- a/a.md',
+      '+++ b/a.md',
+      '@@ -1 +1 @@',
+      '--- removed list item',
+      '+++ added list item',
+      'diff --git a/dir/b c.js b/dir/b c.js',
+      '--- a/dir/b c.js',
+      '+++ b/dir/b c.js',
+      '@@ -2,0 +3 @@',
+      '+x',
+      '@@ -5 +5,0 @@',
+      '-y',
+    ].join('\n');
+    expect(diffLines(diff)).toEqual(
+      new Map([
+        [
+          'a.md',
+          [
+            {
+              removed: ['-- removed list item'],
+              added: ['++ added list item'],
+            },
+          ],
+        ],
+        [
+          'dir/b c.js',
+          [
+            { removed: [], added: ['x'] },
+            { removed: ['y'], added: [] },
+          ],
+        ],
+      ]),
+    );
   });
 
   it('fails on a module which lost its concept and still exists', () => {

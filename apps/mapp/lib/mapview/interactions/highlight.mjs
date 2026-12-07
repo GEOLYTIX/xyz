@@ -437,7 +437,7 @@ export default function highlight(params, mapview = this) {
       }
 
       // Features are not clustered in source.
-      mapp.location.nnearest({
+      void mapp.location.nnearest({
         feature: feature.F,
         layer: feature.layer,
         mapview,
