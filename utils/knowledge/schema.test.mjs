@@ -402,6 +402,24 @@ describe('test workspaces:', () => {
       'apps/xyz/tests/assets/layer.json: layer.display: expected boolean, got string',
     ]);
   });
+
+  it('exempts a test data key only in its own fixture', () => {
+    const root = fixture();
+    const workspace = {
+      locale: { layers: { a: { infoj: [{ table: 'scratch' }] } } },
+    };
+    write(root, {
+      'apps/xyz/tests/assets/query_workspace.json': workspace,
+      'apps/mapp/tests/workspaces/_workspace.json': workspace,
+    });
+    const { undocumented } = checkTestWorkspaces(root, buildSchema(root));
+    expect([...undocumented]).toEqual([
+      [
+        'locale.layers.*.infoj[].table',
+        'apps/mapp/tests/workspaces/_workspace.json',
+      ],
+    ]);
+  });
 });
 
 describe('knowledge check with a workspace schema:', () => {

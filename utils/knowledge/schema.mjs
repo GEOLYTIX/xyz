@@ -638,16 +638,19 @@ function testObjects(root) {
 
 /**
 Keys which test workspaces use as test data, not as configuration, and
-which no concept documents.
+which no concept documents. Each key is only exempt in its own fixture, so
+the same key in any other workspace is still reported.
 */
-const TEST_DATA_KEYS = new Set([
+const TEST_DATA_KEYS = {
   // A marker which the getLayer test expects from locale.layer.
-  'locale.layer.locale_layer',
+  'apps/xyz/tests/assets/_workspace.json': ['locale.layer.locale_layer'],
   // A nested source of the workspace cache test.
-  'layer.nested',
+  'apps/xyz/tests/assets/cache_sources/shared_layer.json': ['layer.nested'],
   // A table named in the layer, which the query tests may not write to.
-  'locale.layers.*.infoj[].table',
-]);
+  'apps/xyz/tests/assets/query_workspace.json': [
+    'locale.layers.*.infoj[].table',
+  ],
+};
 
 /**
 Validate the repository test workspaces. Returns type errors and the
@@ -660,7 +663,7 @@ export function checkTestWorkspaces(root, schema) {
     const result = validateWorkspace(schema, value, def);
     errors.push(...result.errors.map((error) => `${label}: ${error}`));
     for (const path of result.undocumented.filter((p) => !templateContent(p)))
-      if (!TEST_DATA_KEYS.has(keyPattern(path)))
+      if (!TEST_DATA_KEYS[label]?.includes(keyPattern(path)))
         undocumented.set(keyPattern(path), label);
   }
   return { errors, undocumented };
