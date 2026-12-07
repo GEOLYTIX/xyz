@@ -93,7 +93,7 @@ theme, matches no feature.
 shows only the values present, with counts; `jenks` replaces graduated values
 with natural breaks, one per category. To follow the map extent, set
 `params.viewport` on vector layers, or `wkt_properties` on MVT layers. Another
-`distribution` is ignored.
+`distribution` is ignored. A failed distribution is logged; no legend is drawn.
 
 # Examples
 
