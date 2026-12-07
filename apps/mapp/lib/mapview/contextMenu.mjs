@@ -19,10 +19,13 @@ export default {
 @description
 This is a context menu for the modify interaction.
 It pushes the save and cancel options to the context menu.
+
+The context menu acts on the interaction of the modifyend event, which may no longer be the current mapview.interaction when an option is clicked.
 @param {Object} e The event object.
+@param {Object} [interaction=this.interaction] The modify interaction of the modifyend event.
 @returns {void}
 */
-function modify(e) {
+function modify(e, interaction = this.interaction) {
   e?.preventDefault?.();
 
   const menu = [];
@@ -31,20 +34,20 @@ function modify(e) {
     // Show save option in contextmenu
     mapp.utils.html`
     <li
-      onclick=${() => this.interaction.finish(this.interaction.getFeature())}>
+      onclick=${() => interaction.finish(interaction.getFeature())}>
       ${mapp.dictionary.save}`,
 
     // Add cancel option to contextmenu.
     mapp.utils.html`
     <li
-      onclick=${() => this.interaction.finish()}>
+      onclick=${() => interaction.finish()}>
       ${mapp.dictionary.cancel}`,
   );
 
   // Set context menu popup on last vertex.
   this.popup({
     content: mapp.utils.html.node`<ul>${menu}`,
-    coords: this.interaction.vertices[this.interaction.vertices.length - 1],
+    coords: interaction.vertices[interaction.vertices.length - 1],
   });
 }
 

@@ -25,7 +25,8 @@ export default function modify(params, mapview = this) {
   if (!finishCurrent(mapview)) return;
 
   const interaction = {
-    deleteCondition: (e) => deleteCondition(e, mapview),
+    // The delete vertex popup acts on its own interaction.
+    deleteCondition: (e) => deleteCondition(e, interaction, mapview),
 
     // The finish method acts on its own interaction, which may no longer be the current mapview.interaction.
     finish: (feature) => finish(feature, interaction, mapview),
@@ -39,7 +40,8 @@ export default function modify(params, mapview = this) {
       zIndex: Infinity,
     }),
 
-    modifyend: contextMenu.modify.bind(mapview),
+    // The context menu acts on its own interaction.
+    modifyend: (e) => contextMenu.modify.call(mapview, e, interaction),
 
     Style: [
       new ol.style.Style({
@@ -195,14 +197,15 @@ function getFeature(interaction, mapview) {
 @function deleteCondition
 @description Handles single-click events by displaying the vertex deletion action for eligible geometries.
 @param {object} e The interaction event object.
-@param {mapview} mapview
+@param {Object} interaction The modify interaction of the clicked feature.
+@param {mapview} mapview The mapview of the interaction.
 */
-function deleteCondition(e, mapview) {
+function deleteCondition(e, interaction, mapview) {
   if (e.type !== 'singleclick') return;
 
   const params = {};
 
-  params.geom = mapview.interaction.Feature.getGeometry();
+  params.geom = interaction.Feature.getGeometry();
 
   params.geomType = params.geom.getType();
 
@@ -216,7 +219,7 @@ function deleteCondition(e, mapview) {
   // Only allow to remove vertex on linestring with more than 2.
   if (params.geomType === 'LineString' && params.coords.length > 2) {
     params.content.push(mapp.utils.html`<li
-      onclick=${() => removeVertex(e, mapview)}>
+      onclick=${() => removeVertex(e, interaction, mapview)}>
       ${mapp.dictionary.delete_vertex}`);
   }
 
@@ -226,11 +229,11 @@ function deleteCondition(e, mapview) {
     closestRingLength(params.geom, e.coordinate) > 4
   ) {
     params.content.push(mapp.utils.html`<li
-      onclick=${() => removeVertex(e, mapview)}>
+      onclick=${() => removeVertex(e, interaction, mapview)}>
       ${mapp.dictionary.delete_vertex}`);
   }
 
-  multipolygon(e, mapview, params);
+  multipolygon(e, interaction, mapview, params);
 
   // Set popup
   mapview.popup({
@@ -266,17 +269,25 @@ function closestRingLength(polygon, coordinate) {
   return ringLength;
 }
 
-function removeVertex(e, mapview) {
-  mapview.interaction.interaction.removePoint();
-  mapview.interaction.vertices.push(
-    mapview.interaction.Feature.getGeometry().getClosestPoint(e.coordinate),
+/**
+@function removeVertex
+@description Removes the clicked vertex from the feature of the modify interaction and shows the save and cancel context menu.
+
+@param {Object} e The event object.
+@param {Object} interaction The modify interaction of the clicked feature.
+@param {mapview} mapview The mapview of the interaction.
+*/
+function removeVertex(e, interaction, mapview) {
+  interaction.interaction.removePoint();
+  interaction.vertices.push(
+    interaction.Feature.getGeometry().getClosestPoint(e.coordinate),
   );
   mapview.popup(null);
 
   // Display save/cancel popup.
-  mapview.interaction.interaction.dispatchEvent({
+  interaction.interaction.dispatchEvent({
     type: 'modifyend',
-    features: new ol.Collection([mapview.interaction.Feature]),
+    features: new ol.Collection([interaction.Feature]),
   });
 }
 
@@ -285,10 +296,11 @@ function removeVertex(e, mapview) {
 @description Adds the vertex deletion action when the selected polygon ring has enough vertices.
 
 @param {Object} e The event object.
+@param {Object} interaction The modify interaction of the clicked feature.
 @param {Object} mapview The mapview object.
 @param {Object} params The parameters object containing geometry information.
 */
-function multipolygon(e, mapview, params) {
+function multipolygon(e, interaction, mapview, params) {
   if (params.geomType !== 'MultiPolygon') return;
 
   params.clickedPolyIndex = -1;
@@ -310,7 +322,7 @@ function multipolygon(e, mapview, params) {
 
   if (params.ringLength > 4) {
     params.content.push(mapp.utils.html`<li
-    onclick=${() => removeVertex(e, mapview)}>
+    onclick=${() => removeVertex(e, interaction, mapview)}>
     ${mapp.dictionary.delete_vertex}`);
   }
 
@@ -328,19 +340,19 @@ function multipolygon(e, mapview, params) {
     );
 
     if (remaining.length === 0) {
-      // The last part is deleted. The finish method calls the callback with null. A callback may delete the mapview.interaction.
-      mapview.interaction.finish(null);
+      // The last part is deleted. The finish method calls the callback with null.
+      interaction.finish(null);
     } else {
       // Apply the filtered coordinates back to the geometry
       params.geom.setCoordinates(remaining.map((p) => p.getCoordinates()));
 
       // Refresh the visual display
-      mapview.interaction.source.clear();
-      mapview.interaction.source.addFeature(mapview.interaction.Feature);
+      interaction.source.clear();
+      interaction.source.addFeature(interaction.Feature);
 
-      mapview.interaction.interaction.dispatchEvent({
+      interaction.interaction.dispatchEvent({
         type: 'modifyend',
-        features: new ol.Collection([mapview.interaction.Feature]),
+        features: new ol.Collection([interaction.Feature]),
       });
     }
   }
