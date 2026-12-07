@@ -10,6 +10,10 @@
 - [Plugin authoring](plugins/authoring.md) adds a pitfall: a plugin with its
   own interaction starts it with `mapview.interactions.finish()` (#3179).
   [Locale plugins](workspace/locale/plugins.md) links the pitfall.
+- `pnpm knowledge:changed` leaves out a file whose every changed line only
+  replaces the release version of the root `package.json`, as
+  `pnpm bump:patch` writes it, so a release pull request passes without the
+  `knowledge-unaffected` label; see [knowledge checks](workflows/checks.md).
 
 ## 2026-12-02
 
