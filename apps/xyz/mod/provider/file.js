@@ -48,7 +48,7 @@ export default async function file(ref) {
     // Join the releative path with the import directory name to generate a path with platform specific separator as delimiter.
     const file = readFileSync(path);
 
-    if (path.match(/\.json$/i)) {
+    if (/\.json$/i.test(path)) {
       return JSON.parse(file, 'utf8');
     }
 
