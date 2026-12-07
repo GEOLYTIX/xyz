@@ -267,6 +267,8 @@ async function generateMinMax(layer, filter) {
     queryparams: {
       // The geom for the current zoom level of a layer with zoom level geoms is required for a viewport query.
       geom: true,
+      // The client srid is required for a viewport query, eg. MVT layers get srid 3857 only on the client.
+      srid: layer.srid,
       table: filterTable(layer),
       template: filter.minmax_query || 'field_minmax',
       field: filter.field,
@@ -515,6 +517,8 @@ function distinctValues(layer, filter) {
       field: filter.field,
       // The geom for the current zoom level of a layer with zoom level geoms is required for a viewport query.
       geom: true,
+      // The client srid is required for a viewport query, eg. MVT layers get srid 3857 only on the client.
+      srid: layer.srid,
       table: filterTable(layer),
       template: 'distinct_values',
     },

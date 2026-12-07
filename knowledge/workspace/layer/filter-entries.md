@@ -79,7 +79,8 @@ needs `type`, or it is skipped with a warning, as is an unknown type.[^panel]
 ## Behaviour
 
 - `in` and `ni` without a value array query the distinct values of the field
-  with the `distinct_values` template and the zoom level geom, filtered by
+  with the `distinct_values` template, the zoom level geom and the client
+  srid, filtered by
   the other current filters and, with `layer.filter.viewport`, by the
   viewport. A configured array is offered as is and never queried.[^filters]
 - Values are queried again on card creation or dropdown and searchbox focus,

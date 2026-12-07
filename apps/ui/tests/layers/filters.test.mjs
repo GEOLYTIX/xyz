@@ -686,6 +686,23 @@ describe('ui/layers/filters', () => {
       expect(values).toHaveLength(31);
     });
 
+    // https://github.com/GEOLYTIX/xyz/pull/3177 review by AlexanderGeere
+    it('sends the client srid of a layer without a workspace srid', async () => {
+      const layer = await retailPoints();
+
+      // An MVT layer without a workspace srid gets srid 3857 only on the client.
+      layer.srid = '3857';
+
+      const xhr = vi.spyOn(mapp.utils, 'xhr').mockResolvedValue(null);
+
+      await filters.distinctValues(layer, { field: 'fascia', type: 'in' });
+
+      const url = new URL(distinctQueries(xhr)[0][0]);
+
+      expect(url.searchParams.has('viewport')).toBe(true);
+      expect(url.searchParams.get('srid')).toBe('3857');
+    });
+
     it('does not keep a failed query', async () => {
       const layer = await retailPoints();
 
@@ -1210,6 +1227,25 @@ describe('ui/layers/filters', () => {
         expect.stringContaining('table=ne_10m_admin_0_countries'),
       );
       expect(filter).toMatchObject({ max: 20, min: 10 });
+    });
+
+    // https://github.com/GEOLYTIX/xyz/pull/3177 review by AlexanderGeere
+    it('sends the client srid of a layer without a workspace srid', async () => {
+      const layer = await retailPoints();
+
+      // An MVT layer without a workspace srid gets srid 3857 only on the client.
+      layer.srid = '3857';
+
+      const xhr = vi
+        .spyOn(mapp.utils, 'xhr')
+        .mockResolvedValue({ minmax: [10, 20] });
+
+      await filters.generateMinMax(layer, { field: 'pqi', type: 'integer' });
+
+      const url = new URL(xhr.mock.calls[0][0]);
+
+      expect(url.searchParams.has('viewport')).toBe(true);
+      expect(url.searchParams.get('srid')).toBe('3857');
     });
 
     it('queries the field_minmax template by default', async () => {

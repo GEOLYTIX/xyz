@@ -6,7 +6,8 @@
   values respect `layer.filter.viewport` and are queried again on card
   creation or dropdown and searchbox focus when the other filters, the
   viewport or the table changed. The distinct and min max queries send the
-  zoom level geom.
+  zoom level geom and the client srid, so an MVT layer without a workspace
+  srid can filter by the viewport.
 - `pnpm knowledge:changed` leaves out a file whose every changed line only
   replaces the release version of the root `package.json`, as
   `pnpm bump:patch` writes it, so a release pull request passes without the
