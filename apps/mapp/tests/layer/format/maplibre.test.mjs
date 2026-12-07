@@ -11,7 +11,7 @@ const MAPLIBRE = 'maplibre-gl@5.23.0';
 const MaplibreGL = await mapp.utils.esmImport(MAPLIBRE);
 
 /**
-The Mapbox tests request styles and tiles from the Mapbox API with an access token. The token is provided by the vitest config from the MAPBOX_ACCESS_TOKEN environment variable or one of Vite's .env files for the test mode in the repository root. The tests which require a token are skipped without a token. The invalid-token test always runs and requests the Mapbox API.
+The Mapbox tests request styles and tiles from the Mapbox API with an access token. The token is provided by the vitest config from the MAPBOX_ACCESS_TOKEN environment variable or one of Vite's .env files for the test mode in the repository root. The tests which request the Mapbox API, including the invalid-token test, are skipped without a token.
 
 The MAPBOX_STYLE_URL can be set to test another Mapbox style. The default is a Mapbox Studio style of our account.
 */
@@ -222,30 +222,31 @@ describe('maplibre', () => {
     );
   });
 
-  it('does not add a layer if the Mapbox API rejects the accessToken', async () => {
-    const xhr = vi.spyOn(mapp.utils, 'xhr');
+  // The Mapbox API tests request the Mapbox API and only run with a token. The Build and Release workflows don't provide the token, so a Mapbox outage can't fail a build or a release.
+  describe.skipIf(!token)('Mapbox API', () => {
+    it('does not add a layer if the Mapbox API rejects the accessToken', async () => {
+      const xhr = vi.spyOn(mapp.utils, 'xhr');
 
-    const { layer, map } = await maplibreLayer({
-      accessToken: 'pk.invalid',
-      style: { URL: styleURL },
+      const { layer, map } = await maplibreLayer({
+        accessToken: 'pk.invalid',
+        style: { URL: styleURL },
+      });
+
+      expect(layer).toBeUndefined();
+      expect(map).toBeUndefined();
+
+      const [url] = mapboxRequests(xhr);
+
+      expect(url).toMatch(/^https:\/\/api\.mapbox\.com\/styles\/v1\//);
+      expect(url).toContain('access_token=pk.invalid');
+
+      const response = await xhr.mock.results.at(-1).value;
+
+      expect(response).toBeInstanceOf(Error);
+      // The Mapbox API responds with 401 or 403, depending on the request origin.
+      expect(response.message).toMatch(/^HTTP 40[13]$/);
     });
 
-    expect(layer).toBeUndefined();
-    expect(map).toBeUndefined();
-
-    const [url] = mapboxRequests(xhr);
-
-    expect(url).toMatch(/^https:\/\/api\.mapbox\.com\/styles\/v1\//);
-    expect(url).toContain('access_token=pk.invalid');
-
-    const response = await xhr.mock.results.at(-1).value;
-
-    expect(response).toBeInstanceOf(Error);
-    // The Mapbox API responds with 401 or 403, depending on the request origin.
-    expect(response.message).toMatch(/^HTTP 40[13]$/);
-  });
-
-  describe.skipIf(!token)('Mapbox API', () => {
     // The Mapbox style, sprite, glyphs and tiles are requested from the Mapbox API.
     it(
       'loads the Mapbox style and tiles with the accessToken',
