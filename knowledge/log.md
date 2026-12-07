@@ -11,6 +11,12 @@
   schemas regenerated. The check fails on an unknown entry field, and the
   [authoring workflow](workflows/authoring.md) says to quote a description
   with a comma.
+- [Location editing](workspace/location/editing.md) notes when a `range`
+  entry shows the slider: for a value within `min` and `max`, inclusive, or
+  a `default`. An entry without a value shows the number input. Notes the
+  default `step`, and removes the pitfall on `entry.step`, which is fixed.
+- [Entry types](workspace/location/entry-types.md): `entry.step` also sets
+  the edit step unless `edit.step` is set.
 
 ## 2026-12-03
 
