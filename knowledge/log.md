@@ -63,6 +63,12 @@
 
 ## 2026-12-03
 
+- [Entry filters](workspace/layer/filter-entries.md): `in` and `ni` distinct
+  values respect `layer.filter.viewport` and are queried again on card
+  creation or dropdown and searchbox focus when the other filters, the
+  viewport or the table changed. The distinct and min max queries send the
+  zoom level geom and the client srid, so an MVT layer without a workspace
+  srid can filter by the viewport.
 - [Location editing](workspace/location/editing.md) notes that saving keeps an
   interaction started while the update is pending, and that a finished
   highlight, modify, draw or zoom interaction only removes its own listeners
