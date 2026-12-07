@@ -8,6 +8,12 @@
 - [Release builds](deployment/release-builds.md) notes that the root
   `turbo.json` hashes the variables which change test results, eg.
   `CLOUDINARY_URL`, so a cached run without the live tests is not replayed.
+- [Location editing](workspace/location/editing.md) notes when a `range`
+  entry shows the slider: for a value within `min` and `max`, inclusive, or
+  a `default`. An entry without a value shows the number input. Notes the
+  default `step`, and removes the pitfall on `entry.step`, which is fixed.
+- [Entry types](workspace/location/entry-types.md): `entry.step` also sets
+  the edit step unless `edit.step` is set.
 
 ## 2026-12-03
 
