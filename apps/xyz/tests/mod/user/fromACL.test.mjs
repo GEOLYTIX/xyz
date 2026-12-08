@@ -249,8 +249,14 @@ describe('acl', async () => {
       await expectAuthError(fromACL, req, res, 'missing_password');
     });
 
-    it('does not append to the access_log or write a session', async () => {
+    it('does not append to the access_log and reuses the stored session', async () => {
       aclMockFn.mockClear();
+      aclMockFn.mockImplementation((query, email) =>
+        mockAclRows(query, email).map((row) => ({
+          ...row,
+          session: 'stored-session',
+        })),
+      );
 
       globalThis.xyzEnv.USER_SESSION = true;
 
@@ -263,12 +269,51 @@ describe('acl', async () => {
       globalThis.xyzEnv.USER_SESSION = false;
 
       expect(result instanceof Error).toBeFalsy();
-      expect(result.session).toBeUndefined();
 
-      // Only the user is selected; neither the access_log nor the session is updated.
+      // A token signed from the user passes the session check.
+      expect(result.session).toBe('stored-session');
+
+      // Only the user and session are selected; neither the access_log nor the session is updated.
       expect(aclMockFn).toHaveBeenCalledTimes(1);
       expect(aclMockFn.mock.calls[0][0]).toMatch(/^\s*SELECT/);
+      expect(aclMockFn.mock.calls[0][0]).toMatch(/, session/);
       expect(aclMockFn.mock.calls[0][0]).not.toMatch(/access_log/);
+    });
+
+    it('writes a session if none is stored', async () => {
+      aclMockFn.mockClear();
+      aclMockFn.mockImplementation((query, email) =>
+        mockAclRows(query, email).map((row) => ({ ...row, session: null })),
+      );
+
+      globalThis.xyzEnv.USER_SESSION = true;
+
+      const { req, res } = createHeaderMocks(
+        `header@geolytix.co.uk:${VALID_AUTH_VALUE}`,
+      );
+
+      const result = await fromACL(req, { authorization: true });
+
+      globalThis.xyzEnv.USER_SESSION = false;
+
+      expect(typeof result.session).toBe('string');
+      expect(aclMockFn).toHaveBeenCalledTimes(2);
+      expect(aclMockFn.mock.calls[0][0]).not.toMatch(/access_log/);
+      expect(aclMockFn.mock.calls[1][0]).toMatch(/SET session/);
+    });
+
+    it('does not select the session without USER_SESSION', async () => {
+      aclMockFn.mockClear();
+
+      const { req, res } = createHeaderMocks(
+        `header@geolytix.co.uk:${VALID_AUTH_VALUE}`,
+      );
+
+      const result = await fromACL(req, { authorization: true });
+
+      expect(result.session).toBeUndefined();
+      expect(aclMockFn).toHaveBeenCalledTimes(1);
+      expect(aclMockFn.mock.calls[0][0]).not.toMatch(/session/);
     });
 
     it('a login appends to the access_log and writes a session', async () => {

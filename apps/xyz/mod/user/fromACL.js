@@ -113,7 +113,9 @@ async function fromACL(req, options = {}) {
 @description
 Retrieves the user from the ACL and updates the access_log property.
 
-A request with authorization header credentials is not appended to the access_log, and does not write a new session key to the ACL. The credentials are checked on every header request; logging them or replacing the session would grow the access_log with every request and log the same user out of a browser session when `xyzEnv.USER_SESSION` is enabled.
+A request with authorization header credentials is not appended to the access_log, and does not replace the session key in the ACL. The credentials are checked on every header request; logging them or replacing the session would grow the access_log with every request and log the same user out of a browser session when `xyzEnv.USER_SESSION` is enabled.
+
+With `xyzEnv.USER_SESSION` enabled a header request selects the stored session key and assigns it to the user, so a token signed from the user, eg. by [/api/user/token]{@link module:/user/token}, passes the session check. A new session key is only written if none is stored.
 
 Will call userExpiry method to check whether user approval has expired.
 
@@ -134,7 +136,10 @@ Returns a validated user object or Error.
 */
 
 async function getUser(request) {
-  const fields = `email, roles, language, blocked, approved, approved_by, verified, admin, password${xyzEnv.APPROVAL_EXPIRY ? ', expires_on' : ''}`;
+  // A header request reuses the stored session key.
+  const selectSession = xyzEnv.USER_SESSION && request.authorization;
+
+  const fields = `email, roles, language, blocked, approved, approved_by, verified, admin, password${xyzEnv.APPROVAL_EXPIRY ? ', expires_on' : ''}${selectSession ? ', session' : ''}`;
 
   // Header requests select the user, logins update the access_log and return the user record matched by email.
   let rows = await acl(
@@ -202,7 +207,12 @@ async function getUser(request) {
     delete user.password;
 
     // A header request must not replace the session of a browser login.
-    if (xyzEnv.USER_SESSION && !request.authorization) {
+    if (selectSession && user.session) return user;
+
+    // A login, or a header request for a user without a stored session, gets a new session key.
+    delete user.session;
+
+    if (xyzEnv.USER_SESSION) {
       // Create a random session token.
       user.session = randomBytes(10).toString('hex');
 

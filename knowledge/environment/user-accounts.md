@@ -39,7 +39,9 @@ ACL and in the user token. Every request with a token from a cookie is checked
 against the ACL key, so a login on another device ends the previous session.
 Checked keys are kept in process memory to save ACL queries. API key requests
 with a `token` parameter are not checked. Requests with an `Authorization`
-header do not write a new key, so they do not end the browser session. Any non-empty value enables it,
+header do not write a new key, so they do not end the browser session. They
+reuse the stored key, and write one only if none is stored, so a token from
+`/api/user/token` passes the session check. Any non-empty value enables it,
 including `false`.
 
 ## Failed logins

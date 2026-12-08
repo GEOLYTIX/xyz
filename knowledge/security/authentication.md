@@ -45,7 +45,10 @@ instance it is redirected to the login, `${DIR}${AUTH_PATH}/login`
    The credentials split on the first `:`, so a password may contain one. A
    header request is not a login: it is not appended to the `access_log` and
    does not replace the `USER_SESSION` key, so a script with HTTP Basic
-   credentials does not log the same user out of the browser. Wrong passwords
+   credentials does not log the same user out of the browser. The user
+   carries the stored key, so a token from `/api/user/token` passes the
+   session check as a `token` param and as the cookie it is re-issued as; a
+   key is only written if none is stored. Wrong passwords
    still count as failed attempts. A POST to `/api/user/login` is always a
    login, also when its credentials are sent in an `Authorization` header.
 2. A `token` request param, else the cookie named after `TITLE`. The JWT is
