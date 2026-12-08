@@ -2,6 +2,20 @@
 
 ## 2026-12-04
 
+- [Locales](workspace/locales.md) notes that a locale request with `layers`
+  composes the layers concurrently, in the order of the layer keys, so layer
+  composition must not depend on another layer of the locale. The locales
+  list, nested locales list and the admin compose, test and scopes methods
+  compose sibling locales concurrently as well.
+- [Workspace source and cache](environment/workspace.md) adds
+  `PROVIDER_CONCURRENCY`, which limits concurrent source provider requests,
+  default `12`, with the benchmarks behind the default, and
+  `PROVIDER_TIMEOUT`, which aborts a source request that does not answer,
+  default 30 seconds.
+- [Sources and signers](environment/sources-and-signers.md) notes that
+  provider requests share the `PROVIDER_CONCURRENCY` limit.
+- [Locales](workspace/locales.md) notes that nested locale composition
+  leaves the `locale` param of the request unchanged.
 - [Entry types](workspace/location/entry-types.md) documents
   `suffix_date` of the `image` and `images` entries, which appends the upload
   time to the `public_id` of an uploaded image unless it is `false`.
