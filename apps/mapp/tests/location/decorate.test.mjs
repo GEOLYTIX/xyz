@@ -205,7 +205,8 @@ describe('location decorate', () => {
     expect(mapview.interaction.type).toBe('modify');
 
     delete mapview.interaction;
-  });});
+  });
+});
 
 /**
 Gets a location for a new record in the scratch_location table. Each test has its own record, because all test files of a run share the devdb.
