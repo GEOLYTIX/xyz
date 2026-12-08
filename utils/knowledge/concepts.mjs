@@ -89,6 +89,7 @@ const ENTRY_FIELDS = [
   'maximum',
   'open',
   'ref',
+  'repeatable',
 ];
 
 const rethrow = (error) => {
@@ -236,7 +237,7 @@ const failure = (entry) => (message) => {
   throw new Error(`${KEYS}: ${entry.key} ${message}`);
 };
 
-/** Throw on a malformed pattern, minimum, maximum, open or required field. */
+/** Throw on a malformed pattern, minimum, maximum, open, repeatable or required field. */
 function checkConstraints(entry, types) {
   const fail = failure(entry);
   if (entry.pattern !== undefined) {
@@ -257,6 +258,14 @@ function checkConstraints(entry, types) {
   if (entry.open !== undefined && entry.open !== true)
     fail('open must be true');
   if (entry.open && !types.includes('object')) fail('open needs type object');
+  if (entry.repeatable !== undefined && entry.repeatable !== true)
+    fail('repeatable must be true');
+  // An array of the object form, eg. style.icon; a ref already has its items.
+  if (
+    entry.repeatable &&
+    (!types.includes('object') || !types.includes('array') || entry.ref)
+  )
+    fail('repeatable needs types object and array, without ref');
   checkRequired(entry);
 }
 

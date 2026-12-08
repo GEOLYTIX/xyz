@@ -114,6 +114,18 @@ describe('workspace keys:', () => {
       ],
       ['  - { key: layer.z, type: object, open: 1 }', /open must be true/],
       ['  - { key: layer.z, type: string, open: true }', /open needs type/],
+      [
+        '  - { key: layer.z, type: object, repeatable: 1 }',
+        /repeatable must be true/,
+      ],
+      [
+        '  - { key: layer.z, type: object, repeatable: true }',
+        /repeatable needs types object and array/,
+      ],
+      [
+        '  - { key: layer.z, type: [object, array], ref: style, repeatable: true }',
+        /without ref/,
+      ],
       ['  - { key: layer.z, type: string, required: [a] }', /required must be/],
       [
         '  - { key: layer.z, type: string, required: { when: [a] } }',

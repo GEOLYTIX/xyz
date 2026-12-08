@@ -1,10 +1,9 @@
 /**
 ## /utils/knowledge/ajv
 
-Validate workspaces against the generated schemas with Ajv, a standard JSON
-Schema 2020-12 validator. The differential test runs the same values through
-validateWorkspace and Ajv, so the schemas published with the bundle cannot
-drift from the internal validator.
+Compile the generated workspace schemas with Ajv, a standard JSON Schema
+2020-12 validator. validateWorkspace in schema.mjs uses it and translates its
+errors, so the knowledge check validates with the schemas it publishes.
 
 Ajv rejects unknown keywords (strictSchema). The x-xyz annotations are
 registered as keywords without validation, so any other unknown keyword in a
@@ -38,13 +37,16 @@ validated on its own is closed like a reference to it, as in
 validateWorkspace.
 
 @param {Object} schema A schema from buildSchema.
+@param {Object} [options]
+@param {boolean} [options.verbose] Add the data, schema and parent schema to each error.
 @returns {Function} (value, def) => { valid, errors } with the Ajv errors.
 */
-export function ajvValidator(schema) {
+export function ajvValidator(schema, { verbose = false } = {}) {
   const ajv = new Ajv2020({
     allErrors: true,
     strictSchema: true,
     strictTypes: false,
+    verbose,
   });
   for (const keyword of ANNOTATIONS) ajv.addKeyword(keyword);
   ajv.addSchema(schema);

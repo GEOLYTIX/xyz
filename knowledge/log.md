@@ -11,6 +11,13 @@
   alternative to a layer `table`, as the checker already treated it.
 - [Monorepo](architecture/monorepo.md) lists Ajv among the root development
   dependencies.
+- [Checks](workflows/checks.md): the checker validates with Ajv and
+  translates its errors; a walk reports undocumented keys (#3157). A missing
+  key is listed before the errors of its object's keys. Requirements are not
+  reported below an object which merges a template.
+- [Authoring](workflows/authoring.md): `repeatable: true` checks the items of
+  an array as the key's object form; [icons](workspace/layer/style/icons.md)
+  marks `style.icon`.
 
 ## 2026-12-04
 

@@ -3649,7 +3649,206 @@
               "unevaluatedProperties": false
             },
             {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "anchor": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Icon anchor as [x, y] fractions of the icon size.",
+                    "default": [
+                      0.5,
+                      0.5
+                    ]
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Marker colour of the markerLetter symbol."
+                  },
+                  "colorDot": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Dot colour of the markerColor symbol."
+                  },
+                  "colorMarker": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Marker colour of the markerColor symbol."
+                  },
+                  "fillColor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Fill of the dot, target, triangle, square, diamond and semiCircle symbols."
+                  },
+                  "layers": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/icons.md"
+                    },
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Inner rings of the dot-like symbols, a map of size fractions (0 to 1) to colours."
+                  },
+                  "letter": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Text in the markerLetter symbol."
+                  },
+                  "scale": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "default": 1
+                  },
+                  "strokeColor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Ring colour of the circle symbol.",
+                    "default": "#333"
+                  },
+                  "strokeWidth": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Ring width of the circle symbol.",
+                    "minimum": 0,
+                    "default": 1
+                  },
+                  "substitute": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/icons.md"
+                    },
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Map of strings in the SVG template to their replacements."
+                  },
+                  "svg": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "deprecated": true,
+                    "x-xyz-deprecated": "style.icon.url"
+                  },
+                  "template": {
+                    "type": "string",
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Key of a locale.svgTemplates entry drawn by the template type.",
+                    "x-xyz-required": {
+                      "when": {
+                        "style.icon.type": "template"
+                      }
+                    }
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "The mapp.utils.svgSymbols method drawn when the icon has no url. Plugins add values to the registry; see plugins/extension-points.md.",
+                    "examples": [
+                      "dot",
+                      "target",
+                      "triangle",
+                      "square",
+                      "diamond",
+                      "semiCircle",
+                      "markerLetter",
+                      "markerColor",
+                      "circle",
+                      "template"
+                    ],
+                    "default": "dot"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Image or SVG URL; takes precedence over type."
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "template"
+                          ]
+                        },
+                        "template": false
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "template"
+                      ],
+                      "properties": {
+                        "template": {
+                          "not": {
+                            "type": "null"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ],
+                "unevaluatedProperties": false
+              }
             },
             {
               "type": "null"

@@ -105,12 +105,15 @@ The examples are API smoke tests. They run as an anonymous user, do not query
 editing or dataview plugins. The schemas check a workspace before template
 composition, and `formats` and `requires` are not enforced.
 
-`pnpm knowledge:test` also runs the checker and Ajv 2020, a standard
-validator, on the test workspaces with their file templates, each example and
-the combined workspace, and on the locales and layers of each. Both must pass
-or both fail, against each schema. The unit fixtures of the checker run
-through Ajv the same way. Ajv rejects any unknown keyword other than the
-`x-xyz-*` annotations.
+The checker validates with Ajv 2020, a standard validator, so it enforces
+the schemas it publishes. It translates Ajv's errors into the messages above
+and walks the schema for keys no concept documents, since JSON Schema also
+reports a documented key as unevaluated next to an error. It does not report
+a requirement of an object below one with a `template` or `templates` key,
+which Ajv on its own does. `pnpm knowledge:test` checks that the checker and
+Ajv agree on pass or fail for the test workspaces, each example, the combined
+workspace and their locales and layers, and for the checker's unit fixtures.
+Ajv rejects any unknown keyword other than the `x-xyz-*` annotations.
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:

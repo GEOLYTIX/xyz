@@ -372,14 +372,15 @@ describe('workspace schema:', () => {
       }),
     ).toEqual([]);
     // Without a locale.layer the layer is checked as composed; a type error
-    // found by the requirements and by the partial layer is reported once.
+    // found by the requirements and by the partial layer is reported once,
+    // after the missing key of its object.
     expect(
       errors({
         locales: { uk: { layers: { a: { ...layer, opacity: 2 } } } },
       }),
     ).toEqual([
-      'locales.uk.layers.a.opacity: 2 is greater than 1',
       'locales.uk.layers.a: missing name',
+      'locales.uk.layers.a.opacity: 2 is greater than 1',
     ]);
   });
 
@@ -408,6 +409,64 @@ describe('workspace schema:', () => {
       ]);
       expect(errors('#fff')).toEqual([]);
     }
+  });
+
+  it('checks the items of a repeatable key as its object form', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: style.fillColor, type: string }',
+        [
+          '  - { key: style.fillColor, type: string }',
+          '  - { key: style.icon, type: [object, array], repeatable: true }',
+          '  - { key: style.icon.type, type: string, enum: [dot] }',
+        ].join('\n'),
+      ),
+    );
+    for (const strict of [false, true]) {
+      const schema = buildSchema(root, { strict });
+      const errors = (icon) =>
+        validateWorkspace(
+          schema,
+          { name: 'a', style: { default: { icon } } },
+          'layer',
+        ).errors;
+      expect(errors({ type: 'dot' })).toEqual([]);
+      expect(errors([{ type: 'dot' }, { type: 'bogus' }])).toEqual([
+        'layer.style.default.icon[1].type: expected one of "dot", got "bogus"',
+      ]);
+    }
+  });
+
+  it('exempts objects below one which merges a template from requirements', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: entry.field, type: string }',
+        [
+          '  - { key: entry.field, type: string, required: true }',
+          '  - { key: entry.label, type: string }',
+          '  - { key: workspace.templates, type: object }',
+        ].join('\n'),
+      ),
+    );
+    const strict = buildSchema(root, { strict: true });
+    const entry = { label: 'Name' };
+    // The template may supply the field of the entry. Ajv on its own, with
+    // the published schema, still reports it.
+    expect(
+      validate(strict, { template: 'base', infoj: [entry] }, 'layer').errors,
+    ).toEqual([]);
+    expect(
+      validateWorkspace(strict, { name: 'a', infoj: [entry] }, 'layer').errors,
+    ).toEqual(['layer.infoj[0]: missing field']);
+    // The templates of the workspace are its registry, not a merge.
+    expect(
+      validateWorkspace(strict, {
+        templates: {},
+        locale: { layers: { a: { name: 'a', infoj: [entry] } } },
+      }).errors,
+    ).toEqual(['locale.layers.a.infoj[0]: missing field']);
   });
 
   it('generalises concrete paths', () => {

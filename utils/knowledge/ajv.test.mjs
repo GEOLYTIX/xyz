@@ -67,7 +67,12 @@ function verdicts({ schema, ajv }, value, def) {
   };
 }
 
-describe('Ajv differential:', () => {
+/**
+validateWorkspace decides with Ajv, then translates its errors and walks the
+keys. Both must leave Ajv's verdict unchanged: no error may be dropped and no
+documented key reported, outside the template exemption.
+*/
+describe('validateWorkspace and Ajv:', () => {
   const objects = corpus();
 
   it('covers the test workspaces, examples and combined workspace', () => {
@@ -75,7 +80,7 @@ describe('Ajv differential:', () => {
   });
 
   for (const target of SCHEMAS) {
-    it(`agrees with validateWorkspace on the ${target.name} schema`, () => {
+    it(`agree on pass or fail on the ${target.name} schema`, () => {
       const disagreements = objects
         .map(([label, value, def]) => ({
           label,
@@ -160,6 +165,23 @@ const CASES = [
     strict: false,
   },
   {
+    name: 'an icon of an icon array is checked as an icon',
+    workspace: {
+      locale: {
+        layers: {
+          a: {
+            ...LAYER,
+            style: {
+              default: { icon: [{ type: 'dot' }, { type: 'template' }] },
+            },
+          },
+        },
+      },
+    },
+    open: true,
+    strict: false,
+  },
+  {
     name: 'a theme category icon is checked as a style icon',
     workspace: {
       locale: {
@@ -182,7 +204,7 @@ const CASES = [
   },
 ];
 
-describe('Ajv differential cases:', () => {
+describe('validateWorkspace and Ajv cases:', () => {
   for (const { name, workspace, ...expected } of CASES) {
     // JSON drops undefined keys, as a workspace file would.
     const value = JSON.parse(JSON.stringify(workspace));

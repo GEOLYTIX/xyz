@@ -59,8 +59,7 @@ x-xyz-keys:
   keys of the MAPP format registry; `requires` are keys a concept owns. Both
   are advisory schema annotations; use `required` where the code fails.
 - `description` says what the key does, `enum` lists its only valid values,
-  and `deprecated` is `true` or names the replacement key. They are generated
-  into the schema, which rejects a value outside the `enum`.
+  which the schema enforces, and `deprecated` is `true` or names its successor.
 - `examples` lists the known values of a key which selects a method from a
   registry plugins extend, eg. `layer.format` or `entry.type`; the schema
   accepts other values. Use `enum` only for a set plugins cannot extend. See
@@ -71,14 +70,15 @@ x-xyz-keys:
 - `required` is `true`, or names the sibling values which make the key
   required (`when`) and the sibling keys which satisfy it instead (`or`):
   `{ key: layer.URI, type: string, required: { when: { layer.format: tiles } } }`.
-  It describes the composed object, so objects with a `template` or
-  `templates` key, and layers of a locale with a `locale.layer`, are exempt.
+  It describes the composed object: objects with a `template` or `templates`
+  key or inside one, and layers of a locale with a `locale.layer`, are exempt.
   Optional keys accept `null`, which XYZ treats as unset; required keys do not.
 - `open: true` keeps a documented object open in the strict schema, eg. for
   library options. An object with no documented keys is always open.
-- `ref` names the root whose keys the value has, eg.
-  `{ key: locale.layers.*, type: object, ref: layer }`. For an array the
-  items have them; a style category is `ref: style`.
+- `repeatable: true` lets a key of types object and array also be an array of
+  its object form, eg. `style.icon`; without it the array items are open.
+- `ref` names the root whose keys the value, or the items of an array, have,
+  eg. `ref: layer` on `locale.layers.*`, `ref: style` on a style category.
 - Each key has exactly one owner; the checker fails on a second.
 
 Constrain only what the code enforces or fails on, and cite it in the body.
