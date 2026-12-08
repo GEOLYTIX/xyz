@@ -6,7 +6,9 @@
   Ajv 2020 on the test workspaces, examples and combined workspace, and they
   must agree on pass or fail (#3157). The checker now checks a key which a
   `$ref` and its sibling properties both declare against both, as JSON Schema
-  does, eg. `theme.categories[].icon` as a style icon.
+  does, eg. `theme.categories[].icon` as a style icon. In the strict schema a
+  `null` key no longer meets a requirement, eg. `features: null` is not an
+  alternative to a layer `table`, as the checker already treated it.
 - [Monorepo](architecture/monorepo.md) lists Ajv among the root development
   dependencies.
 

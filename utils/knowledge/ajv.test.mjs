@@ -150,6 +150,16 @@ const CASES = [
     strict: true,
   },
   {
+    name: 'a null alternative does not meet a requirement',
+    workspace: {
+      locale: {
+        layers: { a: { ...LAYER, table: undefined, features: null } },
+      },
+    },
+    open: true,
+    strict: false,
+  },
+  {
     name: 'a theme category icon is checked as a style icon',
     workspace: {
       locale: {

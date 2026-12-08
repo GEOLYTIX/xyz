@@ -20,7 +20,8 @@ reference a partial definition without the requirements. Neither schema
 resolves templates or merges; validating the composed workspace is a
 follow-up. Optional keys accept null, which XYZ treats as unset because a
 merge copies it over a template value; required keys and object or array map
-entries, eg. a layer of a locale, do not.
+entries, eg. a layer of a locale, do not. A null key does not meet a
+requirement, eg. features: null is not an alternative to a layer table.
 
 Both use only type, enum, pattern, minimum, maximum, properties, items,
 additionalProperties, unevaluatedProperties, required, $ref, anyOf, allOf and
@@ -157,6 +158,16 @@ function annotations(entry) {
 }
 
 /**
+A key which is present and not null. JSON Schema required counts a null
+value as present, but XYZ treats it as unset, eg. an optional alternative
+such as features: null does not meet the table requirement of a layer.
+*/
+const presentKey = (name) => ({
+  required: [name],
+  properties: { [name]: { not: { type: 'null' } } },
+});
+
+/**
 The if/then rules of the required children of an object node. The condition
 names the sibling values of `when` and excludes objects which merge a
 template.
@@ -180,8 +191,8 @@ function requiredRules(node) {
     const names = [name, ...rule.or.map(keyName)];
     const then =
       names.length === 1
-        ? { required: names }
-        : { anyOf: names.map((option) => ({ required: [option] })) };
+        ? presentKey(names[0])
+        : { anyOf: names.map(presentKey) };
     rules.push({ if: condition, then });
   }
   return rules;

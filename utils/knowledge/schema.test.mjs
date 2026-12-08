@@ -301,7 +301,12 @@ describe('workspace schema:', () => {
         properties: { format: { enum: ['wkt', 'mvt'] }, template: false },
         required: ['format'],
       },
-      then: { anyOf: [{ required: ['table'] }, { required: ['tables'] }] },
+      then: {
+        anyOf: ['table', 'tables'].map((name) => ({
+          required: [name],
+          properties: { [name]: { not: { type: 'null' } } },
+        })),
+      },
     });
     const errors = (layer) => validateWorkspace(strict, layer, 'layer').errors;
     // A required key does not accept null.
@@ -311,6 +316,10 @@ describe('workspace schema:', () => {
       'layer.name: expected string, got null',
     ]);
     expect(errors({ format: 'wkt', name: 'a', tables: {} })).toEqual([]);
+    // An optional alternative accepts null, which does not meet the requirement.
+    expect(errors({ format: 'wkt', name: 'a', tables: null })).toEqual([
+      'layer: missing table or tables (required when format is "wkt" or "mvt")',
+    ]);
     expect(errors({ name: 'a' })).toEqual([]);
     // An object which merges a template may take the keys from it.
     expect(errors({ format: 'wkt', template: 'base' })).toEqual([]);
