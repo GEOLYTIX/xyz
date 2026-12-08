@@ -112,10 +112,14 @@ The checker validates with Ajv 2020, a standard validator, so it enforces
 the schemas it publishes. It translates Ajv's errors into the messages above
 and walks the schema for keys no concept documents, since JSON Schema also
 reports a documented key as unevaluated next to an error. It does not report
-a requirement of an object below one with a `template` or `templates` key,
-which Ajv on its own does. `pnpm knowledge:test` checks that the checker and
-Ajv agree on pass or fail for the test workspaces, each example, the combined
-workspace and their locales and layers, and for the checker's unit fixtures.
+a requirement at any depth below an object with a `template` or `templates`
+key, which Ajv on its own does, whether or not the template supplies the key;
+composed validation, below, reports what it does not. Types, enums and
+undocumented keys are still checked, and the workspace's `templates` registry
+exempts nothing. `pnpm knowledge:test` checks that the translation and walk
+preserve Ajv's verdict on the test workspaces, examples, combined workspace,
+their locales and layers, and the unit fixtures. Pinned cases with an expected
+verdict and messages check the schema semantics, eg. mixed errors.
 Ajv rejects any unknown keyword other than the `x-xyz-*` annotations.
 
 The schemas check a workspace before template composition. `knowledge:check`

@@ -68,9 +68,11 @@ function verdicts({ schema, ajv }, value, def) {
 }
 
 /**
-validateWorkspace decides with Ajv, then translates its errors and walks the
-keys. Both must leave Ajv's verdict unchanged: no error may be dropped and no
-documented key reported, outside the template exemption.
+Verdict preservation, not an independent validation: validateWorkspace
+decides with Ajv, then translates its errors and walks the keys. Both must
+leave Ajv's verdict unchanged: no error may be dropped and no documented key
+reported, outside the template exemption. The schema semantics are pinned by
+the cases below, whose verdicts and messages are written out.
 */
 describe('validateWorkspace and Ajv:', () => {
   const objects = corpus();
@@ -106,8 +108,9 @@ const LAYER = {
 const { qID, srid, ...withoutQID } = LAYER;
 
 /**
-Cases where the validators diverged, or which the strict schema fixed, with
-the verdict of the open and the strict schema.
+Cases where the validators diverged, which the strict schema fixed, or which
+pin an important constraint, with the verdict of the open and the strict
+schema, and optionally the strict messages.
 */
 const CASES = [
   // Fixed in 446d81e72.
@@ -202,10 +205,61 @@ const CASES = [
     open: false,
     strict: false,
   },
+  // Important constraints, with their messages.
+  {
+    name: 'a required key is not null',
+    workspace: { locale: { layers: { a: { ...LAYER, format: null } } } },
+    open: false,
+    strict: false,
+    errors: [
+      'locale.layers.a: missing format',
+      'locale.layers.a.format: expected string, got null',
+    ],
+  },
+  {
+    name: 'a key set by a sibling is required',
+    workspace: {
+      locale: {
+        layers: { a: { ...LAYER, geom: undefined, draw: { point: true } } },
+      },
+    },
+    open: true,
+    strict: false,
+    errors: ['locale.layers.a: missing geom (required when draw is set)'],
+  },
+  {
+    name: 'an enum and a type union',
+    workspace: {
+      locale: { layers: { a: { ...LAYER, srid: 1.5, display: 'yes' } } },
+    },
+    open: false,
+    strict: false,
+    errors: [
+      'locale.layers.a.srid: expected string or integer, got number',
+      'locale.layers.a.display: expected boolean, got string',
+    ],
+  },
+  {
+    name: 'mixed errors: a missing key, a wrong type and an undocumented key',
+    workspace: {
+      locale: {
+        layers: {
+          a: { ...LAYER, qID: undefined, zIndex: 'x', colour: 'red' },
+        },
+      },
+    },
+    open: false,
+    strict: false,
+    errors: [
+      'locale.layers.a: missing qID (required when format is "wkt" or "geojson" or "cluster" or "vector")',
+      'locale.layers.a.zIndex: expected integer, got string',
+      'locale.layers.a.colour: not allowed; no concept documents it',
+    ],
+  },
 ];
 
 describe('validateWorkspace and Ajv cases:', () => {
-  for (const { name, workspace, ...expected } of CASES) {
+  for (const { name, workspace, errors, ...expected } of CASES) {
     // JSON drops undefined keys, as a workspace file would.
     const value = JSON.parse(JSON.stringify(workspace));
     for (const target of SCHEMAS) {
@@ -217,5 +271,9 @@ describe('validateWorkspace and Ajv cases:', () => {
         });
       });
     }
+    if (errors)
+      it(`${name} (strict messages)`, () => {
+        expect(verdicts(SCHEMAS[1], value).errors).toEqual(errors);
+      });
   }
 });

@@ -83,6 +83,16 @@ describe('validateComposed:', () => {
     ]);
   });
 
+  it('fails a nested key which the template does not supply', async () => {
+    // Before composition the theme is below a layer with a template, which
+    // exempts it from requirements whether or not the template supplies them.
+    const { errors } = await composed(LAYER, {
+      template: 'base',
+      style: { theme: { field: 'type' } },
+    });
+    expect(errors).toEqual(['locales.uk.layers.a.style.theme: missing type']);
+  });
+
   it('fails a layer whose template source is missing', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'xyz-compose-'));
     dirs.push(dir);

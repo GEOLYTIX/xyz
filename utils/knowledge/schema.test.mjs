@@ -435,6 +435,12 @@ describe('workspace schema:', () => {
         'layer.style.default.fillColor: expected string, got integer',
       ]);
       expect(errors('#fff')).toEqual([]);
+      // The type union of the sibling only replaces the type errors of its
+      // own branches; the independent type of the definition still reports.
+      expect(errors(true)).toEqual([
+        'layer.style.default.fillColor: expected string or number, got boolean',
+        'layer.style.default.fillColor: expected string, got boolean',
+      ]);
     }
   });
 
@@ -507,6 +513,8 @@ describe('workspace schema:', () => {
           '  - { key: entry.field, type: string, required: true }',
           '  - { key: entry.label, type: string }',
           '  - { key: workspace.templates, type: object }',
+          '  - { key: locale.template, type: string }',
+          '  - { key: layer.templates, type: array }',
         ].join('\n'),
       ),
     );
@@ -527,6 +535,28 @@ describe('workspace schema:', () => {
         locale: { layers: { a: { name: 'a', infoj: [entry] } } },
       }).errors,
     ).toEqual(['locale.layers.a.infoj[0]: missing field']);
+    // Through arrays and any depth: an entry of a layer of a locale which
+    // merges a template, and of a layer with a templates array.
+    expect(
+      validate(strict, {
+        locale: { template: 'base', layers: { a: { infoj: [entry] } } },
+      }).errors,
+    ).toEqual([]);
+    expect(
+      validate(strict, { templates: ['base'], infoj: [entry] }, 'layer').errors,
+    ).toEqual([]);
+    // Only requirements are exempt: types, enums and undocumented keys below
+    // a template are still checked.
+    expect(
+      validateWorkspace(
+        strict,
+        { template: 'base', infoj: [{ label: 5, colour: 'red' }] },
+        'layer',
+      ).errors,
+    ).toEqual([
+      'layer.infoj[0].label: expected string, got integer',
+      'layer.infoj[0].colour: not allowed; no concept documents it',
+    ]);
   });
 
   it('generalises concrete paths', () => {

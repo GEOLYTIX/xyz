@@ -503,12 +503,24 @@ const pending = (state, keyword) =>
     (error) => error.keyword === keyword && !state.dropped.has(error),
   );
 
-/** Drop the errors of a keyword at a pointer. */
-function dropAt(state, keyword, pointer) {
+/**
+Drop the errors of a keyword at a pointer whose schema path is below a
+prefix, so that only the errors of one schema are dropped, not those of an
+independent schema at the same pointer, eg. the sibling of a reference.
+*/
+function dropAt(state, keyword, pointer, prefix) {
   for (const error of state.ajvErrors)
-    if (error.keyword === keyword && error.instancePath === pointer)
+    if (
+      error.keyword === keyword &&
+      error.instancePath === pointer &&
+      error.schemaPath.startsWith(prefix)
+    )
       state.dropped.add(error);
 }
+
+/** The schema path of the schema which holds a keyword, with a slash. */
+const holder = (error) =>
+  error.schemaPath.slice(0, error.schemaPath.lastIndexOf('/') + 1);
 
 /**
 A failed requirement becomes "missing ...", reported once without the errors
@@ -543,16 +555,19 @@ function requirementMessages(state) {
 /**
 A key with several types reports the branch of the value's type, or one
 message when no type matches; the branches of other types fail on their type
-only. An enum error replaces the type errors of its value.
+only. An enum error replaces the type errors of its value. Both only replace
+errors of the same schema; an independent schema at the same pointer, eg.
+the definition of a reference with a sibling, keeps its errors.
 */
 function typeMessages(state) {
   for (const error of pending(state, 'enum')) {
-    dropAt(state, 'type', error.instancePath);
-    dropAt(state, 'anyOf', error.instancePath);
+    dropAt(state, 'type', error.instancePath, holder(error));
+    dropAt(state, 'anyOf', error.instancePath, holder(error));
   }
   for (const error of pending(state, 'anyOf')) {
     state.dropped.add(error);
-    dropAt(state, 'type', error.instancePath);
+    // The type errors of the union's own branches.
+    dropAt(state, 'type', error.instancePath, `${error.schemaPath}/`);
     const types = error.schema.map((branch) => branch.type ?? 'object');
     if (!types.some((type) => typeMatches(type, error.data)))
       state.add(
