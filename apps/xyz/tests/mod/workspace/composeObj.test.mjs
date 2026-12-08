@@ -223,6 +223,47 @@ describe('composeObj', async () => {
     expect(analyst.secret).toBe('restricted');
   });
 
+  it('exclude_props of an object filter the nested templates of its templates', async () => {
+    const layer = await composeObj({
+      exclude_props: ['draw'],
+      templates: [{ templates: [{ format: 'wkt', draw: { point: true } }] }],
+    });
+
+    expect(layer.format).toBe('wkt');
+    expect(Object.hasOwn(layer, 'draw')).toBe(false);
+  });
+
+  it('include_props of an object filter the nested templates of its templates', async () => {
+    const layer = await composeObj({
+      include_props: ['format', 'templates'],
+      templates: [{ templates: [{ format: 'wkt', draw: { point: true } }] }],
+    });
+
+    expect(layer.format).toBe('wkt');
+    expect(Object.hasOwn(layer, 'draw')).toBe(false);
+  });
+
+  it('exclude_props of an object do not filter the role objects of a nested template', async () => {
+    const analyst = await composeObj(
+      {
+        exclude_props: ['secret'],
+        templates: [
+          {
+            templates: [
+              {
+                secret: 'filtered',
+                roles: { analyst: { secret: 'restricted' } },
+              },
+            ],
+          },
+        ],
+      },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.secret).toBe('restricted');
+  });
+
   it('a template flag which is not an object is not a query template', async () => {
     const obj = {
       infoj: [

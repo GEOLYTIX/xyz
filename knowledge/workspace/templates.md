@@ -79,8 +79,8 @@ templates merged into the layer in order. Locales compose the same way.[^compose
 `template` and `templates` items may also be inline template objects with
 the same keys as a workspace template, eg. a `src`. `include_props` and
 `exclude_props` of a template limit which keys it contributes. Set on the
-layer or locale, they apply to each of its templates which has no array of
-its own, but not to the role objects in the layer's own `roles`. They never
+layer or locale, they apply to each template without its own array, nested
+templates included, but not to role objects in a `roles` object. They never
 remove a template's `role` or `roles`, which gate it. A template with a
 `role` is only merged for users with that role; see [roles](roles.md).
 

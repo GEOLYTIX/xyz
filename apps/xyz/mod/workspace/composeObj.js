@@ -124,7 +124,7 @@ The mergeTemplateIntoObj method merges a template into an object. It first retri
 @param {Object} template The template maybe an object with a src property or a string.
 @param {User} [user] The requesting user from request params.
 @param {array} [templateScope] The templateScope is an array that represents nested template roles/scope.
-@param {boolean} [inherit=true] Whether a template without its own include_props or exclude_props array takes the array of the obj. Role objects from a roles object do not inherit the arrays.
+@param {boolean} [inherit=true] Whether a template without its own include_props or exclude_props array takes the array of the obj. The templates in a templates array of the template inherit the same arrays. Role objects from a roles object do not inherit the arrays.
 
 @returns {Promise<Object>} Returns the merged obj.
 */
@@ -143,7 +143,9 @@ async function mergeTemplateIntoObj(
     return;
   }
 
-  template = filterTemplateProperties(template, inherit ? obj : {});
+  const inherited = inherit ? obj : {};
+
+  template = filterTemplateProperties(template, inherited);
 
   // The templateScope array must be spread into a new array to prevent the original templateScope from being modified by nested templates.
   templateScope = [...templateScope, template.role].filter(Boolean);
@@ -161,6 +163,12 @@ async function mergeTemplateIntoObj(
     return;
   }
 
+  // The templates array of the template is merged into the obj with the template, so its templates inherit the same arrays of the obj. The arrays are removed again before the template is merged.
+  if (Array.isArray(template.templates)) {
+    template.exclude_props = inherited.exclude_props;
+    template.include_props = inherited.include_props;
+  }
+
   const rolesCheck = await parseTemplates(template, user, templateScope);
 
   if (rolesCheck instanceof Error) {
@@ -172,6 +180,8 @@ async function mergeTemplateIntoObj(
   delete template.key;
   delete template.role;
   delete template.src;
+  delete template.exclude_props;
+  delete template.include_props;
 
   // Merge template --> obj
   obj = merge(obj, template);
