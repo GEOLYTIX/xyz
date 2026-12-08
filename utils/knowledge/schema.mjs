@@ -474,125 +474,134 @@ const within = (error, pointer) =>
   error.instancePath === pointer ||
   error.instancePath.startsWith(`${pointer}/`);
 
-/**
-The messages of the Ajv errors of a value, and of the keys of closed objects
-which no concept documents. Ajv's unevaluatedProperties errors are ignored;
-see walkKeys. A failed requirement becomes
-"missing ...", reported once without the errors of its then. A key with
-several types reports the branch of the value's type, or one message when no
-type matches; an enum error replaces the type errors of its value. Returns
-the messages, and whether a requirement was exempt below a template.
-*/
-function errorMessages(ajvErrors, nodes, workspace, closed) {
-  let exempt = false;
-  const dropped = new Set();
-  const messages = [];
-  const add = (pointer, missing, text) => {
-    const { path, index } = nodes.get(pointer);
-    messages.push({
-      index,
-      missing,
-      text: `${missing ? path || 'workspace' : path}: ${text}`,
-    });
-  };
-  const at = (keyword, pointer) =>
-    ajvErrors.filter(
-      (error) => error.keyword === keyword && error.instancePath === pointer,
-    );
+/** The message of an Ajv error by its keyword; undefined reports nothing. */
+const KEYWORD_MESSAGES = {
+  type: ({ data, schema }) =>
+    `expected ${typeNames(schema)}, got ${jsonType(data)}`,
+  enum: ({ data, schema }) =>
+    `expected one of ${schema
+      .filter((option) => option !== null)
+      .map((option) => JSON.stringify(option))
+      .join(', ')}, got ${JSON.stringify(data)}`,
+  pattern: ({ data, schema }) =>
+    `${JSON.stringify(data)} does not match ${schema}`,
+  minimum: ({ data, schema }) => `${data} is less than ${schema}`,
+  maximum: ({ data, schema }) => `${data} is greater than ${schema}`,
+  // The walk reports the keys no concept documents; see walkKeys.
+  unevaluatedProperties: () => undefined,
+};
 
-  for (const error of ajvErrors.filter((e) => e.keyword === 'if')) {
-    dropped.add(error);
+/** The Ajv errors of a keyword which are not yet dropped. */
+const pending = (state, keyword) =>
+  state.ajvErrors.filter(
+    (error) => error.keyword === keyword && !state.dropped.has(error),
+  );
+
+/** Drop the errors of a keyword at a pointer. */
+function dropAt(state, keyword, pointer) {
+  for (const error of state.ajvErrors)
+    if (error.keyword === keyword && error.instancePath === pointer)
+      state.dropped.add(error);
+}
+
+/**
+A failed requirement becomes "missing ...", reported once without the errors
+of its then. Below an object which merges a template it is exempt. The if of
+a rule whose then is a schema, eg. the layers of a locale, adds nothing.
+*/
+function requirementMessages(state) {
+  for (const error of pending(state, 'if')) {
+    state.dropped.add(error);
     const rule = error.parentSchema;
     if (!requirement(rule)) continue;
     const then = error.schemaPath.replace(/\/if$/, '/then/');
-    for (const inner of ajvErrors)
+    for (const inner of state.ajvErrors)
       if (
         within(inner, error.instancePath) &&
         inner.schemaPath.startsWith(then)
       )
-        dropped.add(inner);
-    if (belowTemplate(nodes, error.instancePath, workspace)) {
-      exempt = true;
+        state.dropped.add(inner);
+    if (belowTemplate(state.nodes, error.instancePath, state.workspace)) {
+      state.exempt = true;
       continue;
     }
     const when = conditionText(rule.if);
-    add(
+    state.add(
       error.instancePath,
       true,
       `missing ${requiredNames(rule).join(' or ')}${when ? ` (required when ${when})` : ''}`,
     );
   }
+}
 
-  for (const error of ajvErrors.filter((e) => e.keyword === 'enum')) {
-    for (const other of [
-      ...at('type', error.instancePath),
-      ...at('anyOf', error.instancePath),
-    ])
-      dropped.add(other);
+/**
+A key with several types reports the branch of the value's type, or one
+message when no type matches; the branches of other types fail on their type
+only. An enum error replaces the type errors of its value.
+*/
+function typeMessages(state) {
+  for (const error of pending(state, 'enum')) {
+    dropAt(state, 'type', error.instancePath);
+    dropAt(state, 'anyOf', error.instancePath);
   }
-
-  for (const error of ajvErrors.filter((e) => e.keyword === 'anyOf')) {
-    if (dropped.has(error)) continue;
-    dropped.add(error);
-    // The branches of other types fail on their type only.
-    for (const other of at('type', error.instancePath)) dropped.add(other);
+  for (const error of pending(state, 'anyOf')) {
+    state.dropped.add(error);
+    dropAt(state, 'type', error.instancePath);
     const types = error.schema.map((branch) => branch.type ?? 'object');
     if (!types.some((type) => typeMatches(type, error.data)))
-      add(
+      state.add(
         error.instancePath,
         false,
         `expected ${typeNames(types)}, got ${jsonType(error.data)}`,
       );
   }
+}
 
-  for (const error of ajvErrors) {
-    if (dropped.has(error)) continue;
-    const { instancePath: pointer, data, schema } = error;
-    switch (error.keyword) {
-      case 'type':
-        add(
-          pointer,
-          false,
-          `expected ${typeNames(schema)}, got ${jsonType(data)}`,
-        );
-        break;
-      case 'enum':
-        add(
-          pointer,
-          false,
-          `expected one of ${schema
-            .filter((option) => option !== null)
-            .map((option) => JSON.stringify(option))
-            .join(', ')}, got ${JSON.stringify(data)}`,
-        );
-        break;
-      case 'pattern':
-        add(pointer, false, `${JSON.stringify(data)} does not match ${schema}`);
-        break;
-      case 'minimum':
-        add(pointer, false, `${data} is less than ${schema}`);
-        break;
-      case 'maximum':
-        add(pointer, false, `${data} is greater than ${schema}`);
-        break;
-      case 'unevaluatedProperties':
-        // The walk reports the keys no concept documents.
-        break;
-      default:
-        add(pointer, false, error.message);
-    }
+/** The messages of the remaining errors by their keyword. */
+function keywordMessages(state) {
+  for (const error of state.ajvErrors) {
+    if (state.dropped.has(error)) continue;
+    const message = Object.hasOwn(KEYWORD_MESSAGES, error.keyword)
+      ? KEYWORD_MESSAGES[error.keyword](error)
+      : error.message;
+    if (message !== undefined) state.add(error.instancePath, false, message);
   }
+}
 
+/**
+The messages of the Ajv errors of a value, and of the keys of closed objects
+which no concept documents, in document order with a missing key before the
+errors of its object's keys. Returns the messages, and whether a requirement
+was exempt below a template.
+*/
+function errorMessages(ajvErrors, nodes, workspace, closed) {
+  const messages = [];
+  const state = {
+    ajvErrors,
+    nodes,
+    workspace,
+    dropped: new Set(),
+    exempt: false,
+    add(pointer, missing, text) {
+      const { path, index } = nodes.get(pointer);
+      messages.push({
+        index,
+        missing,
+        text: `${missing ? path || 'workspace' : path}: ${text}`,
+      });
+    },
+  };
+  requirementMessages(state);
+  typeMessages(state);
+  keywordMessages(state);
   for (const pointer of closed)
-    add(pointer, false, 'not allowed; no concept documents it');
-
-  // Document order; a missing key before the errors of the object's keys.
+    state.add(pointer, false, 'not allowed; no concept documents it');
   messages.sort(
     (a, b) => a.index - b.index || Number(b.missing) - Number(a.missing),
   );
   return {
     errors: [...new Set(messages.map((message) => message.text))],
-    exempt,
+    exempt: state.exempt,
   };
 }
 
@@ -627,33 +636,41 @@ function walkKeys(schema, value, pointer, context, open = false) {
   if (schema[BOTH]) {
     for (const option of schema[BOTH])
       walkKeys(option, value, pointer, context, open);
-    return;
-  }
-  if (schema.$ref) {
+  } else if (schema.$ref) {
     walkKeys(resolveRef(schema, context.defs), value, pointer, context, open);
-    return;
-  }
-  if (schema.anyOf) {
+  } else if (schema.anyOf) {
     const branch = schema.anyOf.find((option) =>
       typeMatches(option.type ?? 'object', value),
     );
     if (branch) walkKeys(branch, value, pointer, context, schema['x-xyz-open']);
-    return;
+  } else if (!schema.type || typeMatches(schema.type, value)) {
+    walkItems(schema, value, pointer, context);
+    walkObject(schema, value, pointer, context, open);
   }
-  if (schema.type && !typeMatches(schema.type, value)) return;
-  if (Array.isArray(value) && schema.items)
-    value.forEach((item, index) =>
-      walkKeys(schema.items, item, `${pointer}/${index}`, context),
-    );
+}
+
+/** Walk the items of an array. */
+function walkItems(schema, value, pointer, context) {
+  if (!Array.isArray(value) || !schema.items) return;
+  value.forEach((item, index) =>
+    walkKeys(schema.items, item, `${pointer}/${index}`, context),
+  );
+}
+
+/** The schema of a key of an object: a property, or a named map entry. */
+const keySchema = (schema, key) =>
+  schema.properties?.[key] ??
+  (jsonType(schema.additionalProperties) === 'object'
+    ? schema.additionalProperties
+    : undefined);
+
+/** Walk the keys of an object and collect those no schema declares. */
+function walkObject(schema, value, pointer, context, open) {
   if (jsonType(value) !== 'object') return;
   for (const [key, child] of Object.entries(value)) {
     const childPointer = `${pointer}/${pointerSegment(key)}`;
-    const keySchema =
-      schema.properties?.[key] ??
-      (jsonType(schema.additionalProperties) === 'object'
-        ? schema.additionalProperties
-        : undefined);
-    if (keySchema) walkKeys(keySchema, child, childPointer, context);
+    const childSchema = keySchema(schema, key);
+    if (childSchema) walkKeys(childSchema, child, childPointer, context);
     else if (schema.unevaluatedProperties === false)
       context.closed.push(childPointer);
     else if (!open && !schema['x-xyz-open'])

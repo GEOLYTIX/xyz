@@ -237,7 +237,7 @@ const failure = (entry) => (message) => {
   throw new Error(`${KEYS}: ${entry.key} ${message}`);
 };
 
-/** Throw on a malformed pattern, minimum, maximum, open, repeatable or required field. */
+/** Throw on a malformed pattern, minimum, maximum or required field. */
 function checkConstraints(entry, types) {
   const fail = failure(entry);
   if (entry.pattern !== undefined) {
@@ -255,6 +255,13 @@ function checkConstraints(entry, types) {
       fail(`${field} needs type number or integer`);
   }
   if (entry.minimum > entry.maximum) fail('minimum exceeds maximum');
+  checkObjectFields(entry, types);
+  checkRequired(entry);
+}
+
+/** Throw on a malformed open or repeatable field. */
+function checkObjectFields(entry, types) {
+  const fail = failure(entry);
   if (entry.open !== undefined && entry.open !== true)
     fail('open must be true');
   if (entry.open && !types.includes('object')) fail('open needs type object');
@@ -266,7 +273,6 @@ function checkConstraints(entry, types) {
     (!types.includes('object') || !types.includes('array') || entry.ref)
   )
     fail('repeatable needs types object and array, without ref');
-  checkRequired(entry);
 }
 
 /** Throw on a malformed required field or one which names no sibling key. */
