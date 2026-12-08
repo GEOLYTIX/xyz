@@ -209,6 +209,51 @@ describe('maplibre', () => {
     );
   });
 
+  // A browser without WebGL, eg. with hardware acceleration disabled or in a remote desktop without a GPU, cannot create a WebGL context. The canvas getContext method returns null for webgl contexts in this test.
+  it('warns and adds the following layers if WebGL is not available', async () => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+      function (type, ...args) {
+        if (type.startsWith('webgl')) return null;
+        return getContext.call(this, type, ...args);
+      },
+    );
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const locale = await getLocale('maplibre');
+
+    const countries = locale.layers.find((layer) => layer.key === 'countries');
+
+    countries.style = { object: devdbStyle() };
+
+    // The tiles layer is not displayed and doesn't request any tiles.
+    const osm = {
+      key: 'osm',
+      format: 'tiles',
+      URI: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      display: false,
+    };
+
+    const mapview = await createMapview(locale, locale.view);
+
+    await expect(mapview.addLayer([countries, osm])).resolves.toHaveLength(2);
+
+    expect(mapview.layers.countries).toBeUndefined();
+    expect(mapview.layers.osm.L).toBeInstanceOf(ol.layer.Tile);
+
+    // The container of the failed layer is removed from the mapview target element.
+    expect(
+      mapview.Map.getTargetElement().querySelector('.mapp-layer-countries'),
+    ).toBeNull();
+
+    expect(warn).toHaveBeenCalledWith(
+      'Layer: countries failed to create a maplibre map.',
+      expect.any(Error),
+    );
+  });
+
   it('warns and does not request a Mapbox style.URL without an accessToken', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const xhr = vi.spyOn(mapp.utils, 'xhr');
