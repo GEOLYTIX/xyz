@@ -25,7 +25,8 @@ entries, eg. a layer of a locale, do not.
 Both use only type, enum, pattern, minimum, maximum, properties, items,
 additionalProperties, unevaluatedProperties, required, $ref, anyOf, allOf and
 if/then, so any JSON Schema 2020-12 validator can use them; validateWorkspace
-implements that subset for the knowledge check without a dependency.
+implements that subset for the knowledge check. The differential test in
+ajv.test.mjs checks that it agrees with Ajv on pass or fail.
 
   node utils/knowledge/schema.mjs   # writes both schemas to knowledge/workspace
 */
@@ -461,15 +462,23 @@ function checkValue(schema, value, path, context) {
     fail(`${value} is greater than ${schema.maximum}`);
 }
 
-/** Merge a reference with its definition; sibling properties and rules extend it. */
+/** A property which a reference and its sibling properties both declare. */
+const BOTH = Symbol('both');
+
+/**
+Merge a reference with its definition; sibling properties and rules extend
+it. As in JSON Schema, a key which both declare must match both, eg. the icon
+of a theme category is checked as a style icon and as its own key.
+*/
 function resolveRef(schema, context) {
   const def = context.defs[schema.$ref.split('/').pop()];
   const { $ref, ...rest } = schema;
-  const merged = {
-    ...def,
-    ...rest,
-    properties: { ...def.properties, ...rest.properties },
-  };
+  const properties = { ...def.properties };
+  for (const [key, property] of Object.entries(rest.properties ?? {}))
+    properties[key] = Object.hasOwn(properties, key)
+      ? { [BOTH]: [properties[key], property] }
+      : property;
+  const merged = { ...def, ...rest, properties };
   const allOf = [...(def.allOf ?? []), ...(rest.allOf ?? [])];
   if (allOf.length) merged.allOf = allOf;
   return merged;
@@ -477,6 +486,10 @@ function resolveRef(schema, context) {
 
 /** Validate a value; type errors and undocumented key paths are collected. */
 function check(schema, value, path, context) {
+  if (schema[BOTH]) {
+    for (const option of schema[BOTH]) check(option, value, path, context);
+    return;
+  }
   if (schema.$ref) {
     check(resolveRef(schema, context), value, path, context);
     return;
@@ -614,7 +627,7 @@ const templateDef = (template) =>
   template.layers ? 'locale' : template.format ? 'layer' : undefined;
 
 /** Workspaces and their file templates as [label, value, def] for validation. */
-function testObjects(root) {
+export function testObjects(root) {
   const objects = [];
   for (const file of TEST_WORKSPACES) {
     const path = resolve(root, file);

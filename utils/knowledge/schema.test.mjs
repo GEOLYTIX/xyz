@@ -2,14 +2,31 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ajvValidator } from './ajv.mjs';
 import {
   buildSchema,
   checkTestWorkspaces,
   keyPattern,
-  validateWorkspace,
+  validateWorkspace as validate,
   writeSchema,
 } from './schema.mjs';
 import { validateBundle } from './validate.mjs';
+
+const validators = new WeakMap();
+
+/**
+validateWorkspace, asserting that Ajv agrees on pass or fail, so each fixture
+of these tests is also a differential test against a standard validator.
+*/
+function validateWorkspace(schema, value, def) {
+  const result = validate(schema, value, def);
+  if (!validators.has(schema)) validators.set(schema, ajvValidator(schema));
+  const ajv = validators.get(schema)(value, def);
+  expect(ajv.valid, `Ajv on ${JSON.stringify(value)}`).toBe(
+    result.errors.length === 0,
+  );
+  return result;
+}
 
 const roots = [];
 
@@ -355,6 +372,33 @@ describe('workspace schema:', () => {
       'locales.uk.layers.a.opacity: 2 is greater than 1',
       'locales.uk.layers.a: missing name',
     ]);
+  });
+
+  it('checks a key which a reference and its sibling both declare against both', () => {
+    const root = fixture(
+      undefined,
+      LOCALE_KEYS.replace(
+        '  - { key: style.fillColor, type: string }',
+        [
+          '  - { key: style.fillColor, type: string }',
+          '  - { key: layer.style.default.fillColor, type: [string, number] }',
+        ].join('\n'),
+      ),
+    );
+    for (const strict of [false, true]) {
+      const schema = buildSchema(root, { strict });
+      const errors = (fillColor) =>
+        validateWorkspace(
+          schema,
+          { style: { default: { fillColor } } },
+          'layer',
+        ).errors;
+      // The sibling accepts a number, the style definition does not.
+      expect(errors(5)).toEqual([
+        'layer.style.default.fillColor: expected string, got integer',
+      ]);
+      expect(errors('#fff')).toEqual([]);
+    }
   });
 
   it('generalises concrete paths', () => {

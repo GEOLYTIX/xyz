@@ -11,6 +11,8 @@ sources:
   - resource: ../../utils/knowledge/examples.mjs
   - resource: ../../utils/knowledge/changed.mjs
   - resource: ../../utils/knowledge/files.mjs
+  - resource: ../../utils/knowledge/ajv.mjs
+  - resource: ../../utils/knowledge/ajv.test.mjs
   - resource: ../../utils/knowledge/validate.test.mjs
   - resource: ../../utils/knowledge/concepts.test.mjs
   - resource: ../../utils/knowledge/examples.test.mjs
@@ -102,6 +104,13 @@ The examples are API smoke tests. They run as an anonymous user, do not query
 `mvt`, `cluster` or tile layers, render nothing, and do not test roles,
 editing or dataview plugins. The schemas check a workspace before template
 composition, and `formats` and `requires` are not enforced.
+
+`pnpm knowledge:test` also runs the checker and Ajv 2020, a standard
+validator, on the test workspaces with their file templates, each example and
+the combined workspace, and on the locales and layers of each. Both must pass
+or both fail, against each schema. The unit fixtures of the checker run
+through Ajv the same way. Ajv rejects any unknown keyword other than the
+`x-xyz-*` annotations.
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:

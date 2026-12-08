@@ -1,0 +1,189 @@
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { ajvValidator } from './ajv.mjs';
+import { collectExamples, combineExamples } from './examples.mjs';
+import { buildSchema, testObjects, validateWorkspace } from './schema.mjs';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+
+const SCHEMAS = [false, true].map((strict) => {
+  const schema = buildSchema(ROOT, { strict });
+  return {
+    name: strict ? 'strict' : 'open',
+    schema,
+    ajv: ajvValidator(schema),
+  };
+});
+
+/** The locales of a workspace and their layers, as [label, value, def]. */
+function parts(label, workspace) {
+  const locales = {
+    ...workspace.locales,
+    ...(workspace.locale && { locale: workspace.locale }),
+  };
+  const result = [];
+  for (const [key, locale] of Object.entries(locales)) {
+    if (locale?.constructor !== Object) continue;
+    result.push([`${label} locale ${key}`, locale, 'locale']);
+    for (const [name, layer] of Object.entries(locale.layers ?? {}))
+      if (layer?.constructor === Object)
+        result.push([`${label} layer ${key}.${name}`, layer, 'layer']);
+  }
+  return result;
+}
+
+/**
+The repository test workspaces with their file templates, the concept
+examples and the combined example workspace; each workspace also with its
+locales and layers on their own.
+*/
+function corpus() {
+  const examples = collectExamples(ROOT);
+  const workspaces = [
+    ...testObjects(ROOT),
+    ...examples.map((example) => [
+      `${example.path} ${example.id}`,
+      example.workspace,
+      undefined,
+    ]),
+    ['combined examples', combineExamples(examples), undefined],
+  ];
+  return workspaces.flatMap(([label, value, def]) =>
+    def ? [[label, value, def]] : [[label, value], ...parts(label, value)],
+  );
+}
+
+/** Whether both validators pass or both fail a value, with their reasons. */
+function verdicts({ schema, ajv }, value, def) {
+  const errors = validateWorkspace(schema, value, def).errors;
+  const result = ajv(value, def);
+  return {
+    internal: errors.length === 0,
+    ajv: result.valid,
+    errors,
+    ajvErrors: result.errors
+      .filter((error) => !['anyOf', 'if'].includes(error.keyword))
+      .map((error) => `${error.instancePath} ${error.message}`),
+  };
+}
+
+describe('Ajv differential:', () => {
+  const objects = corpus();
+
+  it('covers the test workspaces, examples and combined workspace', () => {
+    expect(objects.length).toBeGreaterThan(200);
+  });
+
+  for (const target of SCHEMAS) {
+    it(`agrees with validateWorkspace on the ${target.name} schema`, () => {
+      const disagreements = objects
+        .map(([label, value, def]) => ({
+          label,
+          ...verdicts(target, value, def),
+        }))
+        .filter((result) => result.internal !== result.ajv);
+      expect(disagreements).toEqual([]);
+    });
+  }
+});
+
+/** A layer which meets the strict requirements, without a locale.layer. */
+const LAYER = {
+  name: 'Points',
+  format: 'wkt',
+  dbs: 'DEVDB',
+  table: 'public.points',
+  geom: 'geom',
+  qID: 'id',
+  srid: '4326',
+};
+
+const { qID, srid, ...withoutQID } = LAYER;
+
+/**
+Cases where the validators diverged, or which the strict schema fixed, with
+the verdict of the open and the strict schema.
+*/
+const CASES = [
+  // Fixed in 446d81e72.
+  {
+    name: 'an object without documented keys is open',
+    workspace: {
+      locale: { layers: { a: { ...LAYER, queryparams: { x: 1 } } } },
+    },
+    open: true,
+    strict: true,
+  },
+  {
+    name: 'a layer takes qID and srid from locale.layer',
+    workspace: {
+      locale: { layer: { qID: 'id', srid: '4326' }, layers: { a: withoutQID } },
+    },
+    open: true,
+    strict: true,
+  },
+  {
+    name: 'a partial locale.layer',
+    workspace: { locale: { layer: { format: 'wkt' }, layers: { a: LAYER } } },
+    open: true,
+    strict: true,
+  },
+  {
+    name: 'a layer without format',
+    workspace: { locale: { layers: { a: { ...LAYER, format: undefined } } } },
+    open: true,
+    strict: false,
+  },
+  {
+    name: 'a layer without qID and srid and no locale.layer',
+    workspace: { locale: { layers: { a: withoutQID } } },
+    open: true,
+    strict: false,
+  },
+  // Divergences found by the differential test.
+  {
+    name: 'a null role gates the layer',
+    workspace: {
+      locale: { layers: { a: { ...LAYER, roles: { admin: null } } } },
+    },
+    open: true,
+    strict: true,
+  },
+  {
+    name: 'a theme category icon is checked as a style icon',
+    workspace: {
+      locale: {
+        layers: {
+          a: {
+            ...LAYER,
+            style: {
+              theme: {
+                type: 'categorized',
+                field: 'type',
+                categories: [{ value: 'a', icon: { color: 5 } }],
+              },
+            },
+          },
+        },
+      },
+    },
+    open: false,
+    strict: false,
+  },
+];
+
+describe('Ajv differential cases:', () => {
+  for (const { name, workspace, ...expected } of CASES) {
+    // JSON drops undefined keys, as a workspace file would.
+    const value = JSON.parse(JSON.stringify(workspace));
+    for (const target of SCHEMAS) {
+      it(`${name} (${target.name})`, () => {
+        const valid = expected[target.name];
+        expect(verdicts(target, value)).toMatchObject({
+          internal: valid,
+          ajv: valid,
+        });
+      });
+    }
+  }
+});

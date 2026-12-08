@@ -1,5 +1,13 @@
 # Knowledge changes
 
+## 2026-12-08
+
+- [Checks](workflows/checks.md): a differential test runs the checker and
+  Ajv 2020 on the test workspaces, examples and combined workspace, and they
+  must agree on pass or fail (#3157). The checker now checks a key which a
+  `$ref` and its sibling properties both declare against both, as JSON Schema
+  does, eg. `theme.categories[].icon` as a style icon.
+
 ## 2026-12-04
 
 - [Templates](workspace/templates.md): `include_props` and `exclude_props`
