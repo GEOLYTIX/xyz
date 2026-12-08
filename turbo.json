@@ -11,7 +11,7 @@
     },
     "test": {
       "dependsOn": ["transit"],
-      "env": ["MAPBOX_ACCESS_TOKEN", "MAPBOX_STYLE_URL"],
+      "env": ["CLOUDINARY_URL", "MAPBOX_ACCESS_TOKEN", "MAPBOX_STYLE_URL"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env*"],
       "outputs": []
     },
@@ -20,6 +20,7 @@
     },
     "test:coverage": {
       "dependsOn": ["^test:coverage"],
+      "env": ["CLOUDINARY_URL"],
       "outputs": []
     },
     "lint": {
