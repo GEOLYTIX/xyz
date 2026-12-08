@@ -7,6 +7,8 @@
   must agree on pass or fail (#3157). The checker now checks a key which a
   `$ref` and its sibling properties both declare against both, as JSON Schema
   does, eg. `theme.categories[].icon` as a style icon.
+- [Monorepo](architecture/monorepo.md) lists Ajv among the root development
+  dependencies.
 
 ## 2026-12-04
 
