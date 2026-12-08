@@ -15,6 +15,12 @@
 - [User accounts](environment/user-accounts.md) and
   [accounts](security/accounts.md) drop the `PASSWORD_REGEXP` JSDoc
   mismatch, which is fixed.
+- [Entry types](workspace/location/entry-types.md) documents
+  `suffix_date` of the `image` and `images` entries, which appends the upload
+  time to the `public_id` of an uploaded image unless it is `false`.
+- [Release builds](deployment/release-builds.md) notes that the root
+  `turbo.json` hashes the variables which change test results, eg.
+  `CLOUDINARY_URL`, so a cached run without the live tests is not replayed.
 - [Templates](workspace/templates.md): `include_props` and `exclude_props`
   on a layer or locale apply to its templates again, as before v4.24.0.
   They never remove the `role` or `roles` of a template
