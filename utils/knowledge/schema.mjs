@@ -279,9 +279,12 @@ function nodeSchema(node, options = {}) {
     return branch;
   });
   // A repeatable key, eg. style.icon, is also an array of its object form.
+  // The key's openness is annotated beside its branches, so the items carry
+  // their own.
   if (node.entry?.repeatable) {
-    const object = branches[types.indexOf('object')];
-    branches[types.indexOf('array')].items = structuredClone(object);
+    const items = structuredClone(branches[types.indexOf('object')]);
+    if (node.entry.open || opaque) items['x-xyz-open'] = true;
+    branches[types.indexOf('array')].items = items;
   }
   const schema = branches.length === 1 ? branches[0] : { anyOf: branches };
   const result = {

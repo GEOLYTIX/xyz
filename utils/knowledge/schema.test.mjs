@@ -438,6 +438,39 @@ describe('workspace schema:', () => {
     }
   });
 
+  it('keeps the items of an open repeatable key open', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: style.fillColor, type: string }',
+        [
+          '  - { key: style.fillColor, type: string }',
+          // Open by its key, and open since no concept documents its keys.
+          '  - { key: style.icon, type: [object, array], open: true, repeatable: true }',
+          '  - { key: style.icon.type, type: string }',
+          '  - { key: style.marker, type: [object, array], repeatable: true }',
+        ].join('\n'),
+      ),
+    );
+    for (const strict of [false, true]) {
+      const schema = buildSchema(root, { strict });
+      const result = (style) =>
+        validateWorkspace(
+          schema,
+          { name: 'a', style: { default: style } },
+          'layer',
+        );
+      for (const value of [
+        { type: 'dot', custom: 1 },
+        [{ type: 'dot', custom: 1 }],
+      ])
+        expect(result({ icon: value, marker: value })).toEqual({
+          errors: [],
+          undocumented: [],
+        });
+    }
+  });
+
   it('exempts objects below one which merges a template from requirements', () => {
     const root = fixture(
       undefined,
