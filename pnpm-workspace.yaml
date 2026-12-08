@@ -29,7 +29,7 @@ catalog:
   "@vitest/coverage-v8": 4.1.10
   bcrypt: ^6.0.0
   cookie-parser: ^1.4.5
-  express: 5.2.0
+  express: 5.3.0
   express-rate-limit: ^7.5.1
   jsonwebtoken: ^9.0.2
   markdown-it: 14.3.0
@@ -49,6 +49,10 @@ catalog:
   vitest: 4.1.10
   xml-crypto: ^6.1.2
   yaml: 2.9.1
+# body-parser 2.3.0 still allows qs ^6.15.2; qs < 6.16 has the urlencoded parsing CVEs fixed in express 5.3.0 (#3158).
+# The floor keeps an existing lockfile or store from holding a vulnerable qs. Remove once body-parser requires qs >= 6.16.
+overrides:
+  qs: ^6.16.0
 minimumReleaseAgeExclude:
   - '@varlock/google-secret-manager-plugin'
   - varlock
