@@ -67,9 +67,9 @@ x-xyz-keys:
 - `pattern` (a regular expression for strings) and `minimum`/`maximum` (for
   numbers) constrain values where the code fails outside them. Constrain
   array items with an entry for the item, eg. `locale.mapviewControls[]`.
-- `required` is `true`, or names the sibling values which make the key
-  required (`when`) and the sibling keys which satisfy it instead (`or`):
-  `{ key: layer.URI, type: string, required: { when: { layer.format: tiles } } }`.
+- `required` is `true`, or names the sibling values (`when`) or set sibling
+  keys (`with`) which make the key required, and the siblings which satisfy
+  it instead (`or`): `{ when: { layer.format: tiles } }`, `{ with: [layer.draw] }`.
   It describes the composed object: objects with a `template` or `templates`
   key or inside one, and layers of a locale with a `locale.layer`, are exempt.
   Optional keys accept `null`, which XYZ treats as unset; required keys do not.
@@ -95,8 +95,8 @@ them with the concepts:
   generated workspaces. It rejects undocumented keys in documented objects and
   enforces `required`. Agents validate generated workspaces with it.
 
-Both check a workspace before template composition and are not a functional
-or security review; see [knowledge checks](checks.md).
+Both check a workspace before composition; the check also validates it
+composed. Neither is a review; see [knowledge checks](checks.md).
 
 End the concept with `# Examples` and a complete, minimal JSON workspace in a
 `json` code block. Use the devdb tables (`packages/devdb/seed`) and the

@@ -2,6 +2,14 @@
 
 ## 2026-12-08
 
+- [Checks](workflows/checks.md): `knowledge:check` composes the combined
+  examples and the complete test workspaces with the XYZ API and validates
+  each composed locale and layer against the strict schema (#3157).
+  [Authoring](workflows/authoring.md): `required` takes `with`, the sibling
+  keys whose presence makes a key required. A layer with `draw` requires
+  `geom` ([data source](workspace/layer/data-source.md)), a `jsonb_field`
+  its `jsonb_key` ([infoj](workspace/location/infoj.md)) and a template with
+  `module: true` its `src` ([templates](workspace/templates.md)).
 - [Checks](workflows/checks.md): a differential test runs the checker and
   Ajv 2020 on the test workspaces, examples and combined workspace, and they
   must agree on pass or fail (#3157). The checker now checks a key which a

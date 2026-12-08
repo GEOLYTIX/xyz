@@ -224,13 +224,18 @@ const isScalar = (value) => scalarTypes(value).length > 0;
 
 /**
 Normalise a required field: true, or a mapping with `when` (sibling keys and
-the values which make the key required) and `or` (sibling keys which satisfy
-the requirement instead).
+the values which make the key required), `with` (sibling keys whose presence
+makes it required) and `or` (sibling keys which satisfy the requirement
+instead).
 */
 export function requiredRule(entry) {
   if (entry.required === undefined || entry.required === false) return;
-  if (entry.required === true) return { when: {}, or: [] };
-  return { when: entry.required.when ?? {}, or: list(entry.required.or) };
+  if (entry.required === true) return { when: {}, with: [], or: [] };
+  return {
+    when: entry.required.when ?? {},
+    with: list(entry.required.with),
+    or: list(entry.required.or),
+  };
 }
 
 const failure = (entry) => (message) => {
@@ -286,9 +291,9 @@ function checkRequired(entry) {
     typeof required !== 'object' ||
     Array.isArray(required) ||
     !keys.length ||
-    keys.some((key) => !['when', 'or'].includes(key))
+    keys.some((key) => !['when', 'with', 'or'].includes(key))
   )
-    fail('required must be true or a mapping with when and or');
+    fail('required must be true or a mapping with when, with and or');
   const rule = requiredRule(entry);
   if (
     typeof rule.when !== 'object' ||
@@ -297,7 +302,7 @@ function checkRequired(entry) {
   )
     fail('required.when must map keys to values');
   const parent = parentKey(entry.key);
-  const outside = [...Object.keys(rule.when), ...rule.or].find(
+  const outside = [...Object.keys(rule.when), ...rule.with, ...rule.or].find(
     (key) => typeof key !== 'string' || parentKey(key) !== parent,
   );
   if (outside !== undefined)
@@ -314,6 +319,7 @@ export const requirements = (metadata) =>
     const targets = [
       ...list(entry.requires),
       ...Object.keys(rule?.when ?? {}),
+      ...(rule?.with ?? []),
       ...(rule?.or ?? []),
     ];
     return targets.map((target) => [entry.key, target]);

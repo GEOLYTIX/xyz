@@ -135,6 +135,14 @@ describe('workspace keys:', () => {
         '  - { key: layer.z, type: string, required: { or: [locale.z] } }',
         /locale.z, which is not a sibling/,
       ],
+      [
+        '  - { key: layer.z, type: string, required: { with: [locale.z] } }',
+        /locale.z, which is not a sibling/,
+      ],
+      [
+        '  - { key: layer.z, type: string, required: { unless: [layer.y] } }',
+        /mapping with when, with and or/,
+      ],
     ]) {
       const root = fixture({ 'knowledge/a.md': keyConcept(keys) });
       const { errors } = validateBundle(root);
@@ -163,6 +171,17 @@ describe('workspace keys:', () => {
     expect(validateBundle(root).errors).toEqual([
       'knowledge/a.md: layer.table requires layer.format, which no concept owns',
       'knowledge/a.md: layer.table requires layer.tables, which no concept owns',
+    ]);
+  });
+
+  it('fails when a with key has no owner', () => {
+    const root = fixture({
+      'knowledge/a.md': keyConcept(
+        '  - { key: layer.geom, type: string, required: { with: [layer.draw] } }',
+      ),
+    });
+    expect(validateBundle(root).errors).toEqual([
+      'knowledge/a.md: layer.geom requires layer.draw, which no concept owns',
     ]);
   });
 

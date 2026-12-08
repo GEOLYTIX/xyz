@@ -328,6 +328,33 @@ describe('workspace schema:', () => {
     );
   });
 
+  it('requires a key with a sibling which is set', () => {
+    const keys = `${STRICT_KEYS.slice(0, STRICT_KEYS.lastIndexOf('---'))}  - { key: layer.draw, type: object }
+  - { key: layer.geom, type: string, required: { with: [layer.draw] } }
+---
+`;
+    const strict = buildSchema(fixture(undefined, keys), { strict: true });
+    expect(strict.$defs.layer.allOf).toContainEqual({
+      if: {
+        properties: { draw: { not: { type: 'null' } }, template: false },
+        required: ['draw'],
+      },
+      then: {
+        required: ['geom'],
+        properties: { geom: { not: { type: 'null' } } },
+      },
+    });
+    const errors = (layer) =>
+      validateWorkspace(strict, { name: 'a', ...layer }, 'layer').errors;
+    expect(errors({ draw: {} })).toEqual([
+      'layer: missing geom (required when draw is set)',
+    ]);
+    expect(errors({ draw: {}, geom: 'geom' })).toEqual([]);
+    // A null draw is unset, and requires nothing.
+    expect(errors({ draw: null })).toEqual([]);
+    expect(errors({})).toEqual([]);
+  });
+
   it('exempts layers from requirements where a locale.layer may supply them', () => {
     const root = fixture(
       undefined,

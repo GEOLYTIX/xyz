@@ -170,8 +170,8 @@ const presentKey = (name) => ({
 
 /**
 The if/then rules of the required children of an object node. The condition
-names the sibling values of `when` and excludes objects which merge a
-template.
+names the sibling values of `when`, the siblings of `with` which are present
+and not null, and excludes objects which merge a template.
 */
 function requiredRules(node) {
   const exempt = TEMPLATE_KEYS.filter((name) => node.children[name]);
@@ -184,11 +184,12 @@ function requiredRules(node) {
         keyName(key),
         { enum: list(values) },
       ]),
+      ...rule.with.map((key) => [keyName(key), { not: { type: 'null' } }]),
       ...exempt.map((key) => [key, false]),
     ]);
     const condition = { properties };
-    if (Object.keys(rule.when).length)
-      condition.required = Object.keys(rule.when).map(keyName);
+    const conditions = [...Object.keys(rule.when), ...rule.with];
+    if (conditions.length) condition.required = conditions.map(keyName);
     const names = [name, ...rule.or.map(keyName)];
     const then =
       names.length === 1
@@ -343,7 +344,7 @@ export function buildSchema(root, { strict = false } = {}) {
     $id: `${SCHEMA_URL}${strict ? STRICT_SCHEMA_PATH : SCHEMA_PATH}`,
     title: strict ? 'XYZ workspace (strict)' : 'XYZ workspace',
     description: strict
-      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements.'
+      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.'
       : 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema. Unknown keys are allowed but undocumented.',
     ...workspace,
     $defs,
@@ -400,13 +401,15 @@ const typeMatches = (types, value) =>
       (type === 'number' && jsonType(value) === 'integer'),
   );
 
-/** Describe the when condition of a requirement for an error message. */
+/** Describe the when and with conditions of a requirement for an error message. */
 const conditionText = (condition) =>
   (condition.required ?? [])
-    .map(
-      (name) =>
-        `${name} is ${condition.properties[name].enum.map((v) => JSON.stringify(v)).join(' or ')}`,
-    )
+    .map((name) => {
+      const { enum: values } = condition.properties[name];
+      return values
+        ? `${name} is ${values.map((v) => JSON.stringify(v)).join(' or ')}`
+        : `${name} is set`;
+    })
     .join(' and ');
 
 /** The expected types of an error message; null is implied for optional keys. */

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/GEOLYTIX/xyz/blob/main/knowledge/workspace/workspace.strict.schema.json",
   "title": "XYZ workspace (strict)",
-  "description": "Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements.",
+  "description": "Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.",
   "type": "object",
   "properties": {
     "dbs": {
@@ -87,10 +87,7 @@
               "boolean",
               "null"
             ],
-            "x-xyz-concept": "knowledge/workspace/templates.md",
-            "x-xyz-requires": [
-              "workspace.templates.*.src"
-            ]
+            "x-xyz-concept": "knowledge/workspace/templates.md"
           },
           "role": {
             "type": [
@@ -100,11 +97,15 @@
             "x-xyz-concept": "knowledge/workspace/templates.md"
           },
           "src": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "x-xyz-concept": "knowledge/workspace/templates.md"
+            "type": "string",
+            "x-xyz-concept": "knowledge/workspace/templates.md",
+            "x-xyz-required": {
+              "when": {
+                "workspace.templates.*.module": [
+                  true
+                ]
+              }
+            }
           },
           "statement_timeout": {
             "type": [
@@ -130,6 +131,35 @@
             "x-xyz-open": true
           }
         },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "module": {
+                  "enum": [
+                    true
+                  ]
+                },
+                "template": false
+              },
+              "required": [
+                "module"
+              ]
+            },
+            "then": {
+              "required": [
+                "src"
+              ],
+              "properties": {
+                "src": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        ],
         "x-xyz-concept": "knowledge/workspace/templates.md",
         "description": "A template; its content is a partial layer, locale or query and not closed.",
         "x-xyz-open": true
@@ -1645,10 +1675,7 @@
             }
           },
           "unevaluatedProperties": false,
-          "x-xyz-concept": "knowledge/workspace/layer/draw.md",
-          "x-xyz-requires": [
-            "layer.geom"
-          ]
+          "x-xyz-concept": "knowledge/workspace/layer/draw.md"
         },
         "exclude_props": {
           "type": [
@@ -1929,11 +1956,14 @@
           "x-xyz-open": true
         },
         "geom": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "x-xyz-concept": "knowledge/workspace/layer/data-source.md"
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
+          "description": "The geometry column; new locations are written to it, so a layer with draw needs one.",
+          "x-xyz-required": {
+            "with": [
+              "layer.draw"
+            ]
+          }
         },
         "geoms": {
           "type": [
@@ -3257,6 +3287,34 @@
         {
           "if": {
             "properties": {
+              "draw": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "template": false,
+              "templates": false
+            },
+            "required": [
+              "draw"
+            ]
+          },
+          "then": {
+            "required": [
+              "geom"
+            ],
+            "properties": {
+              "geom": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "format": {
                 "enum": [
                   "wkt",
@@ -4376,7 +4434,7 @@
         }
       ]
     },
-    "entry": {
+    "entry-partial": {
       "type": "object",
       "properties": {
         "alert": {
@@ -4994,21 +5052,20 @@
           ]
         },
         "jsonb_field": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+          "x-xyz-required": {
+            "with": [
+              "entry.jsonb_key"
+            ]
+          }
         },
         "jsonb_key": {
           "type": [
             "string",
             "null"
           ],
-          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
-          "x-xyz-requires": [
-            "entry.jsonb_field"
-          ]
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md"
         },
         "key": {
           "anyOf": [
@@ -5161,7 +5218,7 @@
                 "type": "boolean"
               },
               {
-                "$ref": "#/$defs/entry",
+                "$ref": "#/$defs/entry-partial",
                 "unevaluatedProperties": false
               },
               {
@@ -5362,7 +5419,40 @@
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md"
         }
       },
-      "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+      "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+      "description": "The keys of a entry without its requirements, for a value which is merged with others."
+    },
+    "entry": {
+      "$ref": "#/$defs/entry-partial",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "jsonb_key": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "template": false
+            },
+            "required": [
+              "jsonb_key"
+            ]
+          },
+          "then": {
+            "required": [
+              "jsonb_field"
+            ],
+            "properties": {
+              "jsonb_field": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "dataview": {
       "type": "object",
