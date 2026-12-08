@@ -177,23 +177,24 @@ async function locales(req, res) {
     return;
   }
 
-  const locales = [];
+  // The locales are composed concurrently. Promise.all keeps the order of the locale keys.
+  const composedLocales = await Promise.all(
+    Object.keys(workspace.locales).map((localeKey) =>
+      getLocale({
+        user: req.params.user,
+        locale: localeKey,
+        roles: req.params.user?.roles,
+      }),
+    ),
+  );
 
-  for (const localeKey of Object.keys(workspace.locales)) {
-    const locale = await getLocale({
-      user: req.params.user,
-      locale: localeKey,
-      roles: req.params.user?.roles,
-    });
-
-    if (locale instanceof Error) continue;
-
-    locales.push({
+  const locales = composedLocales
+    .filter((locale) => !(locale instanceof Error))
+    .map((locale) => ({
       key: locale.key,
       name: locale.name,
       locales: locale.locales,
-    });
-  }
+    }));
 
   res.send(locales);
 }
@@ -230,27 +231,25 @@ async function getNestedLocales(req, res) {
       .send(locale.message);
   }
 
-  const nestedLocales = [];
-
   if (!Array.isArray(locale.locales)) {
-    res.send(nestedLocales);
+    res.send([]);
     return;
   }
 
-  for (const key of locale.locales) {
-    const nestedLocale = await getLocale(
-      { ...req.params, locale: key },
-      structuredClone(locale),
-    );
+  // The nested locales are composed concurrently. Each getLocale call receives its own params and parent locale clone.
+  const composedLocales = await Promise.all(
+    locale.locales.map((key) =>
+      getLocale({ ...req.params, locale: key }, structuredClone(locale)),
+    ),
+  );
 
-    if (nestedLocale instanceof Error) continue;
-
-    nestedLocales.push({
+  const nestedLocales = composedLocales
+    .filter((nestedLocale) => !(nestedLocale instanceof Error))
+    .map((nestedLocale) => ({
       key: nestedLocale.keys.join(','),
       name: nestedLocale.name,
       locales: nestedLocale.locales,
-    });
-  }
+    }));
 
   res.send(nestedLocales);
 }
@@ -316,29 +315,36 @@ async function scopes(req, res) {
 @async
 
 @description
-The nestedLocales method iterates the locale.locales array property and requests each nested locale from the getLocale method.
+The nestedLocales method requests each nested locale in the locale.locales array property from the getLocale method.
 
-The nestedLocales method is called recursively to check for further nested locales.
+The nestedLocales method is called recursively to check for further nested locales. Sibling locales are composed concurrently.
 
 @param {Object} locale The locale object.
 @param {Object} user The user requesting the nested locales.
 @property {Array} [locale.locales] An array of nested locale keys.
+@returns {Promise<Array>} [key, locale] entries of the nested locales in depth first order.
 */
-async function nestedLocales(cachedWorkspace, locale, user) {
-  if (!Array.isArray(locale.locales)) return;
+async function nestedLocales(locale, user) {
+  if (!Array.isArray(locale.locales)) return [];
 
   const keys = locale.keys ?? [locale.key];
-  for (const localeKey of locale.locales) {
-    const nestedLocale = await getLocale({
-      locale: [...keys, localeKey],
-      layers: true,
-      user,
-    });
 
-    cachedWorkspace.locales[nestedLocale.key] = nestedLocale;
+  const branches = await Promise.all(
+    locale.locales.map(async (localeKey) => {
+      const nestedLocale = await getLocale({
+        locale: [...keys, localeKey],
+        layers: true,
+        user,
+      });
 
-    await nestedLocales(cachedWorkspace, nestedLocale, user);
-  }
+      return [
+        [nestedLocale.key, nestedLocale],
+        ...(await nestedLocales(nestedLocale, user)),
+      ];
+    }),
+  );
+
+  return branches.flat();
 }
 
 /**
@@ -501,6 +507,8 @@ The workspaceCache() is called to retrieve the cached workspace. The cacheSource
 
 The nestedLocales() method is called for each locale in the cached workspace to ensure that all nested locales are loaded and checked for user access.
 
+The locales are composed concurrently. The composed locales are assigned in depth first order of the locale keys, so the key order of the composed workspace locales, and the compose checksum, do not depend on which composition finishes first.
+
 @returns {Promise<Object>} The fully composed workspace object.
 */
 async function composeWorkspace() {
@@ -509,17 +517,25 @@ async function composeWorkspace() {
 
   cachedWorkspace.err = await cacheSources(workspace);
 
-  // The nestedLocales method will be called for each locale in the cached workspace to ensure that all nested locales are loaded and checked for user access.
-  for (const localeKey of Object.keys(workspace.locales)) {
-    const locale = await getLocale({
-      locale: localeKey,
-      layers: true,
-      user: { roles: true },
-    });
+  const user = { roles: true };
 
-    cachedWorkspace.locales[localeKey] = locale;
-    await nestedLocales(cachedWorkspace, locale, { roles: true });
+  // The nestedLocales method will be called for each locale in the cached workspace to ensure that all nested locales are loaded and checked for user access.
+  const branches = await Promise.all(
+    Object.keys(workspace.locales).map(async (localeKey) => {
+      const locale = await getLocale({
+        locale: localeKey,
+        layers: true,
+        user,
+      });
+
+      return [[localeKey, locale], ...(await nestedLocales(locale, user))];
+    }),
+  );
+
+  for (const [key, locale] of branches.flat()) {
+    cachedWorkspace.locales[key] = locale;
   }
+
   return cachedWorkspace;
 }
 

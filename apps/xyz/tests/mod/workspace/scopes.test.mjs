@@ -32,6 +32,18 @@ describe('scopesTree', () => {
   it('excludes the empty scope', () => {
     expect(scopesTree(new Set(['']))).toEqual({});
   });
+
+  it('sorts the tree keys independent of the scopes insertion order', () => {
+    const scopes = new Set(['uk.leeds', 'core', 'uk.bath', 'another']);
+
+    expect(JSON.stringify(scopesTree(scopes))).toBe(
+      JSON.stringify({
+        another: {},
+        core: {},
+        uk: { bath: {}, leeds: {} },
+      }),
+    );
+  });
 });
 
 describe('getScopes', () => {
