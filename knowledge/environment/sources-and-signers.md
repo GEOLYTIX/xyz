@@ -111,7 +111,9 @@ buckets can be read without the signer.
 `CLOUDINARY_URL` is the Cloudinary environment variable,
 `cloudinary://<api_key>:<api_secret>@<cloud_name>`. It enables the
 `cloudinary` signer, which returns a signed upload URL for a `folder` and
-`public_id`, or a destroy URL with `destroy=true`.
+`public_id`, or a destroy URL with `destroy=true`. The signed URL carries the
+`api_key`, `timestamp` and `signature`; the `api_secret` is only part of the
+signed string and never leaves the API.
 
 ## CUSTOM_TEMPLATES
 
