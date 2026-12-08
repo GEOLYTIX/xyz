@@ -66,6 +66,13 @@ role with only `SELECT` on tables which users should not change.
 - Dependency versions are managed through the pnpm catalog in
   `pnpm-workspace.yaml`, which also lists the packages excepted from pnpm's
   minimum release age. Dependabot proposes updates; review them like code.
+- `overrides` in `pnpm-workspace.yaml` sets a minimum version for a
+  transitive dependency when the parent's range still allows a vulnerable
+  version. An existing lockfile or store would otherwise keep the old
+  version. For example, `qs` gets a floor because body-parser parses
+  urlencoded bodies with it. Remove an override once the parent's range
+  excludes the vulnerable versions. Overrides only apply to installs from
+  this workspace, not to projects that install the published packages.
 - Every pull request runs the SonarQube Cloud scan and the Biome checks.
 
 ## Reporting
