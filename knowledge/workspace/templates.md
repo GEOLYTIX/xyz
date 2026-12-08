@@ -76,13 +76,13 @@ unreachable src adds an error to the composed object.
 `layer.template` names a template, or is an object with a `key`, which the
 layer is merged into; the layer's own keys win. `templates` lists more
 templates merged into the layer in order. Locales compose the same way.[^compose]
-`template` and `templates` items may also be inline template objects with
-the same keys as a workspace template, eg. a `src`. `include_props` and
-`exclude_props` of a template limit which keys it contributes. Set on the
-layer or locale, they apply to each template without its own array, nested
-templates included, but not to role objects in a `roles` object. They never
-remove a template's `role` or `roles`, which gate it. A template with a
-`role` is only merged for users with that role; see [roles](roles.md).
+`template` and `templates` items may also be inline template objects, eg.
+with a `src`. `include_props` and `exclude_props` of a template limit which
+keys it contributes. Set on the layer or locale, they apply to each template
+without its own array, nested templates included, but not to role objects in
+a `roles` object. They never remove a template's `role` or `roles`, which gate
+it; `include_props` keeps its `templates`, whose items are filtered in turn.
+A template with a `role` is only merged for users with that role; see [roles](roles.md).
 
 Inside a template or a nested object, a `template` object with a `key` is an
 inline query template. It is added to `workspace.templates` only when a

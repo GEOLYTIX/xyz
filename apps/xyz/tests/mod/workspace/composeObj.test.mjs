@@ -235,12 +235,27 @@ describe('composeObj', async () => {
 
   it('include_props of an object filter the nested templates of its templates', async () => {
     const layer = await composeObj({
-      include_props: ['format', 'templates'],
+      include_props: ['format'],
       templates: [{ templates: [{ format: 'wkt', draw: { point: true } }] }],
     });
 
     expect(layer.format).toBe('wkt');
     expect(Object.hasOwn(layer, 'draw')).toBe(false);
+  });
+
+  it('include_props of a template keep the nested templates of the template', async () => {
+    const layer = await composeObj({
+      templates: [
+        {
+          include_props: ['format'],
+          draw: { point: true },
+          templates: [{ table: 'nested' }],
+        },
+      ],
+    });
+
+    expect(Object.hasOwn(layer, 'draw')).toBe(false);
+    expect(layer.table).toBe('nested');
   });
 
   it('exclude_props of an object do not filter the role objects of a nested template', async () => {
