@@ -139,22 +139,7 @@ async function getUser(request) {
   // A header request reuses the stored session key.
   const selectSession = xyzEnv.USER_SESSION && request.authorization;
 
-  const fields = `email, roles, language, blocked, approved, approved_by, verified, admin, password${xyzEnv.APPROVAL_EXPIRY ? ', expires_on' : ''}${selectSession ? ', session' : ''}`;
-
-  // Header requests select the user, logins update the access_log and return the user record matched by email.
-  let rows = await acl(
-    request.authorization
-      ? `
-    SELECT ${fields}
-    FROM acl_schema.acl_table
-    WHERE lower(email) = lower($1);`
-      : `
-    UPDATE acl_schema.acl_table
-    SET access_log = array_append(access_log, '${request.date.toISOString().replace(/\..*/, '')}@${request.remote_address}')
-    WHERE lower(email) = lower($1)
-    RETURNING ${fields};`,
-    [request.email],
-  );
+  const rows = await selectUser(request, selectSession);
 
   if (rows instanceof Error)
     return new Error(
@@ -167,12 +152,81 @@ async function getUser(request) {
   // Get user record from first row.
   const user = rows[0];
 
-  // If there is no user in the ACL do not throw error.
-  if (!user) return;
+  // If there is no user in the ACL, or the user has no password, do not throw error.
+  if (!user?.password) return;
 
-  // No password check is required.
-  if (!user.password) return;
+  const invalid = await validateUser(user, request);
 
+  if (invalid) return invalid;
+
+  // Check password from post body against encrypted password from ACL.
+  if (!(await compare(request.password, user.password))) {
+    return await failedLogin(user, request);
+  }
+
+  // password must be removed after check
+  delete user.password;
+
+  // A header request must not replace the session of a browser login.
+  if (selectSession && user.session) return user;
+
+  return await storeSession(user, request);
+}
+
+/**
+@function selectUser
+@async
+
+@description
+Selects the user record matched by the request email from the ACL.
+
+Header requests select the user. Logins update the access_log and return the user record.
+
+@param {Object} request The request object.
+@param {string} request.email The email address of the user.
+@param {Date} request.date The current date and time.
+@param {string} request.remote_address The IP address of the client.
+@param {boolean} [request.authorization] The credentials are from an authorization header.
+@param {boolean} selectSession Select the stored session key.
+@returns {Promise<Array|Error>} The ACL rows or an Error if the query failed.
+*/
+async function selectUser(request, selectSession) {
+  const fields = `email, roles, language, blocked, approved, approved_by, verified, admin, password${xyzEnv.APPROVAL_EXPIRY ? ', expires_on' : ''}${selectSession ? ', session' : ''}`;
+
+  if (request.authorization) {
+    return await acl(
+      `
+    SELECT ${fields}
+    FROM acl_schema.acl_table
+    WHERE lower(email) = lower($1);`,
+      [request.email],
+    );
+  }
+
+  return await acl(
+    `
+    UPDATE acl_schema.acl_table
+    SET access_log = array_append(access_log, '${request.date.toISOString().replace(/\..*/, '')}@${request.remote_address}')
+    WHERE lower(email) = lower($1)
+    RETURNING ${fields};`,
+    [request.email],
+  );
+}
+
+/**
+@function validateUser
+@async
+
+@description
+Checks whether the user account may login. The account must not be blocked or expired, and must be verified and approved.
+
+Removes the blocked flag from the user object.
+
+@param {Object} user The user record from the ACL.
+@param {Object} request The request object.
+@returns {Promise<Error|undefined>} An Error if the user may not login.
+*/
+async function validateUser(user, request) {
   // Blocked user cannot login.
   if (user.blocked) {
     return new Error(
@@ -200,41 +254,43 @@ async function getUser(request) {
   if (!user.verified || !user.approved) {
     return new Error('user_not_verified');
   }
+}
 
-  // Check password from post body against encrypted password from ACL.
-  if (await compare(request.password, user.password)) {
-    // password must be removed after check
-    delete user.password;
+/**
+@function storeSession
+@async
 
-    // A header request must not replace the session of a browser login.
-    if (selectSession && user.session) return user;
+@description
+A login, or a header request for a user without a stored session, gets a new session key if `xyzEnv.USER_SESSION` is enabled. The session key is stored in the ACL.
 
-    // A login, or a header request for a user without a stored session, gets a new session key.
-    delete user.session;
+@param {Object} user The validated user object.
+@param {Object} request The request object.
+@param {string} request.email The email address of the user.
+@returns {Promise<Object|Error>} The user object or an Error if the session could not be stored.
+*/
+async function storeSession(user, request) {
+  delete user.session;
 
-    if (xyzEnv.USER_SESSION) {
-      // Create a random session token.
-      user.session = randomBytes(10).toString('hex');
+  if (!xyzEnv.USER_SESSION) return user;
 
-      // Store session token in ACL.
-      rows = await acl(
-        `
-        UPDATE acl_schema.acl_table
-        SET session = '${user.session}'
-        WHERE lower(email) = lower($1)`,
-        [request.email],
-      );
+  // Create a random session token.
+  user.session = randomBytes(10).toString('hex');
 
-      // The ACL table may not have a session column.
-      if (rows instanceof Error) {
-        return new Error('Unable to store session.');
-      }
-    }
+  // Store session token in ACL.
+  const rows = await acl(
+    `
+    UPDATE acl_schema.acl_table
+    SET session = '${user.session}'
+    WHERE lower(email) = lower($1)`,
+    [request.email],
+  );
 
-    return user;
+  // The ACL table may not have a session column.
+  if (rows instanceof Error) {
+    return new Error('Unable to store session.');
   }
 
-  return await failedLogin(user, request);
+  return user;
 }
 
 /**
