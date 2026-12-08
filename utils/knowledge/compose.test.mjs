@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkComposed, composeFile, validateComposed } from './compose.mjs';
-import { buildSchema } from './schema.mjs';
+import { buildSchema, validateWorkspace } from './schema.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const STRICT = buildSchema(ROOT, { strict: true });
@@ -28,17 +28,21 @@ const LAYER = {
 };
 
 /**
-Write a workspace whose layer `a` merges the template file `layer.json`, and
-return the validation of the composed workspace.
+Write a workspace whose layer `a` merges the template file `layer.json`, with
+more workspace templates, and return the validation of the composed workspace.
 */
-async function composed(template, layer = { template: 'base' }) {
+async function composed(
+  template,
+  layer = { template: 'base' },
+  templates = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), 'xyz-compose-'));
   dirs.push(dir);
   writeFileSync(join(dir, 'layer.json'), JSON.stringify(template));
   writeFileSync(
     join(dir, 'workspace.json'),
     JSON.stringify({
-      templates: { base: { src: 'file:./layer.json' } },
+      templates: { base: { src: 'file:./layer.json' }, ...templates },
       locales: { uk: { name: 'UK', layers: { a: layer } } },
     }),
   );
@@ -109,6 +113,92 @@ describe('validateComposed:', () => {
     );
     expect(errors.length).toBeGreaterThan(0);
     expect(errors.join('\n')).toMatch(/missing\.json/);
+  });
+});
+
+/**
+A template is a fragment of any kind, so the schemas leave its contents open;
+the composed object which it is merged into is checked instead.
+*/
+describe('validateComposed with template shapes:', () => {
+  const { format, table, ...rest } = LAYER;
+
+  it('passes a layer composed from a templates array and inline templates', async () => {
+    expect(
+      await composed(
+        rest,
+        {
+          template: 'base',
+          templates: ['source', { format }],
+          infoj: [{ field: 'name' }],
+        },
+        { source: { table } },
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+    // An inline template object with a src, instead of a template key.
+    expect(
+      await composed(LAYER, {
+        template: { key: 'inline', src: 'file:./layer.json' },
+      }),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('passes a dataview query template with query parameters', async () => {
+    expect(
+      await composed(
+        LAYER,
+        {
+          template: 'base',
+          dataviews: {
+            continents: {
+              dataview: 'Json',
+              query: 'population',
+              queryparams: { table: true },
+            },
+          },
+        },
+        { population: { template: 'SELECT count(*) FROM ${table}' } },
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('registers an inline query template which a sibling names', async () => {
+    const entry = {
+      field: 'name',
+      template: { key: 'name_query', template: 'SELECT 1' },
+    };
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        infoj: [{ ...entry, query: 'name_query' }],
+      }),
+    ).toEqual({ errors: [], warnings: [] });
+    // Unnamed, it stays in the composed entry, and XYZ warns.
+    const result = await composed(LAYER, { template: 'base', infoj: [entry] });
+    expect(result.errors).toEqual([
+      'locales.uk.layers.a.infoj[0].template: expected boolean or string, got object',
+    ]);
+    expect(result.warnings).toEqual([
+      'locales.uk: Key [name_query] template caught in queryTemplate check without reference in object properties.',
+    ]);
+  });
+
+  it('warns on a key for another format than the composed layer has', async () => {
+    // The template sets the format, so the key is only checked composed.
+    expect(
+      await composed(LAYER, { template: 'base', mvt_cache: 'cache_table' }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.mvt_cache: only read for format mvt, not wkt',
+      ],
+    });
+  });
+
+  it('requires the src of a module template before composition', () => {
+    expect(
+      validateWorkspace(STRICT, { templates: { q: { module: true } } }).errors,
+    ).toEqual(['templates.q: missing src (required when module is true)']);
   });
 });
 

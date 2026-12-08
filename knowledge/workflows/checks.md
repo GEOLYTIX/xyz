@@ -104,9 +104,9 @@ portal.
 
 The examples are API smoke tests. They run as an anonymous user, do not query
 `mvt`, `cluster` or tile layers, render nothing, and do not test roles,
-editing or dataview plugins. `formats` and `requires` are advisory
-annotations, not enforced; a dependency the code fails on is a `required`
-rule with `with`.
+editing or dataview plugins. `requires` is an advisory annotation; a
+dependency the code fails on is a `required` rule with `with`. `formats` is
+only checked on composed layers, as a warning.
 
 The checker validates with Ajv 2020, a standard validator, so it enforces
 the schemas it publishes. It translates Ajv's errors into the messages above
@@ -122,16 +122,16 @@ their locales and layers, and the unit fixtures. Pinned cases with an expected
 verdict and messages check the schema semantics, eg. mixed errors.
 Ajv rejects any unknown keyword other than the `x-xyz-*` annotations.
 
-The schemas check a workspace before template composition. `knowledge:check`
-then composes the combined examples and the complete test workspaces (mapp,
-ui, testhost and public) offline with the XYZ API's getLocale and getLayer,
-as an admin user, and validates each composed locale and layer against the
-strict schema with every requirement, as MAPP receives it. A layer which is
-incomplete or has an undocumented key after its templates are merged, a layer
-or source which fails to compose, and a template's `err` entries are errors
-in the combined examples and warnings in the test workspaces. The XYZ test
-assets are partial by design and are not composed. Remote sources are not
-loaded offline, and composition does not query a database.
+Template objects stay open in the schemas, as a template is a fragment of
+any kind. `knowledge:check` composes the combined examples and the complete
+test workspaces (mapp, ui, testhost, public) offline with the XYZ API's
+getLocale and getLayer, as an admin, and checks each composed locale and
+layer with every strict requirement, as MAPP receives it. Missing or
+undocumented keys, layers or sources which fail to compose, and `err`
+entries are errors in the examples and warnings in the test workspaces; a key
+`formats` limits to another format is a warning. Not checked: the partial XYZ
+test assets, remote sources, templates no object merges, query SQL, view
+HTML, and what a single role receives.
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:

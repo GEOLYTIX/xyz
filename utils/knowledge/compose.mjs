@@ -6,8 +6,9 @@ and validate the composed locales and layers against the strict schema.
 
 The schemas check a workspace before composition: a layer whose template
 names no template, or an incomplete template, passes, and template contents
-are open. After composition every layer is checked with all requirements of
-the strict schema, as MAPP receives it. Composition runs as an admin user
+are open, since a template may be a fragment of any kind. After composition
+every layer is checked with all requirements of the strict schema, as MAPP
+receives it, and its keys against their x-xyz-formats. Composition runs as an admin user
 (roles: true), so the role objects of every role are merged; remote sources,
 eg. https: templates, are not resolved offline and are reported as err
 entries.
@@ -163,6 +164,53 @@ function entries(obj, name, found = new Set()) {
   return found;
 }
 
+/** The object schemas of a property: itself, and the branches of a type union. */
+const objectSchemas = (schema) =>
+  [schema, ...(schema.anyOf ?? [])].filter((branch) => branch.properties);
+
+/**
+@function formatFindings
+
+@description
+The keys of a composed layer which the concepts limit to other formats than
+the layer's, eg. mvt_cache on a wkt layer. Before composition a layer may
+take its format from a template, so `x-xyz-formats` is only checked here. The
+keys of a referenced definition, eg. a style, are not limited by format.
+
+@param {Object} schema The strict schema from buildSchema.
+@param {Object} layer A composed layer.
+@returns {Array<string>} Messages with paths relative to the layer.
+*/
+export function formatFindings(schema, layer) {
+  const findings = [];
+  const visit = (value, node, path) => {
+    for (const [key, child, property] of declared(value, node)) {
+      const formats = property['x-xyz-formats'];
+      if (formats && !formats.includes(layer.format))
+        findings.push(
+          `${path}${key}: only read for format ${formats.join(', ')}, not ${layer.format}`,
+        );
+      visit(child, property, `${path}${key}.`);
+    }
+  };
+  visit(layer, schema.$defs['layer-partial'] ?? schema.$defs.layer, '');
+  return [...new Set(findings)];
+}
+
+/** The set keys of an object value with the property schemas declaring them. */
+function declared(value, node) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return [];
+  return Object.entries(value)
+    .filter(([, child]) => child !== null && child !== undefined)
+    .flatMap(([key, child]) =>
+      objectSchemas(node)
+        .map((branch) => branch.properties[key])
+        .filter(Boolean)
+        .map((property) => [key, child, property]),
+    );
+}
+
 /**
 @function validateComposed
 
@@ -170,7 +218,8 @@ function entries(obj, name, found = new Set()) {
 Validate a composed workspace against the strict schema: each layer with
 all requirements of a layer, and each locale without its layers. A layer
 which fails to compose, a locale which fails, and err entries are errors;
-warn entries are warnings.
+warn entries, and keys limited to other formats than the layer's, are
+warnings.
 
 @param {Object} schema The strict schema from buildSchema.
 @param {Object} composed The result of composeFile.
@@ -199,6 +248,9 @@ export function validateComposed(schema, composed) {
         'layer',
       ).errors)
         errors.push(error.replace(/^layer/, path));
+      // Formats are advisory: a key on another format is ignored, not fatal.
+      for (const finding of formatFindings(schema, layer))
+        warnings.push(`${path}.${finding}`);
     }
     for (const error of entries(item, 'err')) errors.push(`${label}: ${error}`);
     for (const warning of entries(item, 'warn'))

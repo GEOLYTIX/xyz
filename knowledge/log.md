@@ -2,6 +2,10 @@
 
 ## 2026-12-08
 
+- [Checks](workflows/checks.md): template objects stay open; the composed
+  check warns on a key which `formats` limits to other formats than the
+  composed layer's, and lists what it does not check, eg. single roles
+  (#3157). [Templates](workspace/templates.md) says why.
 - [Checks](workflows/checks.md): `knowledge:check` composes the combined
   examples and the complete test workspaces with the XYZ API and validates
   each composed locale and layer against the strict schema (#3157).
