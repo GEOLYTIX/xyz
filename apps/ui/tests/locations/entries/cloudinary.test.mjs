@@ -255,7 +255,9 @@ describe('ui/locations/entries/cloudinary', () => {
       const release = entry.location.lock('other');
 
       selectFile(documents(entry), new File(['x'], 'a.pdf'));
-      expect(Object.values(entry.location.locks)).toContain('cloudinary_upload');
+      expect(Object.values(entry.location.locks)).toContain(
+        'cloudinary_upload',
+      );
 
       await vi.waitFor(() => expect(finishSign).toBeTypeOf('function'));
       finishSign(new Error('not configured'));
