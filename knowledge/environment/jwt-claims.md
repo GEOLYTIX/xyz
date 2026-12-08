@@ -13,6 +13,7 @@ sources:
   - resource: ../../apps/xyz/mod/user/auth.js
   - resource: ../../apps/xyz/mod/user/cookie.js
   - resource: ../../apps/xyz/tests/mod/user/jwtClaims.test.mjs
+  - resource: ../../apps/xyz/tests/mod/utils/processEnv.test.mjs
 ---
 # Session token claims
 
@@ -33,17 +34,19 @@ token type, issuer and audience. A service that verifies against fixed names
 needs `JWT_ISSUER` and `JWT_AUDIENCE` set to match. XYZ itself does not check
 the claims when it verifies a token.
 
-Tokens from `/api/user/token` and API keys from `/api/user/key` do not carry
-these claims; an API key is marked by its `api` claim instead. Signing them
-with the claims is tracked in
-[#3166](https://github.com/GEOLYTIX/xyz/issues/3166).
+`/api/user/token` and `/api/user/key` do not add the claims themselves. A
+token from `/api/user/token` signs the requesting user as decoded from the
+session cookie, so it inherits the cookie's `typ`, `iss` and `aud`; its `typ`
+is `session` like the cookie's, and the values are those the cookie was signed
+with. An API key is signed from its email, roles and `api` claim only, so it
+carries no `typ`, `iss` or `aud`. Signing both with their own claims is tracked
+in [#3166](https://github.com/GEOLYTIX/xyz/issues/3166).
 
-The defaults are applied in `processEnv.js` with `??=`, unlike most XYZ defaults
-which use `||=`. An empty value, as declared by a varlock schema without a value,
-is kept rather than replaced, and gives an empty claim. The
-[jwtClaims JSDoc](../../apps/xyz/mod/user/jwtClaims.js) still says the variables
-must be configured for the claims to be included; the defaults make that
-obsolete ([#3155](https://github.com/GEOLYTIX/xyz/issues/3155)).
+The defaults are applied in `processEnv.js` with `||=`, like most XYZ defaults,
+so they also replace an empty value, as declared by a varlock schema without a
+value. Whitespace around each audience is trimmed and empty audiences are
+dropped, so `xyz, other,` gives `["xyz", "other"]`. A value without any
+audience, eg. `,`, also falls back to `xyz`.
 
 Changing these values invalidates tokens for any service which verifies the
 previous claims.
