@@ -66,7 +66,7 @@ an error and is skipped.[^entries]
 | `title` | A heading row without value | `title`, `css_title` |
 | `key` | The layer name; toggles the layer | `hideLayer` |
 | `pin` | A marker at the location | `display`, `style`, `zIndex`, `srid`, `label` |
-| `geometry` | A geometry from a field, shown on the map | `display`, `style`, `srid`, `label`; see [editing](editing.md) |
+| `geometry` | A geometry from a field, shown on the map | `display`, `style`, `srid`, `label`; see [geometry editing](geometry-editing.md) |
 | `link` | A link opening a new window | `url`, `label`, `icon_name` |
 | `pills` | An array value as pills | `pills` |
 | `json` | A JSON editor | |

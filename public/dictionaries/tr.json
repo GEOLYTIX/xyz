@@ -82,6 +82,7 @@
   "location_remove": "Seçimden özelliği kaldır",
   "location_save": "Değişiklikleri buluta kaydet",
   "location_save_changes": "Bu konumdaki yapılan değişiklikleri kaydetmek istiyor musunuz?",
+  "location_edit_discard": "Bu konumun geometrisindeki değişiklikler iptal edilsin mi?",
   "location_zoom": "Haritayı özellik sınırlarına yakınlaştır",
   "locations": "Konumlar",
   "login_email": "E-posta",

@@ -93,7 +93,7 @@ A location.view HTMLElement will be removed from the DOM.
 
 Any Openlayers layer in the location.Layers[] array will be removed from the mapview.
 
-The highlight interaction will be assigned to the location mapview.
+A modify or draw interaction which was started from an entry of the location [interaction.location] is finished. Any other interaction is kept, eg. a plugin interaction or the edit of another location. The highlight interaction will be assigned to the location mapview if no interaction is current.
 
 The location layer will be reload [and restyled in the process].
 
@@ -112,10 +112,19 @@ function remove() {
 
   this.Layers?.forEach((entry) => this.removeLayer(entry));
 
-  // Restore highlight interaction.
-  // A different interaction may have been set from a location method.
-  this.layer.mapview.interaction?.type !== 'highlight' &&
-    this.layer.mapview.interactions.highlight();
+  const { mapview } = this.layer;
+
+  // An interaction started from an entry of the location can't be completed once the location is removed.
+  if (mapview.interaction?.location === this) {
+    const interaction = mapview.interaction;
+    interaction.finish?.();
+
+    // The finish method didn't delete its interaction.
+    if (mapview.interaction === interaction) delete mapview.interaction;
+  }
+
+  // Interactions which don't belong to the location are kept, eg. a plugin interaction or the edit of another location.
+  !mapview.interaction && mapview.interactions.highlight();
 
   // Reload the layer if possible.
   this.layer?.reload?.();
@@ -193,12 +202,9 @@ The location view is locked from the call of the update method until the update 
 function update(callback) {
   const release = this.lock('location_update');
 
-  // The interaction which is current when the update is called.
-  const interaction = this.layer.mapview.interaction;
-
   // Chain the update to the completion of any pending location update.
   const pending = (this.updatePending ?? Promise.resolve())
-    .then(() => updateLocation.call(this, callback, interaction))
+    .then(() => updateLocation.call(this, callback))
     .finally(release);
 
   // A failed update must not block subsequent updates.
@@ -216,10 +222,9 @@ function update(callback) {
 Executes the location update described in the update method. The updateLocation method must only be called by the update method which serializes updates of the location.
 
 @param {function} [callback] The callback function overrides the default location updateCallbacks.
-@param {object} [interaction] The mapview.interaction which was current when the update was called.
 @returns {Promise<Error|undefined>}
 */
-async function updateLocation(callback, interaction) {
+async function updateLocation(callback) {
   if (this.infoj.some((entry) => entry.invalid)) {
     mapp.utils.alert({ text: mapp.dictionary.invalid_entry_value });
     return new Error('Unable to update.');
@@ -324,12 +329,10 @@ async function updateLocation(callback, interaction) {
   // Reload layer.
   this.layer.reload();
 
-  // Ensure that modify/draw interactions are finished.
-  // An interaction started while the update was pending is not finished.
+  // Restore the highlight interaction if no interaction is current.
+  // A current interaction is not finished by the update, eg. a plugin interaction, the edit of another location, or an edit of this location started while the update was pending.
   const { mapview } = this.layer;
-  if (!mapview.interaction || mapview.interaction === interaction) {
-    mapview.interactions.highlight();
-  }
+  if (!mapview.interaction) mapview.interactions.highlight();
 
   if (typeof callback === 'function') {
     callback(this);

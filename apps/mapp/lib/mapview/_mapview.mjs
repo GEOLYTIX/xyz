@@ -80,7 +80,8 @@ export default function decorate(mapview) {
     interactions: {
       draw: _draw.bind(mapview),
       // Finishes the current interaction, eg. before a plugin assigns its own interaction.
-      finish: _finish.bind(mapview),
+      // The retry function is called if the user must confirm to cancel a location interaction with changes.
+      finish: (retry) => _finish(mapview, retry),
       highlight: _highlight.bind(mapview),
       modify: _modify.bind(mapview),
       snap,

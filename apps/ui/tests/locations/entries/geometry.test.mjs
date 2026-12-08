@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stubEntry } from './_helpers.mjs';
 
 const { geometry } = mapp.ui.locations.entries;
@@ -68,6 +68,125 @@ describe('ui/locations/entries/geometry', () => {
 
       // A value is not assigned by the api, which disables the entry.
       expect(entry.disabled).toBe(true);
+    });
+  });
+
+  describe('modify', () => {
+    /**
+    Creates a geometry entry with a value and edit config. The stub mapview records the interactions started from the entry. The finish method returns the finished param, false if the user must confirm to cancel the current interaction.
+    */
+    function modifyEntry({ finished = true, interaction } = {}) {
+      const { entry, location } = stubEntry({
+        type: 'geometry',
+        value: { type: 'Point', coordinates: [0, 0] },
+        edit: {},
+        hideHelp: true,
+        show: vi.fn(),
+      });
+
+      const mapview = {
+        interaction,
+        interactions: {
+          finish: vi.fn(() => finished),
+          highlight: vi.fn(),
+          modify: vi.fn((params) => {
+            mapview.interaction = { finish: vi.fn(), ...params };
+          }),
+        },
+        Map: { removeLayer: vi.fn() },
+      };
+
+      location.layer.mapview = mapview;
+      location.confirmUpdate = vi.fn(async () => undefined);
+
+      entry.L = new ol.layer.Vector({
+        source: new ol.source.Vector({
+          features: [new ol.Feature(new ol.geom.Point([0, 0]))],
+        }),
+      });
+
+      geometry(entry);
+
+      return { entry, location, mapview };
+    }
+
+    it('assigns the modify interaction to the location and entry', async () => {
+      const { entry, location, mapview } = modifyEntry();
+
+      entry.edit.modify_btn.click();
+
+      await vi.waitFor(() =>
+        expect(mapview.interactions.modify).toHaveBeenCalled(),
+      );
+
+      expect(mapview.interaction.location).toBe(location);
+      expect(mapview.interaction.entry).toBe(entry);
+      expect(entry.edit.modify_btn.classList).toContain('active');
+    });
+
+    it('starts the modify interaction once the cancel of the current interaction is confirmed', async () => {
+      const { entry, mapview } = modifyEntry({ finished: false });
+
+      entry.edit.modify_btn.click();
+
+      await vi.waitFor(() =>
+        expect(mapview.interactions.finish).toHaveBeenCalled(),
+      );
+
+      // The modify is not started while the confirm dialog is shown.
+      expect(mapview.interactions.modify).not.toHaveBeenCalled();
+      expect(entry.edit.modify_btn.classList).not.toContain('active');
+
+      // The finishCurrent method calls the retry once the dialog is confirmed.
+      mapview.interactions.finish.mockReturnValue(true);
+      mapview.interactions.finish.mock.calls[0][0]();
+
+      await vi.waitFor(() =>
+        expect(mapview.interactions.modify).toHaveBeenCalled(),
+      );
+
+      expect(entry.edit.modify_btn.classList).toContain('active');
+    });
+
+    it('cancels the modify interaction of the location without a confirm', async () => {
+      const { entry, mapview } = modifyEntry();
+
+      entry.edit.modify_btn.click();
+
+      await vi.waitFor(() =>
+        expect(mapview.interactions.modify).toHaveBeenCalled(),
+      );
+
+      const interaction = mapview.interaction;
+
+      // A modify with changes.
+      interaction.changed = true;
+
+      // Toggle off the modify button.
+      entry.edit.modify_btn.click();
+
+      expect(interaction.finish).toHaveBeenCalledTimes(1);
+      expect(mapview.interactions.highlight).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not show the entry geometry if the location view is rendered while the geometry is modified', () => {
+      const { entry, mapview } = modifyEntry();
+
+      entry.display = true;
+
+      // The entry geometry is modified.
+      mapview.interaction = { entry };
+
+      geometry(entry);
+
+      expect(entry.show).not.toHaveBeenCalled();
+
+      // The entry geometry is shown once the modify has finished.
+      delete mapview.interaction;
+
+      geometry(entry);
+
+      expect(entry.show).toHaveBeenCalledTimes(1);
     });
   });
 });

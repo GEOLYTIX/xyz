@@ -129,3 +129,226 @@ describe('mapview interactions finish', () => {
     delete view.interaction;
   });
 });
+
+/**
+Returns a location interaction with changes, eg. a modified location geometry.
+*/
+function locationEdit() {
+  return {
+    changed: true,
+    finish: vi.fn(),
+    location: {},
+  };
+}
+
+describe('mapview interactions finish location interactions', () => {
+  it('finishes a location interaction without changes', async () => {
+    const view = await mapview();
+
+    const confirm = vi.spyOn(mapp.utils, 'confirm');
+
+    const interaction = { ...locationEdit(), changed: false };
+
+    view.interaction = interaction;
+
+    expect(finishCurrent(view)).toBe(true);
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(interaction.finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes an interaction with changes which does not belong to a location', async () => {
+    const view = await mapview();
+
+    const confirm = vi.spyOn(mapp.utils, 'confirm');
+
+    const interaction = { ...locationEdit(), location: undefined };
+
+    view.interaction = interaction;
+
+    expect(finishCurrent(view)).toBe(true);
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(interaction.finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks to confirm the cancel of a location interaction with changes', async () => {
+    const view = await mapview();
+
+    const confirm = vi.spyOn(mapp.utils, 'confirm').mockResolvedValue(true);
+
+    const interaction = locationEdit();
+    const retry = vi.fn();
+
+    view.interaction = interaction;
+
+    // The interaction is current while the dialog is shown.
+    expect(finishCurrent(view, retry)).toBe(false);
+    expect(view.interaction).toBe(interaction);
+    expect(interaction.finish).not.toHaveBeenCalled();
+
+    expect(confirm).toHaveBeenCalledWith({
+      text: mapp.dictionary.location_edit_discard,
+    });
+
+    await vi.waitFor(() => expect(retry).toHaveBeenCalledTimes(1));
+
+    expect(interaction.finish).toHaveBeenCalledTimes(1);
+    expect(view.interaction).toBeUndefined();
+  });
+
+  it('keeps a location interaction with changes if the cancel is not confirmed', async () => {
+    const view = await mapview();
+
+    let resolve;
+    vi.spyOn(mapp.utils, 'confirm').mockImplementation(
+      () => new Promise((r) => (resolve = r)),
+    );
+
+    const interaction = locationEdit();
+    const retry = vi.fn();
+
+    view.interaction = interaction;
+
+    expect(finishCurrent(view, retry)).toBe(false);
+
+    resolve(false);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(retry).not.toHaveBeenCalled();
+    expect(interaction.finish).not.toHaveBeenCalled();
+    expect(view.interaction).toBe(interaction);
+
+    delete view.interaction;
+  });
+
+  it('shows only one confirm dialog for a location interaction', async () => {
+    const view = await mapview();
+
+    let resolve;
+    const confirm = vi
+      .spyOn(mapp.utils, 'confirm')
+      .mockImplementation(() => new Promise((r) => (resolve = r)));
+
+    const interaction = locationEdit();
+    const first = vi.fn();
+    const second = vi.fn();
+
+    view.interaction = interaction;
+
+    expect(finishCurrent(view, first)).toBe(false);
+    expect(finishCurrent(view, second)).toBe(false);
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+
+    resolve(true);
+
+    await vi.waitFor(() => expect(first).toHaveBeenCalledTimes(1));
+
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('calls the retry if the location interaction was finished while the dialog was shown', async () => {
+    const view = await mapview();
+
+    let resolve;
+    vi.spyOn(mapp.utils, 'confirm').mockImplementation(
+      () => new Promise((r) => (resolve = r)),
+    );
+
+    const interaction = locationEdit();
+    const retry = vi.fn();
+
+    view.interaction = interaction;
+
+    expect(finishCurrent(view, retry)).toBe(false);
+
+    // The escape key finishes the interaction while the dialog is shown.
+    delete view.interaction;
+
+    resolve(true);
+
+    await vi.waitFor(() => expect(retry).toHaveBeenCalledTimes(1));
+
+    expect(interaction.finish).not.toHaveBeenCalled();
+  });
+
+  it('restores the highlight interaction after a confirm without a retry', async () => {
+    const view = await mapview();
+
+    vi.spyOn(mapp.utils, 'confirm').mockResolvedValue(true);
+
+    const interaction = locationEdit();
+
+    view.interaction = interaction;
+
+    // A plugin finishes the current interaction before it assigns its own interaction.
+    expect(view.interactions.finish()).toBe(false);
+
+    await vi.waitFor(() => expect(view.interaction?.type).toBe('highlight'));
+
+    expect(interaction.finish).toHaveBeenCalledTimes(1);
+
+    view.interaction.finish();
+  });
+
+  it('starts a draw interaction once the cancel of a location interaction is confirmed', async () => {
+    const view = await mapview();
+
+    vi.spyOn(mapp.utils, 'confirm').mockResolvedValue(true);
+
+    const interaction = locationEdit();
+
+    view.interaction = interaction;
+
+    view.interactions.draw({ type: 'Polygon' });
+
+    // The draw interaction is not started while the dialog is shown.
+    expect(view.interaction).toBe(interaction);
+
+    await vi.waitFor(() =>
+      expect(view.interaction?.interaction).toBeInstanceOf(ol.interaction.Draw),
+    );
+
+    onTestFinished(() => view.interaction?.finish());
+
+    expect(interaction.finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks a modify interaction as changed once the feature has been modified', async () => {
+    const view = await mapview();
+
+    const Feature = new ol.Feature(new ol.geom.Point([0, 0]));
+
+    view.interactions.modify({ Feature, modifyend: vi.fn() });
+
+    onTestFinished(() => view.interaction?.finish());
+
+    expect(view.interaction.changed).toBeUndefined();
+
+    view.interaction.interaction.dispatchEvent({
+      type: 'modifyend',
+      features: new ol.Collection([Feature]),
+    });
+
+    expect(view.interaction.changed).toBe(true);
+  });
+
+  it('marks a draw interaction as changed once a vertex has been drawn', async () => {
+    const view = await mapview();
+
+    view.interactions.draw({ type: 'Polygon' });
+
+    onTestFinished(() => view.interaction?.finish());
+
+    expect(view.interaction.changed).toBeUndefined();
+
+    view.interaction.interaction.dispatchEvent({
+      type: 'drawstart',
+      feature: new ol.Feature(new ol.geom.Polygon([[[0, 0]]])),
+    });
+
+    expect(view.interaction.changed).toBe(true);
+  });
+});

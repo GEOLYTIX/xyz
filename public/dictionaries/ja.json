@@ -71,6 +71,7 @@
   "location_remove": "選択から機能を削除",
   "location_save": "クラウドに変更を保存",
   "location_save_changes": "このロケーションの変更を保存しますか？",
+  "location_edit_discard": "このロケーションのジオメトリの変更を破棄しますか？",
   "location_zoom": "機能の境界に地図をズーム",
   "locations": "ロケーション",
   "login_email": "E-メール",

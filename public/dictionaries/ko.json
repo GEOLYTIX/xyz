@@ -85,6 +85,7 @@
   "location_remove": "선택에서 기능 제거",
   "location_save": "변경 사항을 클라우드에 저장합니다",
   "location_save_changes": "변경 사항을 이 위치에 저장하시겠습니까?",
+  "location_edit_discard": "이 위치의 지오메트리 변경 사항을 취소하시겠습니까?",
   "location_zoom": "기능 경계에 대한 지도를 확대합니다",
   "locations": "위치",
   "login_email": "이메일",

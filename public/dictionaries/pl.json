@@ -73,6 +73,7 @@
   "location_remove": "Usuń cechę z wyboru",
   "location_save": "Zapisz zmiany w chmurze",
   "location_save_changes": "Czy chcesz zapisać zmiany w tej lokalizacji?",
+  "location_edit_discard": "Odrzucić zmiany geometrii tej lokalizacji?",
   "location_zoom": "Powiększ mapę do granic cechy",
   "locations": "Lokalizacje",
   "login_email": "Adres e-mail",

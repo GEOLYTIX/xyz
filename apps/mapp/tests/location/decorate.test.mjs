@@ -154,7 +154,58 @@ describe('location decorate', () => {
     expect(reload).toHaveBeenCalled();
     expect(removed).toHaveBeenCalledWith(location);
   });
-});
+
+  it('finishes an interaction of the location when the location is removed', async () => {
+    const location = await lidl();
+
+    const { mapview } = location.layer;
+
+    const finish = vi.fn();
+
+    // A modify interaction started from a geometry entry of the location.
+    mapview.interaction = { type: 'modify', location, finish };
+
+    location.remove();
+
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(mapview.interaction.type).toBe('highlight');
+  });
+
+  it('keeps an interaction which does not belong to the removed location', async () => {
+    const location = await lidl();
+
+    const { mapview } = location.layer;
+
+    const finish = vi.fn();
+
+    // A plugin interaction, eg. a route measurement.
+    mapview.interaction = { type: 'measure', finish };
+
+    location.remove();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('measure');
+
+    delete mapview.interaction;
+  });
+
+  it('keeps the interaction of another location when a location is removed', async () => {
+    const location = await lidl();
+
+    const { mapview } = location.layer;
+
+    const finish = vi.fn();
+
+    // The modify interaction of another location.
+    mapview.interaction = { type: 'modify', location: {}, finish };
+
+    location.remove();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('modify');
+
+    delete mapview.interaction;
+  });});
 
 /**
 Gets a location for a new record in the scratch_location table. Each test has its own record, because all test files of a run share the devdb.
@@ -435,6 +486,70 @@ describe('location update', () => {
 
     expect(finish).not.toHaveBeenCalled();
     expect(mapview.interaction.type).toBe('streetview');
+  });
+
+  // https://github.com/GEOLYTIX/xyz_plugins/pull/710: a plugin interaction which is current when the update is called is not finished, eg. a route measurement started while an isoline request was pending.
+  it('does not finish a plugin interaction which is current when the update is called', async () => {
+    const location = await scratch();
+
+    const { mapview } = location.layer;
+
+    vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+    vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+
+    const finish = vi.fn();
+
+    mapview.interaction = { type: 'measure', finish, callback: vi.fn() };
+
+    entry(location, 'size').newValue = 3;
+
+    await location.update();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('measure');
+
+    delete mapview.interaction;
+  });
+
+  it('does not finish an interaction of the location which is current when the update is called', async () => {
+    const location = await scratch();
+
+    const { mapview } = location.layer;
+
+    vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+    vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+
+    const finish = vi.fn();
+
+    // A geometry entry of the location is modified while another entry is saved, eg. an isoline.
+    mapview.interaction = { type: 'modify', location, finish };
+
+    entry(location, 'size').newValue = 3;
+
+    await location.update();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('modify');
+
+    delete mapview.interaction;
+  });
+
+  it('restores the highlight interaction after the update if no interaction is current', async () => {
+    const location = await scratch();
+
+    const { mapview } = location.layer;
+
+    vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+    vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+
+    // The modify callback deletes its interaction before the update is called.
+    delete mapview.interaction;
+
+    entry(location, 'size').newValue = 3;
+
+    await location.update();
+
+    expect(mapview.interaction.type).toBe('highlight');
   });
 
   it('calls the updateCallbacks or the callback argument', async () => {

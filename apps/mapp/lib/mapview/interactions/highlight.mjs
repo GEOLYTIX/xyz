@@ -50,7 +50,7 @@ The optional getLocation function property will be executed the [mapp.location.g
 export default function highlight(params, mapview = this) {
   // Finish the current interaction and any interaction started by its callback.
   // The current interaction must not be overwritten if it could not be finished.
-  if (!finishCurrent(mapview)) return;
+  if (!finishCurrent(mapview, () => highlight(params, mapview))) return;
 
   const interaction = {
     candidateKeys: new Set(),

@@ -1,7 +1,7 @@
 ---
 type: Workspace Key
 title: Location editing
-description: entry.edit makes infoj entries editable, with options, ranges and geometry drawing; dependents refresh other values after saving; use to let users change locations.
+description: entry.edit makes infoj entries editable, with options and ranges; saving updates the location, dependents refresh other values, and the location view is locked while a save is pending; use to let users change location values.
 resource: ../../../apps/mapp/lib/location/decorate.mjs
 tags: [workspace, location, infoj, edit, ui, security]
 status: draft
@@ -18,13 +18,6 @@ x-xyz-keys:
   - { key: entry.edit.max, type: number, default: 2147483647 }
   - { key: entry.edit.step, type: number }
   - { key: entry.edit.range, type: boolean }
-  - { key: entry.edit.draw, type: object }
-  - { key: entry.edit.modify_btn, type: boolean }
-  - { key: entry.edit.modify_label, type: string }
-  - { key: entry.edit.delete, type: boolean }
-  - { key: entry.edit.delete_label, type: string }
-  - { key: entry.edit.snap, type: [object, boolean] }
-  - { key: entry.hideHelp, type: boolean, description: Hides the help dialog of the geometry modify interaction. }
   - { key: entry.dependents, type: array }
   - { key: entry.dependents_layers, type: array }
   - { key: layer.deleteLocation, type: boolean }
@@ -51,10 +44,7 @@ sources:
   - resource: ../../../apps/ui/lib/locations/infoj.mjs
   - resource: ../../../apps/ui/lib/locations/entries/query_button.mjs
   - resource: ../../../apps/ui/lib/locations/entries/cloudinary.mjs
-  - resource: ../../../apps/mapp/lib/mapview/interactions/modify.mjs
-  - resource: ../../../apps/mapp/lib/mapview/interactions/snap.mjs
-  - resource: ../../../apps/mapp/tests/mapview/interactions/modify.test.mjs
-  - resource: ../../../apps/mapp/tests/mapview/interactions/snap.test.mjs
+  - resource: ../../../apps/ui/tests/locations/entries/geometry.test.mjs
 ---
 # Location editing
 
@@ -75,21 +65,16 @@ Restrict layers with editable entries to the users who edit them with layer
 - Numbers: `min` and `max` bound the value, `step` sets the increment, 1
   for integer and 0.1 for numeric entries by default, and `range` adds a
   slider. The slider shows only for a value within `min` and `max`,
-  inclusive. A slider can't represent a null value, so an entry without a
-  value shows the number input; a typed value shows the slider the next
-  time the entry renders. Configure a `default` within `min` and `max` for
-  a field which should always show the slider; the slider starts at the
-  default.[^numeric]
-- Geometry entries: `draw` enables drawing a new geometry, `modify_btn`
-  editing the existing one, `delete` removing it, and `snap` snapping to
-  other features; `modify_label` and `delete_label` label the buttons. `entry.hideHelp`
-  hides the help dialog shown while modifying.
+  inclusive. A slider can't represent null, so an entry without a value
+  shows the number input until a typed value is rendered. A `default` within
+  `min` and `max` always shows the slider, starting at the default.[^numeric]
+- Geometry entries draw, modify and delete the location geometry on the map;
+  see [location geometry editing](geometry-editing.md).
 - `entry.default` fills a new location's value; see [location infoj](infoj.md).
 
 ## After saving
 
-- `dependents` lists fields of the location which are reloaded after this
-  entry is saved, eg. values computed by a trigger.
+- `dependents` lists fields reloaded after the entry is saved, eg. trigger values.
 - `dependents_layers` lists layer keys which are reloaded.
 - `layer.deleteLocation` adds a delete button to the location view.
 - `layer.csv_upload`, like the `csvupload` and `sqlinsert` dataview
@@ -98,13 +83,9 @@ Restrict layers with editable entries to the users who edit them with layer
   [access control](../../environment/access-control.md).
 - `layer.toggleLocationViewEdits` starts the view read-only, with a button to
   switch editing on.[^view]
-- Saving restores the highlight interaction. An interaction started while the
-  update is pending, eg. a plugin's map click interaction after a modified
-  geometry is saved, is kept.[^decorate] A finished highlight, modify, draw
-  or zoom interaction only removes its own listeners and layers, and is
-  deleted from the mapview unless its callback started another interaction.
-  A new interaction also finishes an interaction which the callback of the
-  finished interaction started.
+- Saving restores the highlight interaction only if no
+  [map interaction](geometry-editing.md#map-interactions) is current; it
+  doesn't finish one, eg. a route measurement or a modify.[^decorate]
 
 ## While saving
 

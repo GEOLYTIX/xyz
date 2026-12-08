@@ -97,7 +97,7 @@ methods are ignored.[^drawing]
   besides `geom` and editable fields, and a `defaults` column only with its
   configured value; see [access control](../../environment/access-control.md).
 - A geometry infoj entry has its own `draw` configuration for the geometry it
-  edits; see [location editing](../location/editing.md).
+  edits; see [location geometry editing](../location/geometry-editing.md).
 - New records get the default values of infoj entries with `default`; see
   [location infoj](../location/infoj.md).
 

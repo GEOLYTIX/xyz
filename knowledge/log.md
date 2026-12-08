@@ -1,5 +1,18 @@
 # Knowledge changes
 
+## 2026-12-08
+
+- [Location geometry editing](workspace/location/geometry-editing.md) is
+  split from [location editing](workspace/location/editing.md), which keeps
+  saving and the location view lock. The new concept documents the geometry
+  entry edit keys and map interactions: saving and closing a location no
+  longer finish an interaction which doesn't belong to the location, eg. a
+  route measurement started while an isoline was requested, and a new
+  interaction asks to confirm before it discards a modified or drawn location
+  geometry.
+- [Plugin authoring](plugins/authoring.md): `mapview.interactions.finish()`
+  takes a `retry` function for the confirm.
+
 ## 2026-12-04
 
 - [Locales](workspace/locales.md) notes that a locale request with `layers`
