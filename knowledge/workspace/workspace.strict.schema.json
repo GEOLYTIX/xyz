@@ -5249,6 +5249,14 @@
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-display.md"
         },
+        "suffix_date": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+          "description": "An image upload appends @<timestamp> to its public_id unless suffix_date is false; without the suffix, uploads with the same file name overwrite each other."
+        },
         "tab_style": {
           "type": [
             "string",
