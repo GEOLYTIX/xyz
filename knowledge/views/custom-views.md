@@ -122,8 +122,8 @@ variables; see [templates](../workspace/templates.md). A template named
   `view: { lat, lng, z }` overrides `locale.view`; URL hooks override both.
   `hooks: true` writes the map state to the URL.[^mapview] See
   [locale view](../workspace/locale/view.md).
-- **Layers.** `addLayer` decorates clones of the JSON layers. Use
-  `mapview.layers[key]` afterwards, not the objects passed in.[^addlayer]
+- **Layers.** `addLayer` decorates clones; use `mapview.layers[key]`, not the
+  passed objects. A layer failing to decorate is logged and skipped.[^addlayer]
 - **Interactions.** No interaction runs until the view starts one, eg.
   `mapview.interactions.highlight()` to select locations by click.
 - **Attribution.** `attribution.target` is the container. The mapview adds
