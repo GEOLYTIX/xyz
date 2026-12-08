@@ -29,11 +29,11 @@ An interaction whose finish method doesn't delete the mapview.interaction is del
 
 Interaction callbacks which keep starting new interactions are a cycle. The method warns and returns false after a number of finished interactions. The last started interaction is still current and must not be overwritten by the caller, because its listeners and layers would remain on the map.
 
-@param {mapview} [mapview] The mapview of the current interaction. Defaults to the bound mapview [this].
+@param {mapview} mapview The mapview of the current interaction.
 @param {Function} [retry] Called once the user has confirmed to cancel a location interaction with changes.
 @returns {boolean} True if no interaction is current. False if the user must confirm to cancel a location interaction, or if an interaction is still current after the limit of finished interactions.
 */
-export default function finishCurrent(mapview = this, retry) {
+export default function finishCurrent(mapview, retry) {
   if (requiresConfirm(mapview.interaction)) {
     void confirmFinish(mapview, mapview.interaction, retry);
     return false;
