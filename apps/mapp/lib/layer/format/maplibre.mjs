@@ -71,34 +71,10 @@ export default async function maplibre(layer) {
     return;
   }
 
-  const maplibreMap = new MaplibreGL.Map({
-    attributionControl: false,
-    boxZoom: false,
-    container: layer.container,
-    doubleClickZoom: false,
-    dragPan: false,
-    dragRotate: false,
-    interactive: false,
-    keyboard: false,
-    pitchWithRotate: false,
-    pixelRatio: 1,
-    canvasContextAttributes: {
-      preserveDrawingBuffer: layer.preserveDrawingBuffer,
-    },
-    scrollZoom: false,
-    style: layer.style?.object,
-    touchZoomRotate: false,
-    transformRequest: (url, resourceType) => {
-      if (url.indexOf('mapbox:') === 0) {
-        return transformMapboxUrl(url, resourceType, layer.accessToken);
-      }
+  const maplibreMap = createMap(layer);
 
-      // Do any other transforms you want
-      return { url };
-    },
-  });
-
-  if (!Map) return;
+  // The layer is not added to the mapview if maplibre could not create a map, eg. because WebGL is not available in the browser.
+  if (!maplibreMap) return;
 
   // The Maplibre Map control must resize with mapview Map targetElement.
   layer.mapview.Map.getTargetElement().addEventListener('resize', () =>
@@ -131,6 +107,64 @@ export default async function maplibre(layer) {
     },
     zIndex: layer.zIndex,
   });
+}
+
+/**
+@function createMap
+
+@description
+Creates the MaplibreGL.Map in the layer.container.
+
+The MaplibreGL.Map constructor throws if the browser cannot create a WebGL context, eg. with hardware acceleration disabled or in a remote desktop without a GPU. The error is logged as a warning and the layer.container is removed from the mapview target element. The format must not reject, because the mapview.addLayer method would not add the layers after the failed layer.
+
+@param {layer} layer The maplibre layer.
+@returns {MaplibreGL.Map|undefined} The maplibre map, or undefined if the map could not be created.
+*/
+function createMap(layer) {
+  try {
+    return new MaplibreGL.Map(mapOptions(layer));
+  } catch (err) {
+    layer.container.remove();
+    console.warn(`Layer: ${layer.key} failed to create a maplibre map.`, err);
+  }
+}
+
+/**
+@function mapOptions
+
+@description
+Returns the options for a non-interactive MaplibreGL.Map in the layer.container. The Openlayers mapview handles all interactions.
+
+@param {layer} layer The maplibre layer.
+@returns {Object} The MaplibreGL.Map options.
+*/
+function mapOptions(layer) {
+  return {
+    attributionControl: false,
+    boxZoom: false,
+    container: layer.container,
+    doubleClickZoom: false,
+    dragPan: false,
+    dragRotate: false,
+    interactive: false,
+    keyboard: false,
+    pitchWithRotate: false,
+    pixelRatio: 1,
+    canvasContextAttributes: {
+      preserveDrawingBuffer: layer.preserveDrawingBuffer,
+    },
+    scrollZoom: false,
+    style: layer.style?.object,
+    touchZoomRotate: false,
+    transformRequest: (url, resourceType) => {
+      if (url.indexOf('mapbox:') === 0) {
+        return transformMapboxUrl(url, resourceType, layer.accessToken);
+      }
+
+      // Do any other transforms you want
+      return { url };
+    },
+  };
 }
 
 // transformMapboxUrl and supporting functions are taken from https://github.com/rowanwins/maplibregl-mapbox-request-transformer

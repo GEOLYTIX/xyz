@@ -91,6 +91,10 @@ as `layerRoadmap`.[^google]
 
 - A `maplibre` layer with `style.URL` but no `accessToken` is skipped: the
   URL is never fetched.
+- `maplibre` needs WebGL. If the browser cannot create a WebGL context, eg.
+  with hardware acceleration disabled or in a remote desktop without a GPU,
+  the layer is skipped with a warning and the other layers still load. Use a
+  `tiles` basemap for clients without WebGL.[^maplibre]
 - `layer.style` of these formats holds no feature styles; see
   [layer style](style/index.md) for vector layers.
 
