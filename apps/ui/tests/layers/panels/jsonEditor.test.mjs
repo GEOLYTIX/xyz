@@ -114,8 +114,7 @@ describe('ui/layers/panels/jsonEditor', () => {
     await newLayer.loading;
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3143: the layer decorate method returns undefined if a layer can not be decorated. The updateLayer method reads the L property of undefined and throws.
-  it.fails('warns if the layer can not be decorated', async () => {
+  it('warns if the layer can not be decorated', async () => {
     const { layer, mapview, props, updateBtn } = await openEditor();
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
