@@ -233,18 +233,40 @@ function toggleLocationViewEdits(location) {
 
   The location view must be rendered after the infoj entry edits are modified.
 
-  @param {Event} e The location.editToggle onclick event.
+  Switching edits off finishes a map interaction of the location, eg. a geometry modify, whose callback requires the entry edit. The user must confirm to discard a changed geometry. The edits are switched off once confirmed, and stay on if the dialog is cancelled.
   */
-  async function onClickEditToggle(e) {
+  async function onClickEditToggle() {
     const confirmUpdate = await location.confirmUpdate();
 
     if (confirmUpdate !== undefined) return;
 
-    if (e.target.classList.toggle('toggle-on')) {
+    if (!location.editToggle.classList.contains('toggle-on')) {
+      location.editToggle.classList.add('toggle-on');
       location.restoreEdits();
-    } else {
-      location.removeEdits();
+      location.renderLocationView();
+      return;
     }
+
+    const mapview = location.layer.mapview;
+
+    if (
+      mapview?.interaction?.location === location &&
+      !mapview.interactions.finish(switchEditsOff)
+    )
+      return;
+
+    switchEditsOff();
+  }
+
+  /**
+  @function switchEditsOff
+
+  @description
+  Removes the edits of the location entries and renders the location view with the edit toggle switched off.
+  */
+  function switchEditsOff() {
+    location.editToggle.classList.remove('toggle-on');
+    location.removeEdits();
     location.renderLocationView();
   }
 }

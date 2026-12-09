@@ -81,8 +81,8 @@ Restrict layers with editable entries to the users who edit them with layer
   toolbars, permits the `sql_table_insert` query for its `queryparams.table`
   and the columns of its `fields`; see
   [access control](../../environment/access-control.md).
-- `layer.toggleLocationViewEdits` starts the view read-only; a save switches
-  editing off unless a geometry edit of the location is current.[^view]
+- `layer.toggleLocationViewEdits` starts the view read-only. A geometry edit
+  of the location keeps editing on after a save; switching off ends it.[^view]
 - Saving restores the highlight interaction only if no
   [map interaction](geometry-editing.md#map-interactions) is current; it
   doesn't finish one, eg. a route measurement or a modify.[^decorate]

@@ -67,6 +67,47 @@ function holdUpdateRequest() {
   };
 }
 
+/**
+Gets a scratch location with toggleLocationViewEdits and an editable geometry entry.
+*/
+function geometryEditLocation() {
+  return scratchLocation((layers) => {
+    layers.scratch_location.toggleLocationViewEdits = true;
+
+    const geom = layers.scratch_location.infoj.find(
+      (entry) => entry.field === 'geom',
+    );
+    geom.type = 'geometry';
+    geom.edit = {};
+  });
+}
+
+/**
+Switches the location edits on and starts a modify of the geometry entry. Returns the geometry entry.
+*/
+async function startModify(location, mapview) {
+  location.editToggle.click();
+
+  await vi.waitFor(() => expect(input(location, 'name')).toBeTruthy());
+
+  const geom = entry(location, 'geom');
+
+  geom.edit.modify_btn.click();
+
+  await vi.waitFor(() => expect(mapview.interaction?.location).toBe(location));
+
+  return geom;
+}
+
+/**
+Awaits the highlight interaction which the geometry entry restores 400ms after a cancelled modify, and finishes it. The timeout would otherwise start the highlight on the map of the next test.
+*/
+async function finishRestoredHighlight(mapview) {
+  await vi.waitFor(() => expect(mapview.interaction?.type).toBe('highlight'));
+
+  mapview.interaction.finish();
+}
+
 describe('ui/locations/view', () => {
   it('creates an expanded drawer with the record symbol and colour', async () => {
     const { location } = await lidlLocation();
@@ -467,27 +508,9 @@ describe('ui/locations/view', () => {
 
     // The updateInfo handler removed the edits after the save of another field while the location geometry was modified. The modify callback then threw reading entry.edit.modify_btn.
     it('keeps the edits while a geometry of the location is modified', async () => {
-      const { layer, location, mapview } = await scratchLocation((layers) => {
-        layers.scratch_location.toggleLocationViewEdits = true;
+      const { layer, location, mapview } = await geometryEditLocation();
 
-        const geom = layers.scratch_location.infoj.find(
-          (entry) => entry.field === 'geom',
-        );
-        geom.type = 'geometry';
-        geom.edit = {};
-      });
-
-      location.editToggle.click();
-
-      await vi.waitFor(() => expect(input(location, 'name')).toBeTruthy());
-
-      const geom = entry(location, 'geom');
-
-      geom.edit.modify_btn.click();
-
-      await vi.waitFor(() =>
-        expect(mapview.interaction?.location).toBe(location),
-      );
+      const geom = await startModify(location, mapview);
 
       const modify = mapview.interaction;
 
@@ -511,6 +534,86 @@ describe('ui/locations/view', () => {
 
       expect(geom.edit.modify_btn.classList).not.toContain('active');
       expect(mapview.interaction).not.toBe(modify);
+
+      await finishRestoredHighlight(mapview);
+    });
+
+    // Switching the edits off removed the entry edit while the location geometry was modified. The modify callback then threw reading entry.edit.modify_btn.
+    it('finishes a geometry modify of the location when the edits are switched off', async () => {
+      const { location, mapview } = await geometryEditLocation();
+
+      const geom = await startModify(location, mapview);
+
+      const modify = mapview.interaction;
+
+      location.editToggle.click();
+
+      await vi.waitFor(() =>
+        expect(location.editToggle.classList).not.toContain('toggle-on'),
+      );
+
+      // The modify without changes is finished without a confirm.
+      expect(modify.finished).toBe(true);
+      expect(mapview.interaction).not.toBe(modify);
+      expect(geom.edit).toBeUndefined();
+      expect(geom._edit.modify_btn.classList).not.toContain('active');
+      expect(input(location, 'name')).toBeNull();
+
+      await finishRestoredHighlight(mapview);
+    });
+
+    it('keeps the edits if the discard of a modified geometry is cancelled', async () => {
+      const { location, mapview } = await geometryEditLocation();
+
+      await startModify(location, mapview);
+
+      const modify = mapview.interaction;
+
+      modify.changed = true;
+
+      const confirm = Promise.withResolvers();
+      vi.spyOn(mapp.utils, 'confirm').mockReturnValue(confirm.promise);
+
+      location.editToggle.click();
+
+      await vi.waitFor(() => expect(mapp.utils.confirm).toHaveBeenCalled());
+
+      confirm.resolve(false);
+      await confirm.promise;
+      await Promise.resolve();
+
+      expect(location.editToggle.classList).toContain('toggle-on');
+      expect(mapview.interaction).toBe(modify);
+      expect(input(location, 'name')).toBeTruthy();
+
+      modify.changed = false;
+      modify.finish();
+
+      await finishRestoredHighlight(mapview);
+    });
+
+    it('switches the edits off once the discard of a modified geometry is confirmed', async () => {
+      const { location, mapview } = await geometryEditLocation();
+
+      const geom = await startModify(location, mapview);
+
+      const modify = mapview.interaction;
+
+      modify.changed = true;
+
+      vi.spyOn(mapp.utils, 'confirm').mockResolvedValue(true);
+
+      location.editToggle.click();
+
+      await vi.waitFor(() =>
+        expect(location.editToggle.classList).not.toContain('toggle-on'),
+      );
+
+      expect(modify.finished).toBe(true);
+      expect(geom.edit).toBeUndefined();
+      expect(input(location, 'name')).toBeNull();
+
+      await finishRestoredHighlight(mapview);
     });
 
     it('removes the edits without a toggle for a false flag', async () => {
