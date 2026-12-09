@@ -264,10 +264,7 @@ describe('ui/layers/panels/dataviews', () => {
     expect(dialog.querySelector('[data-id=chart]')).not.toBeNull();
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3144: the loop returns for a tabview dataview on mobile instead of continuing. The following dataviews and the panel are not created.
-  it.fails(
-    'creates the panel without the tabview dataviews on mobile',
-    async () => {
+  it('creates the panel without the tabview dataviews on mobile', async () => {
       fakeType();
 
       tabview('dataviews-tabview');
@@ -287,11 +284,9 @@ describe('ui/layers/panels/dataviews', () => {
 
       expect(drawer.querySelector('[data-id=chart]')).not.toBeNull();
       expect(drawer.querySelector('[data-id=tab]')).toBeNull();
-    },
-  );
+    });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3144: the populateTabview method interpolates the target in a querySelector. A target element is not a valid selector and the querySelector throws.
-  it.fails('creates a dataview with a target element', async () => {
+  it('creates a dataview with a target element', async () => {
     fakeType();
 
     const mapview = await groceryMapview();

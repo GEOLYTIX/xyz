@@ -51,8 +51,8 @@ export default function dataviews(layer) {
     // Find tabview element from data-id attribute.
     populateTabview(dataview);
 
-    // Return if on mobile as dataviews are not supported.
-    if (dataview.tabview && mapp.utils.mobile()) return;
+    // Skip tabview dataviews on mobile as they are not supported.
+    if (dataview.tabview && mapp.utils.mobile()) continue;
 
     // Assign label for dataview.chkbox
     dataview.label ??= dataview.title || dataview.key;
@@ -66,7 +66,7 @@ export default function dataviews(layer) {
         : mapp.utils.html.node`
         <div class="dataview-target">`;
 
-    if (mapp.ui.Dataview(dataview) instanceof Error) return;
+    if (mapp.ui.Dataview(dataview) instanceof Error) continue;
 
     // Display dataview if layer and dv have display flag.
     layer.display && dataview.display && dataview.show();
@@ -133,7 +133,13 @@ Adds show and hide methods for dataviews with a tabview target
 @param {layer} dataview The dataview to add the show nad hide functions to.
 */
 function populateTabview(dataview) {
-  dataview.tabview = document.querySelector(`[data-id=${dataview.target}]`);
+  // Only query a tabview for a string target, with the value quoted in
+  // the selector. An HTMLElement target (or no target) is not a valid
+  // selector and would throw.
+  dataview.tabview =
+    typeof dataview.target === 'string'
+      ? document.querySelector(`[data-id="${dataview.target}"]`)
+      : null;
 
   // Return if the named tabview is not found in document.
   if (dataview.tabview) {
