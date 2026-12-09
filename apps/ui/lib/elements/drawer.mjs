@@ -222,7 +222,7 @@ function popoutDialog(params) {
     left: '5%',
     top: '0.5em',
     class: 'box-shadow popout',
-    css_style: 'width: 300px; height 300px',
+    css_style: 'width: 300px; height: 300px',
     containedCentre: true,
     contained: true,
     headerDrag: true,
