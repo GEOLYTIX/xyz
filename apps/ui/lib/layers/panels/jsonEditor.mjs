@@ -94,7 +94,7 @@ async function updateLayer(jse, layer) {
 
   const newLayer = await mapp.layer.decorate(jsonLayer);
 
-  if (!newLayer.L) {
+  if (!newLayer?.L) {
     console.warn('Updated layer could not be decorated');
     return;
   }
