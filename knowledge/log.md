@@ -11,6 +11,12 @@
 - [Plugin authoring](plugins/authoring.md) adds a pitfall: a plugin locks
   the location view with `location.lock(id)`, not the `disabled` class, and
   its interaction stays current when the location is saved or closed.
+- [Locale plugins](workspace/locale/plugins.md): a plugin interaction starts
+  with `mapview.interactions.finish(retry)`, which returns `false` while the
+  user confirms to discard a changed location geometry.
+- [Location infoj](workspace/location/infoj.md): the entries after a blocking
+  geometry entry awaiting `api()` are not rendered until it re-renders the
+  view.
 
 ## 2026-12-08
 
