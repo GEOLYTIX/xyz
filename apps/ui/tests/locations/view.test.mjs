@@ -465,6 +465,54 @@ describe('ui/locations/view', () => {
       expect((await getRecord(layer, location.id)).name).toBe('Toggled');
     });
 
+    // The updateInfo handler removed the edits after the save of another field while the location geometry was modified. The modify callback then threw reading entry.edit.modify_btn.
+    it('keeps the edits while a geometry of the location is modified', async () => {
+      const { layer, location, mapview } = await scratchLocation((layers) => {
+        layers.scratch_location.toggleLocationViewEdits = true;
+
+        const geom = layers.scratch_location.infoj.find(
+          (entry) => entry.field === 'geom',
+        );
+        geom.type = 'geometry';
+        geom.edit = {};
+      });
+
+      location.editToggle.click();
+
+      await vi.waitFor(() => expect(input(location, 'name')).toBeTruthy());
+
+      const geom = entry(location, 'geom');
+
+      geom.edit.modify_btn.click();
+
+      await vi.waitFor(() =>
+        expect(mapview.interaction?.location).toBe(location),
+      );
+
+      const modify = mapview.interaction;
+
+      type(location, 'name', 'Modifying');
+
+      const updated = updateInfo(location);
+
+      button(location, mapp.dictionary.location_save).click();
+
+      await updated;
+
+      await layer.loading;
+
+      // Editing stays on while the modify interaction of the location is current.
+      expect(location.editToggle.classList).toContain('toggle-on');
+      expect(geom.edit.modify_btn).toBeTruthy();
+      expect(mapview.interaction).toBe(modify);
+
+      // Cancelling the modify calls the geometry entry callback.
+      expect(() => modify.finish()).not.toThrow();
+
+      expect(geom.edit.modify_btn.classList).not.toContain('active');
+      expect(mapview.interaction).not.toBe(modify);
+    });
+
     it('removes the edits without a toggle for a false flag', async () => {
       const { location } = await scratchLocation((layers) => {
         layers.scratch_location.toggleLocationViewEdits = false;

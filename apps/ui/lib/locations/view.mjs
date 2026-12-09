@@ -144,8 +144,12 @@ export default function view(location) {
       (entry) => entry.newValue !== undefined,
     );
 
-    // Location has toggle editing. Edits are kept while a value is unsaved.
-    if (location.editToggle && !unsaved) {
+    // A map interaction of the location, eg. a geometry modify, requires the entry edit for its callback.
+    const interaction =
+      location.layer?.mapview?.interaction?.location === location;
+
+    // Location has toggle editing. Edits are kept while a value is unsaved or an interaction of the location is current.
+    if (location.editToggle && !unsaved && !interaction) {
       location.editToggle.classList.remove('toggle-on');
 
       // Remove edits from infoj entries.

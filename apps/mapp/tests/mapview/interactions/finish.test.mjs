@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import finishCurrent from '../../../lib/mapview/interactions/finish.mjs';
-import { createMapview, getLocale } from '../../helpers.mjs';
+import { createMapview, getLocale, pointerClick } from '../../helpers.mjs';
 
 /**
 Creates the smoke mapview without layers.
@@ -314,6 +314,24 @@ describe('mapview interactions finish location interactions', () => {
     onTestFinished(() => view.interaction?.finish());
 
     expect(interaction.finish).toHaveBeenCalledTimes(1);
+
+    // The drawend of the draw started by the retry shows the context menu.
+    for (const pixel of [
+      [100, 100],
+      [300, 100],
+      [300, 300],
+      [100, 100],
+    ]) {
+      pointerClick(view, pixel);
+    }
+
+    await vi.waitFor(() => expect(view.popup()).toBeTruthy());
+
+    expect(
+      [...view.popup().querySelectorAll('ul > li')].map((li) =>
+        li.textContent.trim(),
+      ),
+    ).toEqual([mapp.dictionary.save, mapp.dictionary.cancel]);
   });
 
   it('marks a modify interaction as changed once the feature has been modified', async () => {

@@ -61,7 +61,8 @@ export default function draw(params, mapview = this) {
       }
     },
 
-    drawend: contextMenu.draw.bind(this),
+    // Bound to the mapview param, since a retry from finishCurrent calls draw without a receiver.
+    drawend: contextMenu.draw.bind(mapview),
 
     finish,
 

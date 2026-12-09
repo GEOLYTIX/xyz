@@ -1,5 +1,13 @@
 # Knowledge changes
 
+## 2026-12-09
+
+- [Location editing](workspace/location/editing.md): with
+  `toggleLocationViewEdits`, a save leaves editing switched on while a map
+  interaction of the location is current.
+- [Plugin authoring](plugins/authoring.md): a plugin button sets its
+  `active` class only after `mapview.interactions.finish()` returned `true`.
+
 ## 2026-12-08
 
 - [Location geometry editing](workspace/location/geometry-editing.md) is
