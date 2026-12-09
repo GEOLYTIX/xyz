@@ -73,15 +73,18 @@ async function composeWorkspaceScopes(workspace) {
     console.error(new Error(errors.join('\n')));
   }
 
-  for (const localeKey of Object.keys(workspace.locales)) {
-    const locale = await getLocale({
-      locale: localeKey,
-      layers: true,
-      user: { roles: true },
-    });
+  // The locales are composed concurrently. The scopes are recorded in a set, so the order of composition does not matter.
+  await Promise.all(
+    Object.keys(workspace.locales).map(async (localeKey) => {
+      const locale = await getLocale({
+        locale: localeKey,
+        layers: true,
+        user: { roles: true },
+      });
 
-    await composeNestedLocales(locale);
-  }
+      await composeNestedLocales(locale);
+    }),
+  );
 
   return workspace.scopes;
 }
@@ -104,15 +107,18 @@ async function composeNestedLocales(locale) {
 
   const keys = locale.keys ?? [locale.key];
 
-  for (const localeKey of locale.locales) {
-    const nestedLocale = await getLocale({
-      locale: [...keys, localeKey],
-      layers: true,
-      user: { roles: true },
-    });
+  // Sibling nested locales are composed concurrently.
+  await Promise.all(
+    locale.locales.map(async (localeKey) => {
+      const nestedLocale = await getLocale({
+        locale: [...keys, localeKey],
+        layers: true,
+        user: { roles: true },
+      });
 
-    await composeNestedLocales(nestedLocale);
-  }
+      await composeNestedLocales(nestedLocale);
+    }),
+  );
 }
 
 /**
@@ -136,15 +142,15 @@ export function scopesArray(scopes) {
 @description
 The method converts a set of dot delimited scope strings into a nested tree structure.
 
+The tree is built from the sorted scopesArray. The scopes are recorded in the order in which objects finish composing, which varies with concurrent layer composition. Sorting keeps the order of the tree keys stable.
+
 @param {Set<string>} scopes Set of scope strings.
 @returns {Object} The scopes tree.
 */
 export function scopesTree(scopes) {
   const tree = {};
 
-  for (const scope of scopes) {
-    if (scope === '') continue;
-
+  for (const scope of scopesArray(scopes)) {
     let node = tree;
 
     for (const part of scope.split('.')) {

@@ -25,7 +25,9 @@ sources:
   - resource: ../../apps/saml/server.js
   - resource: ../../apps/xyz/mod/user/token.js
   - resource: ../../apps/xyz/mod/user/key.js
+  - resource: ../../apps/xyz/mod/user/fromACL.js
   - resource: ../../apps/xyz/tests/mod/user/auth.test.mjs
+  - resource: ../../apps/xyz/tests/mod/user/fromACL.test.mjs
   - resource: ../../apps/xyz/tests/mod/user/redirect.test.mjs
 ---
 # Authentication
@@ -40,12 +42,25 @@ instance it is redirected to the login, `${DIR}${AUTH_PATH}/login`
 `auth` takes the first of:[^auth]
 
 1. An `Authorization` header: email and password checked against the ACL.
+   The credentials split on the first `:`, so a password may contain one. A
+   header request is not a login: it is not appended to the `access_log` and
+   does not replace the `USER_SESSION` key, so a script with HTTP Basic
+   credentials does not log the same user out of the browser. The user
+   carries the stored key, so a token from `/api/user/token` passes the
+   session check as a `token` param and as the cookie it is re-issued as; a
+   key is only written if none is stored. Wrong passwords
+   still count as failed attempts. A POST to `/api/user/login` is always a
+   login, also when its credentials are sent in an `Authorization` header.
 2. A `token` request param, else the cookie named after `TITLE`. The JWT is
    verified with `SECRET`. A `token` param with an `api` claim is an API key
    and is checked against the key stored in the ACL.
 3. With `USER_SESSION`, the token's session must match the ACL, so a new
    login ends earlier sessions. Without it a cookie stays valid until it
-   expires.
+   expires. When the session is checked against the ACL and the user has
+   been removed, the cookie is cleared with a 401. A session already
+   checked by the process is not looked up again, and without
+   `USER_SESSION` there is no lookup, so deleting an ACL row is not an
+   immediate revocation; see [Revocation](#revocation).
 
 For a token or cookie user the roles are expanded: `europe.france` adds
 `europe`, and every such user has `*`. A user from an `Authorization` header
@@ -109,8 +124,8 @@ Login: provider → `user/redirect.js` → `Set-Cookie` and 302.
 
 - `apps/auth` is a template. Its `/custom/verify` route signs in any ACL
   account by the posted username, without a password or other credential.
-  Replace the verification before deploying it; never deploy it unchanged
-  ([#3166](https://github.com/GEOLYTIX/xyz/issues/3166)).
+  It ships without a deployment config; replace the verification and add
+  one, never deploy it unchanged. See its [README](../../apps/auth/README.md).
 - `apps/auth/providerRequestSignature.js` verifies signed provider URLs but
   is not mounted by the default server; mount it where signed URLs are used.
 - A deployment over plain HTTP must set `COOKIE_PROPS` without `Secure`.

@@ -2,10 +2,47 @@
 
 ## 2026-12-04
 
+- [Session token claims](environment/jwt-claims.md): `/api/user/token`
+  tokens and `/api/user/key` API keys carry the claims, with `typ` `token` and
+  `api` ([#3166](https://github.com/GEOLYTIX/xyz/issues/3166)). Both values
+  are reserved; processEnv warns if `JWT_TYPE` is set to either.
+- [Authentication](security/authentication.md): `Authorization` header
+  passwords may contain `:`, header requests do not append to the
+  `access_log` or replace the session (a login POST with an `Authorization`
+  header still does). They reuse the stored session, so a token requested
+  with HTTP Basic credentials passes the session check, and a deleted user's cookie is cleared
+  with a 401 when its session is looked up in the ACL. `apps/auth` ships without a `vercel.json`;
+  [Deploy to Vercel](deployment/vercel.md) follows.
+- [User accounts](environment/user-accounts.md) and
+  [accounts](security/accounts.md) drop the `PASSWORD_REGEXP` JSDoc
+  mismatch, which is fixed.
+- [Locales](workspace/locales.md) notes that a locale request with `layers`
+  composes the layers concurrently, in the order of the layer keys, so layer
+  composition must not depend on another layer of the locale. The locales
+  list, nested locales list and the admin compose, test and scopes methods
+  compose sibling locales concurrently as well.
+- [Workspace source and cache](environment/workspace.md) adds
+  `PROVIDER_CONCURRENCY`, which limits concurrent source provider requests,
+  default `12`, with the benchmarks behind the default, and
+  `PROVIDER_TIMEOUT`, which aborts a source request that does not answer,
+  default 30 seconds.
+- [Sources and signers](environment/sources-and-signers.md) notes that
+  provider requests share the `PROVIDER_CONCURRENCY` limit.
+- [Locales](workspace/locales.md) notes that nested locale composition
+  leaves the `locale` param of the request unchanged.
+- [Entry types](workspace/location/entry-types.md) documents
+  `suffix_date` of the `image` and `images` entries, which appends the upload
+  time to the `public_id` of an uploaded image unless it is `false`.
+- [Release builds](deployment/release-builds.md) notes that the root
+  `turbo.json` hashes the variables which change test results, eg.
+  `CLOUDINARY_URL`, so a cached run without the live tests is not replayed.
 - [Templates](workspace/templates.md): `include_props` and `exclude_props`
-  on a layer or locale apply to its templates again, as before v4.24.0.
+  on a layer or locale apply to its templates again, as before v4.24.0,
+  including the nested templates in a template's `templates` array.
   They never remove the `role` or `roles` of a template
-  ([roles](workspace/roles.md)).
+  ([roles](workspace/roles.md)), `include_props` keeps a template's
+  `templates` array without listing it, and they do not filter the role
+  objects in the layer's own `roles`.
   An infoj entry with `template: true` no longer fails the layer
   composition.
 - The knowledge check validates the whole-workspace fixtures of the XYZ API
@@ -49,6 +86,12 @@
 
 ## 2026-12-03
 
+- [Entry filters](workspace/layer/filter-entries.md): `in` and `ni` distinct
+  values respect `layer.filter.viewport` and are queried again on card
+  creation or dropdown and searchbox focus when the other filters, the
+  viewport or the table changed. The distinct and min max queries send the
+  zoom level geom and the client srid, so an MVT layer without a workspace
+  srid can filter by the viewport.
 - [Location editing](workspace/location/editing.md) notes that saving keeps an
   interaction started while the update is pending, and that a finished
   highlight, modify, draw or zoom interaction only removes its own listeners

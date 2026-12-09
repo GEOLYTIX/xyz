@@ -26,6 +26,7 @@
     "test:mapp:coverage": "pnpm --filter=@geolytix/mapp test:coverage",
     "test:ui": "pnpm --filter=@geolytix/mapp-ui test",
     "test:ui:coverage": "pnpm --filter=@geolytix/mapp-ui test:coverage",
+    "test:cloudinary": "pnpm --filter=@geolytix/xyz-app test tests/mod/sign/cloudinary.test.mjs && pnpm --filter=@geolytix/mapp-ui test:modules tests/locations/entries/cloudinary.test.mjs",
     "build": "turbo run build",
     "knowledge:changed": "node utils/knowledge/changed.mjs",
     "knowledge:check": "node utils/knowledge/validate.mjs",

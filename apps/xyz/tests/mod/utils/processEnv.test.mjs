@@ -367,18 +367,60 @@ describe('processEnv', () => {
       expect(xyzEnv.COOKIE_TTL).toBe(36000);
     });
 
-    it('keeps an empty COOKIE_PROPS and JWT claims', async () => {
+    it('keeps an empty COOKIE_PROPS', async () => {
+      const xyzEnv = await loadEnv({ COOKIE_PROPS: '' });
+
+      expect(xyzEnv.COOKIE_PROPS).toBe('');
+    });
+
+    it('applies the JWT claim defaults to empty values', async () => {
       const xyzEnv = await loadEnv({
-        COOKIE_PROPS: '',
         JWT_TYPE: '',
         JWT_ISSUER: '',
         JWT_AUDIENCE: '',
       });
 
-      expect(xyzEnv.COOKIE_PROPS).toBe('');
-      expect(xyzEnv.JWT_TYPE).toBe('');
-      expect(xyzEnv.JWT_ISSUER).toBe('');
-      expect(xyzEnv.JWT_AUDIENCE).toBe('');
+      expect(xyzEnv.JWT_TYPE).toBe('session');
+      expect(xyzEnv.JWT_ISSUER).toBe('xyz');
+      expect(xyzEnv.JWT_AUDIENCE).toBe('xyz');
+    });
+
+    it.each(['token', 'api'])(
+      'warns when JWT_TYPE is the reserved %s type',
+      async (typ) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const xyzEnv = await loadEnv({ JWT_TYPE: typ });
+
+        expect(xyzEnv.JWT_TYPE).toBe(typ);
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining(`JWT_TYPE '${typ}' is reserved`),
+        );
+        warn.mockRestore();
+      },
+    );
+
+    it('does not warn for the default JWT_TYPE', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await loadEnv();
+
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('JWT_TYPE'),
+      );
+      warn.mockRestore();
+    });
+
+    it('trims JWT_AUDIENCE entries and drops empty ones', async () => {
+      const xyzEnv = await loadEnv({ JWT_AUDIENCE: ' xyz,, other-service ,' });
+
+      expect(xyzEnv.JWT_AUDIENCE).toBe('xyz,other-service');
+    });
+
+    it('applies the JWT_AUDIENCE default to a value without audiences', async () => {
+      const xyzEnv = await loadEnv({ JWT_AUDIENCE: ' , ,' });
+
+      expect(xyzEnv.JWT_AUDIENCE).toBe('xyz');
     });
 
     it('parses numeric values from configured strings', async () => {

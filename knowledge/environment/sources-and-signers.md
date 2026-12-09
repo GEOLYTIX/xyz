@@ -40,6 +40,11 @@ signers are available from `/api/sign/<signer>`; the `cloudfront` and `s3`
 signers answer `405` when not configured. Key files are read relative to
 `XYZ_CWD`.
 
+Provider requests share a limit of concurrent requests, `PROVIDER_CONCURRENCY`,
+default `12`; further requests wait in order. A request which does not answer
+within `PROVIDER_TIMEOUT`, default 30 seconds, is aborted. See
+[source request concurrency](workspace.md#source-request-concurrency).
+
 ## SRC_*
 
 `SRC_<NAME>` replaces `${NAME}` in every src reference the API resolves,
@@ -111,7 +116,9 @@ buckets can be read without the signer.
 `CLOUDINARY_URL` is the Cloudinary environment variable,
 `cloudinary://<api_key>:<api_secret>@<cloud_name>`. It enables the
 `cloudinary` signer, which returns a signed upload URL for a `folder` and
-`public_id`, or a destroy URL with `destroy=true`.
+`public_id`, or a destroy URL with `destroy=true`. The signed URL carries the
+`api_key`, `timestamp` and `signature`; the `api_secret` is only part of the
+signed string and never leaves the API.
 
 ## CUSTOM_TEMPLATES
 
