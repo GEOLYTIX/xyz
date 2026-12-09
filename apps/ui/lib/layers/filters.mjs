@@ -847,21 +847,43 @@ function filter_date(layer, filter) {
 
   function onClose(e) {
     if (e.target.dataset.id === 'inputAfter') {
-      layer.filter.current[filter.field] = Object.assign(
-        layer.filter.current[filter.field] || {},
-        {
-          gt: new Date(e.target.value).getTime() / 1000,
-        },
-      );
+      if (!e.target.value) {
+        // Clearing the input deletes the bound instead of assigning NaN.
+        if (layer.filter.current[filter.field]) {
+          delete layer.filter.current[filter.field].gt;
+        }
+      } else {
+        layer.filter.current[filter.field] = Object.assign(
+          layer.filter.current[filter.field] || {},
+          {
+            gt: new Date(e.target.value).getTime() / 1000,
+          },
+        );
+      }
     }
 
     if (e.target.dataset.id === 'inputBefore') {
-      layer.filter.current[filter.field] = Object.assign(
-        layer.filter.current[filter.field] || {},
-        {
-          lt: new Date(e.target.value).getTime() / 1000,
-        },
-      );
+      if (!e.target.value) {
+        // Clearing the input deletes the bound instead of assigning NaN.
+        if (layer.filter.current[filter.field]) {
+          delete layer.filter.current[filter.field].lt;
+        }
+      } else {
+        layer.filter.current[filter.field] = Object.assign(
+          layer.filter.current[filter.field] || {},
+          {
+            lt: new Date(e.target.value).getTime() / 1000,
+          },
+        );
+      }
+    }
+
+    // Delete the field filter if no bound is left.
+    if (
+      layer.filter.current[filter.field] &&
+      !Object.keys(layer.filter.current[filter.field]).length
+    ) {
+      delete layer.filter.current[filter.field];
     }
 
     filterMethods.applyFilter(layer);
