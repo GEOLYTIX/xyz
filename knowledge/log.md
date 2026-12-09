@@ -37,9 +37,12 @@
   `turbo.json` hashes the variables which change test results, eg.
   `CLOUDINARY_URL`, so a cached run without the live tests is not replayed.
 - [Templates](workspace/templates.md): `include_props` and `exclude_props`
-  on a layer or locale apply to its templates again, as before v4.24.0.
+  on a layer or locale apply to its templates again, as before v4.24.0,
+  including the nested templates in a template's `templates` array.
   They never remove the `role` or `roles` of a template
-  ([roles](workspace/roles.md)).
+  ([roles](workspace/roles.md)), `include_props` keeps a template's
+  `templates` array without listing it, and they do not filter the role
+  objects in the layer's own `roles`.
   An infoj entry with `template: true` no longer fails the layer
   composition.
 - The knowledge check validates the whole-workspace fixtures of the XYZ API
