@@ -51,7 +51,8 @@ export default async function auth(req, res) {
   if (acl === null) return null;
 
   if (req.headers.authorization) {
-    const user = await fromACL(req);
+    // Header requests authenticate every request and are not logins.
+    const user = await fromACL(req, { authorization: true });
     if (user instanceof Error) {
       res.status(401).send(user.message);
       return;
@@ -202,6 +203,8 @@ Validated session keys are stored in the user_sessions object to prevent excessi
 
 The session key will be updated on login, eg. on a different device. This will invalidate the existing session key on devices previously logged in.
 
+An error is returned if the ACL lookup finds no record for the user, so the cookie is cleared with a 401 response. The lookup is skipped for a session stored in the user_sessions object, so removing a user from the ACL does not end a session this process has already validated.
+
 @param {req} req HTTP request.
 @param {user} user User object.
 @property {Object} req.params Request parameters.
@@ -244,6 +247,11 @@ async function checkSession(req, res, user) {
     // The request for the stored session has failed.
     if (rows instanceof Error) {
       return new Error('Failed to validate ACL for user session.');
+    }
+
+    // The user has been removed from the ACL.
+    if (rows.length === 0) {
+      return new Error('User not found.');
     }
 
     if (user.session !== rows[0].session) {

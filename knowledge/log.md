@@ -2,6 +2,20 @@
 
 ## 2026-12-04
 
+- [Session token claims](environment/jwt-claims.md): `/api/user/token`
+  tokens and `/api/user/key` API keys carry the claims, with `typ` `token` and
+  `api` ([#3166](https://github.com/GEOLYTIX/xyz/issues/3166)). Both values
+  are reserved; processEnv warns if `JWT_TYPE` is set to either.
+- [Authentication](security/authentication.md): `Authorization` header
+  passwords may contain `:`, header requests do not append to the
+  `access_log` or replace the session (a login POST with an `Authorization`
+  header still does). They reuse the stored session, so a token requested
+  with HTTP Basic credentials passes the session check, and a deleted user's cookie is cleared
+  with a 401 when its session is looked up in the ACL. `apps/auth` ships without a `vercel.json`;
+  [Deploy to Vercel](deployment/vercel.md) follows.
+- [User accounts](environment/user-accounts.md) and
+  [accounts](security/accounts.md) drop the `PASSWORD_REGEXP` JSDoc
+  mismatch, which is fixed.
 - [Locales](workspace/locales.md) notes that a locale request with `layers`
   composes the layers concurrently, in the order of the layer keys, so layer
   composition must not depend on another layer of the locale. The locales
