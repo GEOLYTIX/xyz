@@ -195,6 +195,16 @@ describe('validateComposed with template shapes:', () => {
     });
   });
 
+  it('passes database clustering on a wkt layer', async () => {
+    // MAPP switches the format to cluster in the browser, not composition.
+    expect(
+      await composed(
+        { ...LAYER, srid: '3857' },
+        { template: 'base', cluster: { resolution: 0.1, hexgrid: true } },
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
   it('requires the src of a module template before composition', () => {
     expect(
       validateWorkspace(STRICT, { templates: { q: { module: true } } }).errors,

@@ -1,5 +1,13 @@
 # Knowledge changes
 
+## 2026-12-09
+
+- [Layer cluster](workspace/layer/cluster.md): `cluster.resolution` and
+  `cluster.hexgrid` are read on the `wkt`, `geojson`, `cluster` and `vector`
+  formats. The MAPP library sets `format` to `cluster` in the browser, so the
+  composed check no longer warns on database clustering of a `wkt` layer
+  (#3157).
+
 ## 2026-12-08
 
 - [Checks](workflows/checks.md): template objects stay open; the composed
