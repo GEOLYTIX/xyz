@@ -169,6 +169,35 @@ describe('ui/locations/entries/geometry', () => {
       expect(mapview.interactions.highlight).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the modify button active if the location view is rendered while the geometry is modified', async () => {
+      const { entry, mapview } = modifyEntry();
+
+      entry.edit.modify_btn.click();
+
+      await vi.waitFor(() =>
+        expect(mapview.interactions.modify).toHaveBeenCalled(),
+      );
+
+      const interaction = mapview.interaction;
+
+      const modify_btn = entry.edit.modify_btn;
+
+      // The entry elements are recreated if the location view is rendered after the entry elements were deleted, eg. by an update of another geometry entry.
+      delete entry.elements;
+      geometry(entry);
+
+      expect(entry.edit.modify_btn).not.toBe(modify_btn);
+      expect(entry.edit.modify_btn.classList).toContain('active');
+
+      // Toggle off the modify button from the new location view.
+      entry.edit.modify_btn.click();
+
+      // The modify interaction is cancelled and not restarted.
+      expect(interaction.finish).toHaveBeenCalledTimes(1);
+      expect(mapview.interactions.modify).toHaveBeenCalledTimes(1);
+      expect(entry.edit.modify_btn.classList).not.toContain('active');
+    });
+
     it('does not show the entry geometry if the location view is rendered while the geometry is modified', () => {
       const { entry, mapview } = modifyEntry();
 

@@ -538,6 +538,48 @@ describe('ui/locations/view', () => {
       await finishRestoredHighlight(mapview);
     });
 
+    it('keeps the modify button active through a render and cancels the modify on click', async () => {
+      const { layer, location, mapview } = await geometryEditLocation();
+
+      const geom = await startModify(location, mapview);
+
+      const modify = mapview.interaction;
+
+      const modifyStarted = vi.spyOn(mapview.interactions, 'modify');
+
+      type(location, 'name', 'Modifying');
+
+      const updated = updateInfo(location);
+
+      button(location, mapp.dictionary.location_save).click();
+
+      await updated;
+
+      await layer.loading;
+
+      // The location view is rendered again.
+      location.view.dispatchEvent(new Event('render'));
+
+      expect(mapview.interaction).toBe(modify);
+      expect(geom.edit.modify_btn.isConnected).toBe(true);
+      expect(geom.edit.modify_btn.classList).toContain('active');
+
+      // A click on the button cancels the modify and does not restart it.
+      geom.edit.modify_btn.click();
+
+      expect(modify.finished).toBe(true);
+      expect(mapview.interaction).not.toBe(modify);
+      expect(modifyStarted).not.toHaveBeenCalled();
+      expect(geom.edit.modify_btn.classList).not.toContain('active');
+
+      // The cancel restores the highlight at once. The highlight is finished after the 400ms timeout of the modify callback, which would otherwise start the highlight on the map of the next test.
+      expect(mapview.interaction?.type).toBe('highlight');
+
+      await new Promise((resolve) => setTimeout(resolve, 450));
+
+      mapview.interaction.finish();
+    });
+
     // Switching the edits off removed the entry edit while the location geometry was modified. The modify callback then threw reading entry.edit.modify_btn.
     it('finishes a geometry modify of the location when the edits are switched off', async () => {
       const { location, mapview } = await geometryEditLocation();

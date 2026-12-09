@@ -257,6 +257,12 @@ function edit(entry) {
       <span class="notranslate material-symbols-outlined">format_shapes</span>
       ${entry.edit.modify_label}`;
 
+  // The location view may be rendered during the modify interaction, eg. by a location update.
+  // The button must be active to cancel the modify interaction of the entry.
+  if (entry.location.layer.mapview.interaction?.entry === entry) {
+    entry.edit.modify_btn.classList.add('active');
+  }
+
   entry.elements.push(entry.edit.modify_btn);
 
   entry.edit.delete_label ??= mapp.dictionary.delete_geometry;

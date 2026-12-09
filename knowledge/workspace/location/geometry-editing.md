@@ -83,7 +83,9 @@ location (`interaction.location`).[^geometry][^drawing]
   this location started while an isoline was requested, the modify of another
   location, or a plugin's route measurement.[^decorate]
 - A render of the location view during a modify doesn't show the entry
-  geometry under the modified copy.[^geometry]
+  geometry under the modified copy. The modify button stays active, also
+  when the entry elements are recreated, so a click cancels the
+  modify.[^geometry]
 
 A plugin which calls `mapview.interactions.finish(retry)` gets `false`
 while the dialog is shown, and `retry` is called once the user confirms; see
