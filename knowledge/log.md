@@ -8,6 +8,9 @@
   interaction, and asks to confirm if the geometry has changed.
 - [Plugin authoring](plugins/authoring.md): a plugin button sets its
   `active` class only after `mapview.interactions.finish()` returned `true`.
+- [Plugin authoring](plugins/authoring.md) adds a pitfall: a plugin locks
+  the location view with `location.lock(id)`, not the `disabled` class, and
+  its interaction stays current when the location is saved or closed.
 
 ## 2026-12-08
 

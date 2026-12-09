@@ -25,6 +25,7 @@ sources:
     resource: ../../apps/mapp/lib/utils/esmImport.mjs
   - id: finish
     resource: ../../apps/mapp/lib/mapview/interactions/finish.mjs
+  - resource: ../../apps/mapp/lib/location/decorate.mjs
   - resource: ../../apps/ui/lib/ui.mjs
   - resource: ../../apps/ui/lib/layers/view.mjs
   - resource: ../../apps/ui/lib/locations/infoj.mjs
@@ -137,6 +138,10 @@ for, eg. `v5.0.0/`, so a workspace pins the version its deployment runs.
   The plugin then does not assign its own, nor set its button `active`.
   The plugin's `finish` removes only its own listeners and deletes
   `mapview.interaction` only while it is still current.
+- A plugin locks a location view with `location.lock(id)` and calls the
+  returned `release` in `finally`; a render removes the `disabled` class.
+  Saving or closing the location keeps a plugin interaction; see
+  [location editing](../workspace/location/editing.md#while-saving).
 
 [^mapview]: mapview/_mapview.mjs mapviewPromise and executePlugin
 [^layer]: layer/decorate.mjs
