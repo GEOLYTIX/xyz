@@ -1,0 +1,231 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { checkComposed, composeFile, validateComposed } from './compose.mjs';
+import { buildSchema, validateWorkspace } from './schema.mjs';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const STRICT = buildSchema(ROOT, { strict: true });
+
+const dirs = [];
+
+afterEach(() => {
+  for (const dir of dirs.splice(0))
+    rmSync(dir, { recursive: true, force: true });
+});
+
+/** A layer which meets the strict requirements. */
+const LAYER = {
+  name: 'Points',
+  format: 'wkt',
+  dbs: 'DEVDB',
+  table: 'public.points',
+  geom: 'geom',
+  qID: 'id',
+  srid: '4326',
+};
+
+/**
+Write a workspace whose layer `a` merges the template file `layer.json`, with
+more workspace templates, and return the validation of the composed workspace.
+*/
+async function composed(
+  template,
+  layer = { template: 'base' },
+  templates = {},
+) {
+  const dir = mkdtempSync(join(tmpdir(), 'xyz-compose-'));
+  dirs.push(dir);
+  writeFileSync(join(dir, 'layer.json'), JSON.stringify(template));
+  writeFileSync(
+    join(dir, 'workspace.json'),
+    JSON.stringify({
+      templates: { base: { src: 'file:./layer.json' }, ...templates },
+      locales: { uk: { name: 'UK', layers: { a: layer } } },
+    }),
+  );
+  return validateComposed(STRICT, await composeFile('workspace.json', dir));
+}
+
+describe('validateComposed:', () => {
+  it('passes a layer which a template completes', async () => {
+    const { format, ...partial } = LAYER;
+    // Before composition the layer has no format; the template adds it.
+    expect(
+      await composed({ format }, { template: 'base', ...partial }),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('fails a layer which is incomplete after composition', async () => {
+    const { format, ...partial } = LAYER;
+    expect((await composed(partial)).errors).toEqual([
+      'locales.uk.layers.a: missing format',
+    ]);
+  });
+
+  it('skips the format check on a layer without a format', async () => {
+    const { format, ...partial } = LAYER;
+    // The missing format is the error; keys limited by format do not warn.
+    expect(await composed({ ...partial, fade: true })).toEqual({
+      errors: ['locales.uk.layers.a: missing format'],
+      warnings: [],
+    });
+  });
+
+  it('fails an invalid value from a template', async () => {
+    const { errors } = await composed({ ...LAYER, format: 5 });
+    expect(errors).toEqual([
+      'locales.uk.layers.a.format: expected string, got integer',
+    ]);
+  });
+
+  it('fails an undocumented key from a template', async () => {
+    const { errors } = await composed({ ...LAYER, colour: 'red' });
+    expect(errors).toEqual([
+      'locales.uk.layers.a.colour: not allowed; no concept documents it',
+    ]);
+  });
+
+  it('fails a key which needs a sibling the template lacks', async () => {
+    const { geom, ...layer } = LAYER;
+    const { errors } = await composed({ ...layer, draw: { point: true } });
+    expect(errors).toEqual([
+      'locales.uk.layers.a: missing geom (required when draw is set)',
+    ]);
+  });
+
+  it('fails a nested key which the template does not supply', async () => {
+    // Before composition the theme is below a layer with a template, which
+    // exempts it from requirements whether or not the template supplies them.
+    const { errors } = await composed(LAYER, {
+      template: 'base',
+      style: { theme: { field: 'type' } },
+    });
+    expect(errors).toEqual(['locales.uk.layers.a.style.theme: missing type']);
+  });
+
+  it('fails a layer whose template source is missing', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xyz-compose-'));
+    dirs.push(dir);
+    writeFileSync(
+      join(dir, 'workspace.json'),
+      JSON.stringify({
+        templates: { base: { src: 'file:./missing.json' } },
+        locales: { uk: { name: 'UK', layers: { a: { template: 'base' } } } },
+      }),
+    );
+    const { errors } = validateComposed(
+      STRICT,
+      await composeFile('workspace.json', dir),
+    );
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.join('\n')).toMatch(/missing\.json/);
+  });
+});
+
+/**
+A template is a fragment of any kind, so the schemas leave its contents open;
+the composed object which it is merged into is checked instead.
+*/
+describe('validateComposed with template shapes:', () => {
+  const { format, table, ...rest } = LAYER;
+
+  it('passes a layer composed from a templates array and inline templates', async () => {
+    expect(
+      await composed(
+        rest,
+        {
+          template: 'base',
+          templates: ['source', { format }],
+          infoj: [{ field: 'name' }],
+        },
+        { source: { table } },
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+    // An inline template object with a src, instead of a template key.
+    expect(
+      await composed(LAYER, {
+        template: { key: 'inline', src: 'file:./layer.json' },
+      }),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('passes a dataview query template with query parameters', async () => {
+    expect(
+      await composed(
+        LAYER,
+        {
+          template: 'base',
+          dataviews: {
+            continents: {
+              dataview: 'Json',
+              query: 'population',
+              queryparams: { table: true },
+            },
+          },
+        },
+        { population: { template: 'SELECT count(*) FROM ${table}' } },
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('registers an inline query template which a sibling names', async () => {
+    const entry = {
+      field: 'name',
+      template: { key: 'name_query', template: 'SELECT 1' },
+    };
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        infoj: [{ ...entry, query: 'name_query' }],
+      }),
+    ).toEqual({ errors: [], warnings: [] });
+    // Unnamed, it stays in the composed entry, and XYZ warns.
+    const result = await composed(LAYER, { template: 'base', infoj: [entry] });
+    expect(result.errors).toEqual([
+      'locales.uk.layers.a.infoj[0].template: expected boolean or string, got object',
+    ]);
+    expect(result.warnings).toEqual([
+      'locales.uk: Key [name_query] template caught in queryTemplate check without reference in object properties.',
+    ]);
+  });
+
+  it('warns on a key for another format than the composed layer has', async () => {
+    // The template sets the format, so the key is only checked composed.
+    expect(
+      await composed(LAYER, { template: 'base', mvt_cache: 'cache_table' }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.mvt_cache: only read for format mvt, not wkt',
+      ],
+    });
+  });
+
+  it('passes database clustering on a wkt layer', async () => {
+    // MAPP switches the format to cluster in the browser, not composition.
+    expect(
+      await composed(
+        { ...LAYER, srid: '3857' },
+        { template: 'base', cluster: { resolution: 0.1, hexgrid: true } },
+      ),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('requires the src of a module template before composition', () => {
+    expect(
+      validateWorkspace(STRICT, { templates: { q: { module: true } } }).errors,
+    ).toEqual(['templates.q: missing src (required when module is true)']);
+  });
+});
+
+describe('checkComposed:', () => {
+  it('composes the concept examples and test workspaces without errors or warnings', async () => {
+    expect(await checkComposed(ROOT, STRICT)).toEqual({
+      errors: [],
+      warnings: [],
+    });
+  });
+});

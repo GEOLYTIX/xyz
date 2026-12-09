@@ -1,5 +1,44 @@
 # Knowledge changes
 
+## 2026-12-09
+
+- [Layer cluster](workspace/layer/cluster.md): `cluster.resolution` and
+  `cluster.hexgrid` are read on the `wkt`, `geojson`, `cluster` and `vector`
+  formats. The MAPP library sets `format` to `cluster` in the browser, so the
+  composed check no longer warns on database clustering of a `wkt` layer
+  (#3157).
+
+## 2026-12-08
+
+- [Checks](workflows/checks.md): template objects stay open; the composed
+  check warns on a key which `formats` limits to other formats than the
+  composed layer's, and lists what it does not check, eg. single roles
+  (#3157). [Templates](workspace/templates.md) says why.
+- [Checks](workflows/checks.md): `knowledge:check` composes the combined
+  examples and the complete test workspaces with the XYZ API and validates
+  each composed locale and layer against the strict schema (#3157).
+  [Authoring](workflows/authoring.md): `required` takes `with`, the sibling
+  keys whose presence makes a key required. A layer with `draw` requires
+  `geom` ([data source](workspace/layer/data-source.md)), a `jsonb_field`
+  its `jsonb_key` ([infoj](workspace/location/infoj.md)) and a template with
+  `module: true` its `src` ([templates](workspace/templates.md)).
+- [Checks](workflows/checks.md): a differential test runs the checker and
+  Ajv 2020 on the test workspaces, examples and combined workspace, and they
+  must agree on pass or fail (#3157). The checker now checks a key which a
+  `$ref` and its sibling properties both declare against both, as JSON Schema
+  does, eg. `theme.categories[].icon` as a style icon. In the strict schema a
+  `null` key no longer meets a requirement, eg. `features: null` is not an
+  alternative to a layer `table`, as the checker already treated it.
+- [Monorepo](architecture/monorepo.md) lists Ajv among the root development
+  dependencies.
+- [Checks](workflows/checks.md): the checker validates with Ajv and
+  translates its errors; a walk reports undocumented keys (#3157). A missing
+  key is listed before the errors of its object's keys. Requirements are not
+  reported below an object which merges a template.
+- [Authoring](workflows/authoring.md): `repeatable: true` checks the items of
+  an array as the key's object form; [icons](workspace/layer/style/icons.md)
+  marks `style.icon`.
+
 ## 2026-12-04
 
 - [Session token claims](environment/jwt-claims.md): `/api/user/token`

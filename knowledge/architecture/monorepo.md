@@ -92,7 +92,7 @@ Development dependencies are declared at the root or in the app that uses them:
 | Vite | mapp, ui | Builds the library bundles and css. |
 | Vitest, Playwright | root, apps | Unit and browser tests; see [TESTING.md](../../TESTING.md). |
 | publint | mapp | Checks the npm package. |
-| VitePress, markdown-it, yaml | root | Knowledge portal and checks. |
+| VitePress, markdown-it, yaml, Ajv | root | Knowledge portal and checks. |
 
 ## Turborepo
 

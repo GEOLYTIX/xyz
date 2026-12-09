@@ -56,11 +56,10 @@ x-xyz-keys:
 - `type` (required) is one or a list of `string`, `number`, `integer`,
   `boolean`, `object` and `array`.
 - `default`, `formats` and `requires` are filled in when known. `formats` are
-  keys of the MAPP format registry; `requires` are keys a concept owns. Both
-  are advisory schema annotations; use `required` where the code fails.
+  keys of the MAPP format registry, checked as warnings on composed layers;
+  `requires` are keys a concept owns, advisory; use `required` where it fails.
 - `description` says what the key does, `enum` lists its only valid values,
-  and `deprecated` is `true` or names the replacement key. They are generated
-  into the schema, which rejects a value outside the `enum`.
+  which the schema enforces, and `deprecated` is `true` or names its successor.
 - `examples` lists the known values of a key which selects a method from a
   registry plugins extend, eg. `layer.format` or `entry.type`; the schema
   accepts other values. Use `enum` only for a set plugins cannot extend. See
@@ -68,17 +67,18 @@ x-xyz-keys:
 - `pattern` (a regular expression for strings) and `minimum`/`maximum` (for
   numbers) constrain values where the code fails outside them. Constrain
   array items with an entry for the item, eg. `locale.mapviewControls[]`.
-- `required` is `true`, or names the sibling values which make the key
-  required (`when`) and the sibling keys which satisfy it instead (`or`):
-  `{ key: layer.URI, type: string, required: { when: { layer.format: tiles } } }`.
-  It describes the composed object, so objects with a `template` or
-  `templates` key, and layers of a locale with a `locale.layer`, are exempt.
+- `required` is `true`, or names the sibling values (`when`) or set sibling
+  keys (`with`) which make the key required, and the siblings which satisfy
+  it instead (`or`): `{ when: { layer.format: tiles } }`, `{ with: [layer.draw] }`.
+  It describes the composed object: objects with a `template` or `templates`
+  key or inside one, and layers of a locale with a `locale.layer`, are exempt.
   Optional keys accept `null`, which XYZ treats as unset; required keys do not.
 - `open: true` keeps a documented object open in the strict schema, eg. for
   library options. An object with no documented keys is always open.
-- `ref` names the root whose keys the value has, eg.
-  `{ key: locale.layers.*, type: object, ref: layer }`. For an array the
-  items have them; a style category is `ref: style`.
+- `repeatable: true` lets a key of types object and array also be an array of
+  its object form, eg. `style.icon`; without it the array items are open.
+- `ref` names the root whose keys the value, or the items of an array, have,
+  eg. `ref: layer` on `locale.layers.*`, `ref: style` on a style category.
 - Each key has exactly one owner; the checker fails on a second.
 
 Constrain only what the code enforces or fails on, and cite it in the body.
@@ -95,8 +95,8 @@ them with the concepts:
   generated workspaces. It rejects undocumented keys in documented objects and
   enforces `required`. Agents validate generated workspaces with it.
 
-Both check a workspace before template composition and are not a functional
-or security review; see [knowledge checks](checks.md).
+Both check a workspace before composition; the check also validates it
+composed. Neither is a review; see [knowledge checks](checks.md).
 
 End the concept with `# Examples` and a complete, minimal JSON workspace in a
 `json` code block. Use the devdb tables (`packages/devdb/seed`) and the

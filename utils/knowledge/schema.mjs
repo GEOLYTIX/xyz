@@ -20,12 +20,14 @@ reference a partial definition without the requirements. Neither schema
 resolves templates or merges; validating the composed workspace is a
 follow-up. Optional keys accept null, which XYZ treats as unset because a
 merge copies it over a template value; required keys and object or array map
-entries, eg. a layer of a locale, do not.
+entries, eg. a layer of a locale, do not. A null key does not meet a
+requirement, eg. features: null is not an alternative to a layer table.
 
 Both use only type, enum, pattern, minimum, maximum, properties, items,
 additionalProperties, unevaluatedProperties, required, $ref, anyOf, allOf and
-if/then, so any JSON Schema 2020-12 validator can use them; validateWorkspace
-implements that subset for the knowledge check without a dependency.
+if/then, so any JSON Schema 2020-12 validator can use them. validateWorkspace
+validates with Ajv and translates its errors into readable messages; a walk
+along the schema reports the keys no concept documents.
 
   node utils/knowledge/schema.mjs   # writes both schemas to knowledge/workspace
 */
@@ -38,6 +40,7 @@ import {
 } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ajvValidator } from './ajv.mjs';
 import {
   KEY_ROOTS,
   KEYS,
@@ -156,9 +159,19 @@ function annotations(entry) {
 }
 
 /**
+A key which is present and not null. JSON Schema required counts a null
+value as present, but XYZ treats it as unset, eg. an optional alternative
+such as features: null does not meet the table requirement of a layer.
+*/
+const presentKey = (name) => ({
+  required: [name],
+  properties: { [name]: { not: { type: 'null' } } },
+});
+
+/**
 The if/then rules of the required children of an object node. The condition
-names the sibling values of `when` and excludes objects which merge a
-template.
+names the sibling values of `when`, the siblings of `with` which are present
+and not null, and excludes objects which merge a template.
 */
 function requiredRules(node) {
   const exempt = TEMPLATE_KEYS.filter((name) => node.children[name]);
@@ -171,16 +184,17 @@ function requiredRules(node) {
         keyName(key),
         { enum: list(values) },
       ]),
+      ...rule.with.map((key) => [keyName(key), { not: { type: 'null' } }]),
       ...exempt.map((key) => [key, false]),
     ]);
     const condition = { properties };
-    if (Object.keys(rule.when).length)
-      condition.required = Object.keys(rule.when).map(keyName);
+    const conditions = [...Object.keys(rule.when), ...rule.with];
+    if (conditions.length) condition.required = conditions.map(keyName);
     const names = [name, ...rule.or.map(keyName)];
     const then =
       names.length === 1
-        ? { required: names }
-        : { anyOf: names.map((option) => ({ required: [option] })) };
+        ? presentKey(names[0])
+        : { anyOf: names.map(presentKey) };
     rules.push({ if: condition, then });
   }
   return rules;
@@ -265,6 +279,14 @@ function nodeSchema(node, options = {}) {
       branch.items.unevaluatedProperties = false;
     return branch;
   });
+  // A repeatable key, eg. style.icon, is also an array of its object form.
+  // The key's openness is annotated beside its branches, so the items carry
+  // their own.
+  if (node.entry?.repeatable) {
+    const items = structuredClone(branches[types.indexOf('object')]);
+    if (node.entry.open || opaque) items['x-xyz-open'] = true;
+    branches[types.indexOf('array')].items = items;
+  }
   const schema = branches.length === 1 ? branches[0] : { anyOf: branches };
   const result = {
     ...(options.nullable ? allowNull(schema) : schema),
@@ -322,7 +344,7 @@ export function buildSchema(root, { strict = false } = {}) {
     $id: `${SCHEMA_URL}${strict ? STRICT_SCHEMA_PATH : SCHEMA_PATH}`,
     title: strict ? 'XYZ workspace (strict)' : 'XYZ workspace',
     description: strict
-      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements.'
+      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.'
       : 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema. Unknown keys are allowed but undocumented.',
     ...workspace,
     $defs,
@@ -379,35 +401,15 @@ const typeMatches = (types, value) =>
       (type === 'number' && jsonType(value) === 'integer'),
   );
 
-const present = (value, name) =>
-  Object.hasOwn(value, name) && value[name] !== null;
-
-/**
-Whether a value meets an if condition: required keys, enum, absent (false)
-and nested properties. Like JSON Schema, a condition holds for a value which
-is not an object.
-*/
-function conditionMet(condition, value) {
-  if (jsonType(value) !== 'object') return true;
-  if (!(condition.required ?? []).every((name) => present(value, name)))
-    return false;
-  return Object.entries(condition.properties ?? {}).every(([name, rule]) =>
-    rule === false
-      ? !Object.hasOwn(value, name)
-      : !present(value, name) ||
-        (rule.enum
-          ? rule.enum.includes(value[name])
-          : conditionMet(rule, value[name])),
-  );
-}
-
-/** Describe the when condition of a requirement for an error message. */
+/** Describe the when and with conditions of a requirement for an error message. */
 const conditionText = (condition) =>
   (condition.required ?? [])
-    .map(
-      (name) =>
-        `${name} is ${condition.properties[name].enum.map((v) => JSON.stringify(v)).join(' or ')}`,
-    )
+    .map((name) => {
+      const { enum: values } = condition.properties[name];
+      return values
+        ? `${name} is ${values.map((v) => JSON.stringify(v)).join(' or ')}`
+        : `${name} is set`;
+    })
     .join(' and ');
 
 /** The expected types of an error message; null is implied for optional keys. */
@@ -419,143 +421,328 @@ const typeNames = (types) =>
 /** Whether the then of a rule names required keys, rather than a schema. */
 const requirement = (rule) => rule.then.required || rule.then.anyOf;
 
-/** Check the if/then requirements of an object. */
-function checkRequirements(rules, value, path, context) {
-  for (const rule of rules.filter(requirement)) {
-    if (!conditionMet(rule.if, value)) continue;
-    const options = rule.then.anyOf ?? [rule.then];
-    const names = options.flatMap((option) => option.required);
-    if (names.some((name) => present(value, name))) continue;
+/** The keys of a requirement, any of which meets it. */
+const requiredNames = (rule) =>
+  (rule.then.anyOf ?? [rule.then]).flatMap((option) => option.required);
+
+/** A key as a JSON Pointer segment, as Ajv reports instance paths. */
+const pointerSegment = (key) => key.replace(/~/g, '~0').replace(/\//g, '~1');
+
+/**
+Every node of a value by its JSON Pointer, with its readable path, eg.
+locale.layers.a.infoj[0], its position in document order and the pointer of
+its parent.
+*/
+function instanceNodes(value, label) {
+  const nodes = new Map();
+  const visit = (node, pointer, path, parent) => {
+    nodes.set(pointer, { node, path, index: nodes.size, parent });
+    // By index, so that a hole in an array, which Ajv reports, has a node.
+    if (Array.isArray(node))
+      for (let index = 0; index < node.length; index++)
+        visit(node[index], `${pointer}/${index}`, `${path}[${index}]`, pointer);
+    else if (jsonType(node) === 'object')
+      for (const [key, child] of Object.entries(node))
+        visit(
+          child,
+          `${pointer}/${pointerSegment(key)}`,
+          path ? `${path}.${key}` : key,
+          pointer,
+        );
+  };
+  visit(value, '', label, undefined);
+  return nodes;
+}
+
+/**
+Whether an ancestor of a node merges a template, eg. a locale with a
+template key, which may supply what the node requires. The workspace's own
+templates are its registry, not a merge.
+*/
+function belowTemplate(nodes, pointer, workspace) {
+  for (
+    let parent = nodes.get(pointer).parent;
+    parent !== undefined;
+    parent = nodes.get(parent).parent
+  ) {
+    if (workspace && parent === '') return false;
+    const { node } = nodes.get(parent);
+    if (
+      jsonType(node) === 'object' &&
+      TEMPLATE_KEYS.some((key) => Object.hasOwn(node, key))
+    )
+      return true;
+  }
+  return false;
+}
+
+const within = (error, pointer) =>
+  error.instancePath === pointer ||
+  error.instancePath.startsWith(`${pointer}/`);
+
+/** The message of an Ajv error by its keyword; undefined reports nothing. */
+const KEYWORD_MESSAGES = {
+  type: ({ data, schema }) =>
+    `expected ${typeNames(schema)}, got ${jsonType(data)}`,
+  enum: ({ data, schema }) =>
+    `expected one of ${schema
+      .filter((option) => option !== null)
+      .map((option) => JSON.stringify(option))
+      .join(', ')}, got ${JSON.stringify(data)}`,
+  pattern: ({ data, schema }) =>
+    `${JSON.stringify(data)} does not match ${schema}`,
+  minimum: ({ data, schema }) => `${data} is less than ${schema}`,
+  maximum: ({ data, schema }) => `${data} is greater than ${schema}`,
+  // The walk reports the keys no concept documents; see walkKeys.
+  unevaluatedProperties: () => undefined,
+};
+
+/** The Ajv errors of a keyword which are not yet dropped. */
+const pending = (state, keyword) =>
+  state.ajvErrors.filter(
+    (error) => error.keyword === keyword && !state.dropped.has(error),
+  );
+
+/**
+Drop the errors of a keyword at a pointer whose schema path is below a
+prefix, so that only the errors of one schema are dropped, not those of an
+independent schema at the same pointer, eg. the sibling of a reference.
+*/
+function dropAt(state, keyword, pointer, prefix) {
+  for (const error of state.ajvErrors)
+    if (
+      error.keyword === keyword &&
+      error.instancePath === pointer &&
+      error.schemaPath.startsWith(prefix)
+    )
+      state.dropped.add(error);
+}
+
+/** The schema path of the schema which holds a keyword, with a slash. */
+const holder = (error) =>
+  error.schemaPath.slice(0, error.schemaPath.lastIndexOf('/') + 1);
+
+/**
+A failed requirement becomes "missing ...", reported once without the errors
+of its then. Below an object which merges a template it is exempt. The if of
+a rule whose then is a schema, eg. the layers of a locale, adds nothing.
+*/
+function requirementMessages(state) {
+  for (const error of pending(state, 'if')) {
+    state.dropped.add(error);
+    const rule = error.parentSchema;
+    if (!requirement(rule)) continue;
+    const then = error.schemaPath.replace(/\/if$/, '/then/');
+    for (const inner of state.ajvErrors)
+      if (
+        within(inner, error.instancePath) &&
+        inner.schemaPath.startsWith(then)
+      )
+        state.dropped.add(inner);
+    if (belowTemplate(state.nodes, error.instancePath, state.workspace)) {
+      state.exempt = true;
+      continue;
+    }
     const when = conditionText(rule.if);
-    context.errors.push(
-      `${path || 'workspace'}: missing ${names.join(' or ')}${when ? ` (required when ${when})` : ''}`,
+    state.add(
+      error.instancePath,
+      true,
+      `missing ${requiredNames(rule).join(' or ')}${when ? ` (required when ${when})` : ''}`,
     );
   }
 }
 
 /**
-Apply the if/then rules whose then is a schema, eg. the layer requirements of
-a locale, after the keys of the object. Its undocumented keys are reported by
-the schema it extends.
+A key with several types reports the branch of the value's type, or one
+message when no type matches; the branches of other types fail on their type
+only. An enum error replaces the type errors of its value. Both only replace
+errors of the same schema; an independent schema at the same pointer, eg.
+the definition of a reference with a sibling, keeps its errors.
 */
-function checkRuleSchemas(rules, value, path, context) {
-  for (const rule of rules.filter((rule) => !requirement(rule))) {
-    if (conditionMet(rule.if, value))
-      check(rule.then, value, path, { ...context, undocumented: [] });
+function typeMessages(state) {
+  for (const error of pending(state, 'enum')) {
+    dropAt(state, 'type', error.instancePath, holder(error));
+    dropAt(state, 'anyOf', error.instancePath, holder(error));
+  }
+  for (const error of pending(state, 'anyOf')) {
+    state.dropped.add(error);
+    // The type errors of the union's own branches.
+    dropAt(state, 'type', error.instancePath, `${error.schemaPath}/`);
+    const types = error.schema.map((branch) => branch.type ?? 'object');
+    if (!types.some((type) => typeMatches(type, error.data)))
+      state.add(
+        error.instancePath,
+        false,
+        `expected ${typeNames(types)}, got ${jsonType(error.data)}`,
+      );
   }
 }
 
-/** Check pattern, minimum and maximum of a scalar. */
-function checkValue(schema, value, path, context) {
-  const fail = (message) => context.errors.push(`${path}: ${message}`);
-  if (
-    schema.pattern &&
-    typeof value === 'string' &&
-    !new RegExp(schema.pattern, 'u').test(value)
-  )
-    fail(`${JSON.stringify(value)} does not match ${schema.pattern}`);
-  if (typeof value !== 'number') return;
-  if (schema.minimum !== undefined && value < schema.minimum)
-    fail(`${value} is less than ${schema.minimum}`);
-  if (schema.maximum !== undefined && value > schema.maximum)
-    fail(`${value} is greater than ${schema.maximum}`);
+/** The messages of the remaining errors by their keyword. */
+function keywordMessages(state) {
+  for (const error of state.ajvErrors) {
+    if (state.dropped.has(error)) continue;
+    const message = Object.hasOwn(KEYWORD_MESSAGES, error.keyword)
+      ? KEYWORD_MESSAGES[error.keyword](error)
+      : error.message;
+    if (message !== undefined) state.add(error.instancePath, false, message);
+  }
 }
 
-/** Merge a reference with its definition; sibling properties and rules extend it. */
-function resolveRef(schema, context) {
-  const def = context.defs[schema.$ref.split('/').pop()];
-  const { $ref, ...rest } = schema;
-  const merged = {
-    ...def,
-    ...rest,
-    properties: { ...def.properties, ...rest.properties },
+/**
+The messages of the Ajv errors of a value, and of the keys of closed objects
+which no concept documents, in document order with a missing key before the
+errors of its object's keys. Returns the messages, and whether a requirement
+was exempt below a template.
+*/
+function errorMessages(ajvErrors, nodes, workspace, closed) {
+  const messages = [];
+  const state = {
+    ajvErrors,
+    nodes,
+    workspace,
+    dropped: new Set(),
+    exempt: false,
+    add(pointer, missing, text) {
+      const { path, index } = nodes.get(pointer);
+      messages.push({
+        index,
+        missing,
+        text: `${missing ? path || 'workspace' : path}: ${text}`,
+      });
+    },
   };
-  const allOf = [...(def.allOf ?? []), ...(rest.allOf ?? [])];
-  if (allOf.length) merged.allOf = allOf;
-  return merged;
+  requirementMessages(state);
+  typeMessages(state);
+  keywordMessages(state);
+  for (const pointer of closed)
+    state.add(pointer, false, 'not allowed; no concept documents it');
+  messages.sort(
+    (a, b) => a.index - b.index || Number(b.missing) - Number(a.missing),
+  );
+  return {
+    errors: [...new Set(messages.map((message) => message.text))],
+    exempt: state.exempt,
+  };
 }
 
-/** Validate a value; type errors and undocumented key paths are collected. */
-function check(schema, value, path, context) {
-  if (schema.$ref) {
-    check(resolveRef(schema, context), value, path, context);
-    return;
-  }
-  if (schema.enum && !schema.enum.includes(value)) {
-    const values = schema.enum
-      .filter((option) => option !== null)
-      .map((option) => JSON.stringify(option));
-    context.errors.push(
-      `${path}: expected one of ${values.join(', ')}, got ${JSON.stringify(value)}`,
-    );
-    return;
-  }
-  if (schema.anyOf) {
+/** A property which a reference and its sibling properties both declare. */
+const BOTH = Symbol('both');
+
+/**
+Merge a reference with its definition. As in JSON Schema, a key which both
+declare must match both, eg. the icon of a theme category is a style icon.
+*/
+function resolveRef(schema, defs) {
+  const def = defs[schema.$ref.split('/').pop()];
+  const { $ref, ...rest } = schema;
+  const properties = { ...def.properties };
+  for (const [key, property] of Object.entries(rest.properties ?? {}))
+    properties[key] = Object.hasOwn(properties, key)
+      ? { [BOTH]: [properties[key], property] }
+      : property;
+  return { ...def, ...rest, properties };
+}
+
+/**
+Walk a value along the schema and collect the pointers of its keys which no
+schema declares: not allowed where the object is closed, otherwise
+undocumented unless the object is open. Ajv reports unevaluated keys too, but
+JSON Schema drops the annotations of a failing subschema, so a key next to an
+error would be reported although it is documented. A key with several types
+follows the branch of the value's type; a value of the wrong type is Ajv's
+error and is not walked.
+*/
+function walkKeys(schema, value, pointer, context, open = false) {
+  if (schema[BOTH]) {
+    for (const option of schema[BOTH])
+      walkKeys(option, value, pointer, context, open);
+  } else if (schema.$ref) {
+    walkKeys(resolveRef(schema, context.defs), value, pointer, context, open);
+  } else if (schema.anyOf) {
     const branch = schema.anyOf.find((option) =>
       typeMatches(option.type ?? 'object', value),
     );
-    if (!branch) {
-      context.errors.push(
-        `${path}: expected ${typeNames(schema.anyOf.map((o) => o.type ?? 'object'))}, got ${jsonType(value)}`,
-      );
-      return;
-    }
-    // Value constraints of a key with several types sit beside anyOf.
-    checkValue(schema, value, path, context);
-    const open = schema['x-xyz-open'] && { 'x-xyz-open': true };
-    check({ ...branch, ...open }, value, path, context);
-    return;
+    if (branch) walkKeys(branch, value, pointer, context, schema['x-xyz-open']);
+  } else if (!schema.type || typeMatches(schema.type, value)) {
+    walkItems(schema, value, pointer, context);
+    walkObject(schema, value, pointer, context, open);
   }
-  if (schema.type && !typeMatches(schema.type, value)) {
-    context.errors.push(
-      `${path}: expected ${typeNames(schema.type)}, got ${jsonType(value)}`,
-    );
-    return;
-  }
-  checkValue(schema, value, path, context);
-  if (Array.isArray(value) && schema.items) {
-    value.forEach((item, index) =>
-      check(schema.items, item, `${path}[${index}]`, context),
-    );
-  }
-  if (jsonType(value) !== 'object') return;
-  checkRequirements(schema.allOf ?? [], value, path, context);
-  checkProperties(schema, value, path, context);
-  checkRuleSchemas(schema.allOf ?? [], value, path, context);
 }
 
-/** Check the keys of an object; unknown keys are undocumented, or errors where closed. */
-function checkProperties(schema, value, path, context) {
+/** Walk the items of an array. */
+function walkItems(schema, value, pointer, context) {
+  if (!Array.isArray(value) || !schema.items) return;
+  value.forEach((item, index) =>
+    walkKeys(schema.items, item, `${pointer}/${index}`, context),
+  );
+}
+
+/** The schema of a key of an object: a property, or a named map entry. */
+const keySchema = (schema, key) =>
+  schema.properties?.[key] ??
+  (jsonType(schema.additionalProperties) === 'object'
+    ? schema.additionalProperties
+    : undefined);
+
+/** Walk the keys of an object and collect those no schema declares. */
+function walkObject(schema, value, pointer, context, open) {
+  if (jsonType(value) !== 'object') return;
   for (const [key, child] of Object.entries(value)) {
-    const childPath = path ? `${path}.${key}` : key;
-    if (schema.properties?.[key]) {
-      check(schema.properties[key], child, childPath, context);
-    } else if (typeof schema.additionalProperties === 'object') {
-      check(schema.additionalProperties, child, childPath, context);
-    } else if (schema.unevaluatedProperties === false) {
-      context.errors.push(`${childPath}: not allowed; no concept documents it`);
-    } else if (!schema['x-xyz-open']) {
-      // Keys of an open object are passed on, eg. to a library, by design.
-      context.undocumented.push(childPath);
-    }
+    const childPointer = `${pointer}/${pointerSegment(key)}`;
+    const childSchema = keySchema(schema, key);
+    if (childSchema) walkKeys(childSchema, child, childPointer, context);
+    else if (schema.unevaluatedProperties === false)
+      context.closed.push(childPointer);
+    else if (!open && !schema['x-xyz-open'])
+      context.undocumented.push(childPointer);
   }
+}
+
+const validators = new WeakMap();
+
+/** The Ajv validator of a schema, compiled once. */
+function schemaValidator(schema) {
+  if (!validators.has(schema))
+    validators.set(schema, ajvValidator(schema, { verbose: true }));
+  return validators.get(schema);
 }
 
 /**
 Validate a workspace, or a locale or layer with the def name, against the
-schema. Returns type errors and undocumented key paths.
+schema. Ajv decides whether the value is valid; its errors become readable
+messages, and a walk adds the keys no concept documents. Returns the errors
+and the undocumented key paths, both in document order. A requirement of an
+object below one which merges a template is not reported, since the template
+may supply the key.
 */
 export function validateWorkspace(schema, value, def) {
-  const context = { defs: schema.$defs, errors: [], undocumented: [] };
+  const nodes = instanceNodes(value, def ?? '');
+  const ajv = schemaValidator(schema)(value, def);
   // A definition validated on its own is closed like a reference to it.
   const closed = schema.unevaluatedProperties === false && {
     unevaluatedProperties: false,
   };
   const target = def ? { $ref: `#/$defs/${def}`, ...closed } : schema;
-  check(target, value, def ?? '', context);
-  // A value checked by a rule and by its schema reports an error once.
-  context.errors = [...new Set(context.errors)];
-  return context;
+  const context = { defs: schema.$defs, closed: [], undocumented: [] };
+  walkKeys(target, value, '', context);
+  const byIndex = (pointers) =>
+    pointers
+      .map((pointer) => nodes.get(pointer))
+      .sort((a, b) => a.index - b.index);
+  const { errors, exempt } = errorMessages(
+    ajv.errors,
+    nodes,
+    !def,
+    context.closed,
+  );
+  // An error which the messages do not cover is still reported.
+  if (!ajv.valid && !errors.length && !exempt)
+    errors.push(`${def ?? 'workspace'}: ${ajv.errors[0]?.message}`);
+  return {
+    errors,
+    undocumented: byIndex(context.undocumented).map((node) => node.path),
+  };
 }
 
 /**
@@ -614,7 +801,7 @@ const templateDef = (template) =>
   template.layers ? 'locale' : template.format ? 'layer' : undefined;
 
 /** Workspaces and their file templates as [label, value, def] for validation. */
-function testObjects(root) {
+export function testObjects(root) {
   const objects = [];
   for (const file of TEST_WORKSPACES) {
     const path = resolve(root, file);
