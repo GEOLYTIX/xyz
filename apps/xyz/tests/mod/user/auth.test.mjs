@@ -48,6 +48,8 @@ describe('auth:', async () => {
     const result = await auth(req, res);
 
     expect(result).toEqual(user);
+    // A header request is not a login.
+    expect(fromACLFn).toHaveBeenLastCalledWith(req, { authorization: true });
   });
 
   it('no secret defined', async () => {
@@ -410,6 +412,100 @@ describe('auth:', async () => {
       const result = await auth(req, res);
 
       expect(result.session).toEqual(user.session);
+    });
+
+    it('a token with the stored session passes as param and as the re-issued cookie', async () => {
+      const session = crypto.randomUUID();
+
+      // A token from /api/user/token for a header request carries the stored session.
+      const user = {
+        email: 'header@geolytix.co.uk',
+        roles: [],
+        session,
+      };
+
+      const secret = 'i-am-a-secret';
+
+      const token = jwt.sign(JSON.stringify(user), secret);
+
+      globalThis.xyzEnv = {
+        SECRET: secret,
+        SECRET_ALGORITHM: 'HS256',
+        JWT_TYPE: 'session',
+        JWT_ISSUER: 'xyz',
+        JWT_AUDIENCE: 'xyz',
+        TITLE: 'TEST',
+        USER_SESSION: true,
+      };
+
+      aclFn.mockImplementation(() => {
+        return [{ session }];
+      });
+
+      const first = createMocks({
+        headers: {
+          host: 'http://localhost:3000',
+        },
+        params: { token },
+      });
+
+      const paramResult = await auth(first.req, first.res);
+
+      expect(paramResult instanceof Error).toBeFalsy();
+
+      const cookie = first.res
+        .getHeader('Set-Cookie')
+        .match(/^TEST=([^;]+)/)[1];
+
+      const second = createMocks({
+        headers: {
+          host: 'http://localhost:3000',
+        },
+        cookies: { TEST: cookie },
+        params: {},
+      });
+
+      const cookieResult = await auth(second.req, second.res);
+
+      expect(cookieResult instanceof Error).toBeFalsy();
+      expect(cookieResult.session).toEqual(session);
+    });
+
+    it('user removed from the ACL', async () => {
+      const user = {
+        email: 'removed@geolytix.co.uk',
+        roles: [],
+        session: crypto.randomUUID(),
+      };
+
+      const secret = 'i-am-a-secret';
+
+      const token = jwt.sign(JSON.stringify(user), secret);
+
+      globalThis.xyzEnv = {
+        SECRET: secret,
+        TITLE: 'TEST',
+        USER_SESSION: true,
+      };
+
+      const { req, res } = createMocks({
+        headers: {
+          host: 'http://localhost:3000',
+        },
+        cookies: {
+          TEST: token,
+        },
+        params: {},
+      });
+
+      aclFn.mockImplementation(() => {
+        return [];
+      });
+
+      const result = await auth(req, res);
+
+      expect(result instanceof Error).toBeTruthy();
+      expect(result.message).toEqual('User not found.');
     });
   });
 });

@@ -124,10 +124,17 @@ The mergeTemplateIntoObj method merges a template into an object. It first retri
 @param {Object} template The template maybe an object with a src property or a string.
 @param {User} [user] The requesting user from request params.
 @param {array} [templateScope] The templateScope is an array that represents nested template roles/scope.
+@param {boolean} [inherit=true] Whether a template without its own include_props or exclude_props array takes the array of the obj. The templates in a templates array of the template inherit the same arrays. Role objects from a roles object do not inherit the arrays.
 
 @returns {Promise<Object>} Returns the merged obj.
 */
-async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
+async function mergeTemplateIntoObj(
+  obj,
+  template,
+  user,
+  templateScope = [],
+  inherit = true,
+) {
   template = await getTemplate(template);
 
   if (template instanceof Error) {
@@ -136,7 +143,9 @@ async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
     return;
   }
 
-  template = filterTemplateProperties(template, obj);
+  const inherited = inherit ? obj : {};
+
+  template = filterTemplateProperties(template, inherited);
 
   // The templateScope array must be spread into a new array to prevent the original templateScope from being modified by nested templates.
   templateScope = [...templateScope, template.role].filter(Boolean);
@@ -154,6 +163,12 @@ async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
     return;
   }
 
+  // The templates array of the template is merged into the obj with the template, so its templates inherit the same arrays of the obj. The arrays are removed again before the template is merged.
+  if (Array.isArray(template.templates)) {
+    template.exclude_props = inherited.exclude_props;
+    template.include_props = inherited.include_props;
+  }
+
   const rolesCheck = await parseTemplates(template, user, templateScope);
 
   if (rolesCheck instanceof Error) {
@@ -165,6 +180,8 @@ async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
   delete template.key;
   delete template.role;
   delete template.src;
+  delete template.exclude_props;
+  delete template.include_props;
 
   // Merge template --> obj
   obj = merge(obj, template);
@@ -174,6 +191,9 @@ async function mergeTemplateIntoObj(obj, template, user, templateScope = []) {
 
 /** Properties of a template which authorize its scope and are never filtered. */
 const AUTHORIZATION_PROPS = ['role', 'roles'];
+
+/** Properties of a template which an include_props array always keeps. The nested templates are filtered when they are merged. */
+const INCLUDED_PROPS = [...AUTHORIZATION_PROPS, 'templates'];
 
 /**
 @function filterTemplateProperties
@@ -186,6 +206,8 @@ If the template.include_props array is defined, only the properties defined in t
 A template without its own exclude_props or include_props array takes the array of the object it is merged into, eg. a layer with a template key and an exclude_props array.
 
 The role and roles properties are kept. The template scope and role gates are checked after the properties are filtered, so a filter must not remove them.
+
+An include_props array also keeps the templates array of the template. Its nested templates are filtered when they are merged.
 
 @param {Object} template
 @param {Object} obj The object the template is merged into.
@@ -205,7 +227,7 @@ function filterTemplateProperties(template, obj) {
   delete template.exclude_props;
   if (Array.isArray(template.include_props)) {
     const _template = {};
-    for (const prop of [...template.include_props, ...AUTHORIZATION_PROPS]) {
+    for (const prop of [...template.include_props, ...INCLUDED_PROPS]) {
       if (Object.hasOwn(template, prop)) _template[prop] = template[prop];
     }
     return _template;
@@ -450,7 +472,8 @@ async function rolesTemplates(key, val, obj, user, templateScope, root) {
       role: roleKey,
       ...roleVal,
     };
-    await mergeTemplateIntoObj(obj, template, user, templateScope);
+    // The include_props and exclude_props arrays of the obj filter its templates, not its own role specific properties.
+    await mergeTemplateIntoObj(obj, template, user, templateScope, false);
     accessRoles.push(roleKey);
   }
 
