@@ -515,6 +515,9 @@ describe('workspace schema:', () => {
           '  - { key: workspace.templates, type: object }',
           '  - { key: locale.template, type: string }',
           '  - { key: layer.templates, type: array }',
+          '  - { key: entry.template, type: [boolean, string] }',
+          '  - { key: layer.params.template, type: string }',
+          '  - { key: layer.params.entry, type: object, ref: entry }',
         ].join('\n'),
       ),
     );
@@ -545,6 +548,24 @@ describe('workspace schema:', () => {
     expect(
       validate(strict, { templates: ['base'], infoj: [entry] }, 'layer').errors,
     ).toEqual([]);
+    // Only a layer's or locale's template and templates merge. An entry's
+    // template takes a field expression from a query template, and
+    // params.template names a query: neither exempts the entry itself or an
+    // object below it.
+    expect(
+      validateWorkspace(
+        strict,
+        { name: 'a', infoj: [{ template: true, label: 'Name' }] },
+        'layer',
+      ).errors,
+    ).toEqual(['layer.infoj[0]: missing field']);
+    expect(
+      validateWorkspace(
+        strict,
+        { name: 'a', params: { template: 'q', entry } },
+        'layer',
+      ).errors,
+    ).toEqual(['layer.params.entry: missing field']);
     // Only requirements are exempt: types, enums and undocumented keys below
     // a template are still checked.
     expect(

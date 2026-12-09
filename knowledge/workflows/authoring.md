@@ -70,7 +70,7 @@ x-xyz-keys:
 - `required` is `true`, or names the sibling values (`when`) or set sibling
   keys (`with`) which make the key required, and the siblings which satisfy
   it instead (`or`): `{ when: { layer.format: tiles } }`, `{ with: [layer.draw] }`.
-  It describes the composed object: objects with a `template` or `templates`
+  It describes the composed object: a layer or locale with a `template(s)`
   key or inside one, and layers of a locale with a `locale.layer`, are exempt.
   Optional keys accept `null`, which XYZ treats as unset; required keys do not.
 - `open: true` keeps a documented object open in the strict schema, eg. for

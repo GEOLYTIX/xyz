@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/GEOLYTIX/xyz/blob/main/knowledge/workspace/workspace.strict.schema.json",
   "title": "XYZ workspace (strict)",
-  "description": "Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.",
+  "description": "Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; a layer or locale with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.",
   "type": "object",
   "properties": {
     "dbs": {
@@ -139,8 +139,7 @@
                   "enum": [
                     true
                   ]
-                },
-                "template": false
+                }
               },
               "required": [
                 "module"
@@ -3683,8 +3682,7 @@
                         "enum": [
                           "template"
                         ]
-                      },
-                      "template": false
+                      }
                     },
                     "required": [
                       "type"
@@ -3884,8 +3882,7 @@
                           "enum": [
                             "template"
                           ]
-                        },
-                        "template": false
+                        }
                       },
                       "required": [
                         "type"
@@ -5432,8 +5429,7 @@
                 "not": {
                   "type": "null"
                 }
-              },
-              "template": false
+              }
             },
             "required": [
               "jsonb_field"

@@ -5,6 +5,8 @@
 - [Checks](workflows/checks.md): `knowledge:check` composes the combined
   examples and the complete test workspaces with the XYZ API and validates
   each composed locale and layer against the strict schema (#3157).
+  Composition is offline and ignores the caller's `xyzEnv`, so remote
+  sources are `err` entries and `CUSTOM_TEMPLATES` is not loaded.
   [Authoring](workflows/authoring.md): `required` takes `with`, the sibling
   keys whose presence makes a key required. A layer with `draw` requires
   `geom` ([data source](workspace/layer/data-source.md)), a `jsonb_field`
@@ -22,7 +24,8 @@
 - [Checks](workflows/checks.md): the checker validates with Ajv and
   translates its errors; a walk reports undocumented keys (#3157). A missing
   key is listed before the errors of its object's keys. Requirements are not
-  reported below an object which merges a template.
+  reported below a layer or locale which merges a template; an entry's
+  `template` and `params.template` merge nothing.
 - [Authoring](workflows/authoring.md): `repeatable: true` checks the items of
   an array as the key's object form; [icons](workspace/layer/style/icons.md)
   marks `style.icon`.

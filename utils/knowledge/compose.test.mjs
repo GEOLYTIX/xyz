@@ -112,6 +112,48 @@ describe('validateComposed:', () => {
   });
 });
 
+describe('composeFile:', () => {
+  const previous = globalThis.xyzEnv;
+  afterEach(() => {
+    globalThis.xyzEnv = previous;
+  });
+
+  it('composes offline, with only its own environment', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xyz-compose-'));
+    dirs.push(dir);
+    writeFileSync(join(dir, 'custom.json'), JSON.stringify({ extra: LAYER }));
+    writeFileSync(
+      join(dir, 'workspace.json'),
+      JSON.stringify({
+        templates: { base: { src: 'https://example.invalid/layer.json' } },
+        locales: {
+          uk: {
+            name: 'UK',
+            layers: { a: { template: 'base' }, b: { template: 'extra' } },
+          },
+        },
+      }),
+    );
+    // A developer's environment, which composition does not load.
+    globalThis.xyzEnv = { CUSTOM_TEMPLATES: 'file:./custom.json' };
+    const { fetch } = globalThis;
+    const { locales, err } = await composeFile('workspace.json', dir);
+    // The remote source is not requested.
+    const offline =
+      'remote source not fetched offline: https://example.invalid/layer.json';
+    expect(err).toEqual([`https://example.invalid/layer.json: ${offline}`]);
+    expect(locales[0].missing).toEqual([
+      { key: 'a', error: offline },
+      { key: 'b', error: 'Template: extra not found.' },
+    ]);
+    // The environment and fetch are restored.
+    expect(globalThis.xyzEnv).toEqual({
+      CUSTOM_TEMPLATES: 'file:./custom.json',
+    });
+    expect(globalThis.fetch).toBe(fetch);
+  });
+});
+
 describe('checkComposed:', () => {
   it('composes the concept examples and test workspaces without errors', async () => {
     const { errors } = await checkComposed(ROOT, STRICT);

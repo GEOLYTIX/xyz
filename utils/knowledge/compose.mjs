@@ -8,13 +8,17 @@ The schemas check a workspace before composition: a layer whose template
 names no template, or an incomplete template, passes, and template contents
 are open. After composition every layer is checked with all requirements of
 the strict schema, as MAPP receives it. Composition runs as an admin user
-(roles: true), so the role objects of every role are merged; remote sources,
-eg. https: templates, are not resolved offline and are reported as err
-entries.
+(roles: true), so the role objects of every role are merged.
+
+Composition is offline: fetch rejects while it runs, so a remote source, eg.
+an https: template or a SIGN_* or cloudfront: source, is not requested and
+is reported as an err entry.
 
 The XYZ modules read the workspace from xyzEnv.WORKSPACE and file sources
-relative to xyzEnv.XYZ_CWD. Both are set for each composition and restored
-afterwards; compositions run one at a time.
+relative to xyzEnv.XYZ_CWD. Each composition runs with an xyzEnv of only
+these keys, not the caller's, so a developer's CUSTOM_TEMPLATES or SIGN_*
+keys are not loaded. The environment and fetch are restored afterwards;
+compositions run one at a time.
 
 @requires /workspace/cache
 @requires /workspace/getLocale
@@ -64,17 +68,23 @@ export const COMPOSED_KEYS = [
 /** The admin user of an offline composition, which merges every role. */
 const ADMIN = { roles: true };
 
+/** The fetch of an offline composition, which requests no remote source. */
+export async function offlineFetch(url) {
+  throw new Error(`remote source not fetched offline: ${url}`);
+}
+
 /**
-Run a composition with the XYZ environment of a workspace file. The XYZ
-modules log a source which fails to load; the composition reports it as an
-err entry, so the console is quiet meanwhile.
+Run a composition with the XYZ environment of a workspace file, and only
+that, offline. The XYZ modules log a source which fails to load; the
+composition reports it as an err entry, so the console is quiet meanwhile.
 */
 async function withWorkspace(file, cwd, compose) {
   const previous = globalThis.xyzEnv;
+  const { fetch } = globalThis;
   const { error, log } = console;
   console.error = console.log = () => {};
+  globalThis.fetch = offlineFetch;
   globalThis.xyzEnv = {
-    ...previous,
     // The file provider takes a path relative to XYZ_CWD.
     WORKSPACE: `file:./${relative(cwd, resolve(cwd, file)).split(sep).join('/')}`,
     WORKSPACE_AGE: 0,
@@ -84,6 +94,7 @@ async function withWorkspace(file, cwd, compose) {
     return await compose();
   } finally {
     globalThis.xyzEnv = previous;
+    globalThis.fetch = fetch;
     Object.assign(console, { error, log });
   }
 }
