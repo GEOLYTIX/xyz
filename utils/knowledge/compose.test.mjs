@@ -65,6 +65,15 @@ describe('validateComposed:', () => {
     ]);
   });
 
+  it('skips the format check on a layer without a format', async () => {
+    const { format, ...partial } = LAYER;
+    // The missing format is the error; keys limited by format do not warn.
+    expect(await composed({ ...partial, fade: true })).toEqual({
+      errors: ['locales.uk.layers.a: missing format'],
+      warnings: [],
+    });
+  });
+
   it('fails an invalid value from a template', async () => {
     const { errors } = await composed({ ...LAYER, format: 5 });
     expect(errors).toEqual([
@@ -213,8 +222,10 @@ describe('validateComposed with template shapes:', () => {
 });
 
 describe('checkComposed:', () => {
-  it('composes the concept examples and test workspaces without errors', async () => {
-    const { errors } = await checkComposed(ROOT, STRICT);
-    expect(errors).toEqual([]);
+  it('composes the concept examples and test workspaces without errors or warnings', async () => {
+    expect(await checkComposed(ROOT, STRICT)).toEqual({
+      errors: [],
+      warnings: [],
+    });
   });
 });

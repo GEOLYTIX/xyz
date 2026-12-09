@@ -175,13 +175,15 @@ const objectSchemas = (schema) =>
 The keys of a composed layer which the concepts limit to other formats than
 the layer's, eg. mvt_cache on a wkt layer. Before composition a layer may
 take its format from a template, so `x-xyz-formats` is only checked here. The
-keys of a referenced definition, eg. a style, are not limited by format.
+keys of a referenced definition, eg. a style, are not limited by format. A
+layer without a string format is skipped; the missing format is an error.
 
 @param {Object} schema The strict schema from buildSchema.
 @param {Object} layer A composed layer.
 @returns {Array<string>} Messages with paths relative to the layer.
 */
 export function formatFindings(schema, layer) {
+  if (typeof layer.format !== 'string') return [];
   const findings = [];
   const visit = (value, node, path) => {
     for (const [key, child, property] of declared(value, node)) {
