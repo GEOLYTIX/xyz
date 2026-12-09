@@ -1,5 +1,35 @@
 # Knowledge changes
 
+## 2026-12-08
+
+- [Checks](workflows/checks.md): `knowledge:check` composes the combined
+  examples and the complete test workspaces with the XYZ API and validates
+  each composed locale and layer against the strict schema (#3157).
+  Composition is offline and ignores the caller's `xyzEnv`, so remote
+  sources are `err` entries and `CUSTOM_TEMPLATES` is not loaded.
+  [Authoring](workflows/authoring.md): `required` takes `with`, the sibling
+  keys whose presence makes a key required. A layer with `draw` requires
+  `geom` ([data source](workspace/layer/data-source.md)), a `jsonb_field`
+  its `jsonb_key` ([infoj](workspace/location/infoj.md)) and a template with
+  `module: true` its `src` ([templates](workspace/templates.md)).
+- [Checks](workflows/checks.md): a differential test runs the checker and
+  Ajv 2020 on the test workspaces, examples and combined workspace, and they
+  must agree on pass or fail (#3157). The checker now checks a key which a
+  `$ref` and its sibling properties both declare against both, as JSON Schema
+  does, eg. `theme.categories[].icon` as a style icon. In the strict schema a
+  `null` key no longer meets a requirement, eg. `features: null` is not an
+  alternative to a layer `table`, as the checker already treated it.
+- [Monorepo](architecture/monorepo.md) lists Ajv among the root development
+  dependencies.
+- [Checks](workflows/checks.md): the checker validates with Ajv and
+  translates its errors; a walk reports undocumented keys (#3157). A missing
+  key is listed before the errors of its object's keys. Requirements are not
+  reported below a layer or locale which merges a template; an entry's
+  `template` and `params.template` merge nothing.
+- [Authoring](workflows/authoring.md): `repeatable: true` checks the items of
+  an array as the key's object form; [icons](workspace/layer/style/icons.md)
+  marks `style.icon`.
+
 ## 2026-12-04
 
 - [Session token claims](environment/jwt-claims.md): `/api/user/token`
