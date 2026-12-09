@@ -23,8 +23,6 @@ sources:
     resource: ../../apps/mapp/lib/utils/versionCheck.mjs
   - id: esm
     resource: ../../apps/mapp/lib/utils/esmImport.mjs
-  - id: finish
-    resource: ../../apps/mapp/lib/mapview/interactions/finish.mjs
   - resource: ../../apps/ui/lib/ui.mjs
   - resource: ../../apps/ui/lib/layers/view.mjs
   - resource: ../../apps/ui/lib/locations/infoj.mjs
@@ -128,13 +126,9 @@ for, eg. `v5.0.0/`, so a workspace pins the version its deployment runs.
 - A URL with a query string, eg. `plugin.js?v=2`, is not loaded.
 - A plugin URL runs in every user's browser; list only sources the
   deployment controls.
-- A plugin which assigns its own `mapview.interaction` calls
-  `mapview.interactions.finish()` first, not `mapview.interaction.finish()`.
-  It also finishes an interaction which the finished interaction's callback
-  started.[^finish] It returns `false` if an interaction is still current
-  after a cycle of callbacks; the plugin then does not assign its own. The
-  plugin's `finish` removes only its own listeners and deletes
-  `mapview.interaction` only while it is still current.
+- A plugin which handles map clicks or changes a location finishes the
+  current interaction and locks the location view; see
+  [map interactions and locations](interactions.md).
 
 [^mapview]: mapview/_mapview.mjs mapviewPromise and executePlugin
 [^layer]: layer/decorate.mjs
@@ -143,5 +137,4 @@ for, eg. `v5.0.0/`, so a workspace pins the version its deployment runs.
 [^load]: utils/loadPlugins.mjs
 [^version]: utils/versionCheck.mjs
 [^esm]: utils/esmImport.mjs
-[^finish]: mapview/interactions/finish.mjs
 [^public]: GEOLYTIX/mapp plugins directory

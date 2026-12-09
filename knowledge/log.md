@@ -1,5 +1,40 @@
 # Knowledge changes
 
+## 2026-12-09
+
+- [Map interactions and locations](plugins/interactions.md) is split from
+  [plugin authoring](plugins/authoring.md). It owns the plugin pitfalls on
+  `mapview.interactions.finish(retry)` and `location.lock(id)`, with
+  examples. Locale plugins and location geometry editing link to it.
+- [Location editing](workspace/location/editing.md): with
+  `toggleLocationViewEdits`, a save leaves editing switched on while a map
+  interaction of the location is current. Switching editing off finishes the
+  interaction, and asks to confirm if the geometry has changed.
+- [Plugin authoring](plugins/authoring.md): a plugin button sets its
+  `active` class only after `mapview.interactions.finish()` returned `true`.
+- [Plugin authoring](plugins/authoring.md) adds a pitfall: a plugin locks
+  the location view with `location.lock(id)`, not the `disabled` class, and
+  its interaction stays current when the location is saved or closed.
+- [Locale plugins](workspace/locale/plugins.md): a plugin interaction starts
+  with `mapview.interactions.finish(retry)`, which returns `false` while the
+  user confirms to discard a changed location geometry.
+- [Location infoj](workspace/location/infoj.md): the entries after a blocking
+  geometry entry awaiting `api()` are not rendered until it re-renders the
+  view.
+
+## 2026-12-08
+
+- [Location geometry editing](workspace/location/geometry-editing.md) is
+  split from [location editing](workspace/location/editing.md), which keeps
+  saving and the location view lock. The new concept documents the geometry
+  entry edit keys and map interactions: saving and closing a location no
+  longer finish an interaction which doesn't belong to the location, eg. a
+  route measurement started while an isoline was requested, and a new
+  interaction asks to confirm before it discards a modified or drawn location
+  geometry.
+- [Plugin authoring](plugins/authoring.md): `mapview.interactions.finish()`
+  takes a `retry` function for the confirm.
+
 ## 2026-12-04
 
 - [Session token claims](environment/jwt-claims.md): `/api/user/token`
@@ -86,6 +121,11 @@
 
 ## 2026-12-03
 
+- [Location editing](workspace/location/editing.md) adds a section about the
+  save lock. The location view is locked while a save, query button,
+  cloudinary upload or blocking geometry `api()` is pending, and renders keep
+  the lock. A value set during a save stays unsaved and saveable. Plugins use
+  `location.lock()` instead of the `disabled` class.
 - [Entry filters](workspace/layer/filter-entries.md): `in` and `ni` distinct
   values respect `layer.filter.viewport` and are queried again on card
   creation or dropdown and searchbox focus when the other filters, the

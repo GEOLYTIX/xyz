@@ -27,6 +27,8 @@ function cloudinaryEntry(params) {
     ...params,
   });
 
+  mapp.location.decorate(location);
+
   Object.assign(location, {
     id: 1,
     table: 'example.scratch_location',
@@ -242,6 +244,34 @@ describe('ui/locations/entries/cloudinary', () => {
   });
 
   describe('upload', () => {
+    it('releases its lock after signing fails without releasing another lock', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      let finishSign;
+      vi.spyOn(mapp.utils, 'xhr').mockImplementation(
+        () => new Promise((resolve) => (finishSign = resolve)),
+      );
+
+      const entry = cloudinaryEntry({ edit: true, type: 'documents' });
+      const release = entry.location.lock('other');
+
+      selectFile(documents(entry), new File(['x'], 'a.pdf'));
+      expect(Object.values(entry.location.locks)).toContain(
+        'cloudinary_upload',
+      );
+
+      await vi.waitFor(() => expect(finishSign).toBeTypeOf('function'));
+      finishSign(new Error('not configured'));
+
+      await vi.waitFor(() =>
+        expect(Object.values(entry.location.locks)).toEqual(['other']),
+      );
+      expect(entry.location.view.inert).toBe(true);
+      expect(entry.location.view.classList).toContain('disabled');
+
+      release();
+      expect(entry.location.view.inert).toBe(false);
+    });
+
     it('uploads a resized image and updates the location', async () => {
       const requests = stubRequests();
 

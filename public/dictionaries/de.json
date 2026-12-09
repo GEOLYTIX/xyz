@@ -71,6 +71,7 @@
   "location_remove": "Lagen Auswahl aufheben",
   "location_save": "Speichern der Datenänderungen",
   "location_save_changes": "Ihre Änderungen an dieser Lage speichern?",
+  "location_edit_discard": "Änderungen an der Geometrie dieser Lage verwerfen?",
   "location_zoom": "Ansicht den Lagen Geometrien anpassen",
   "locations": "Orte",
   "login_email": "Email",
