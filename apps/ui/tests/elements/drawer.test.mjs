@@ -242,8 +242,7 @@ describe('ui/elements/drawer', () => {
       expect(node.querySelectorAll('[data-id=popout-btn]')).toHaveLength(1);
     });
 
-    // Known bug https://github.com/GEOLYTIX/xyz/issues/3142: the colon is missing in the 'height 300px' declaration of the popout css_style. The declaration is invalid and the height is not assigned.
-    it.fails('shows the popout with a height of 300px', () => {
+    it('shows the popout with a height of 300px', () => {
       const target = mapTarget();
 
       const node = drawer({

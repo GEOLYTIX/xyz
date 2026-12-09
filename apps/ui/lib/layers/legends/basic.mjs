@@ -38,7 +38,7 @@ export default function basicTheme(layer) {
   theme.legend.grid.push(mapp.utils.html`
     <div 
       class="contents">
-      ${legendIcon}<div class="label" style="grid-column: 2";>${layer.style.theme.label}`);
+      ${legendIcon}<div class="label" style="grid-column: 2">${layer.style.theme.label}`);
 
   theme.legend.node = mapp.utils.html.node`
     <div class="legend">

@@ -67,8 +67,7 @@ describe('ui/layers/legends/basic', () => {
     ).toHaveLength(0);
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3142: a stray semicolon after the style attribute of the label element is parsed as an attribute with the name ';'.
-  it.fails(
+  it(
     'creates a label element with the class and style attributes only',
     () => {
       const layer = { style: { theme: { label: 'Area' } } };

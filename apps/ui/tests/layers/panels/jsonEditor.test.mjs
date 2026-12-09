@@ -128,8 +128,7 @@ describe('ui/layers/panels/jsonEditor', () => {
     expect(mapview.layers.retail_points).toBe(layer);
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3142: the colon is missing in the 'height 300px' declaration of the dialog css_style. The declaration is invalid and the height is not assigned.
-  it.fails('shows the dialog with a height of 300px', async () => {
+  it('shows the dialog with a height of 300px', async () => {
     const { layer } = await openEditor();
 
     expect(layer.jsonEditor.dialog.node.style.height).toBe('300px');
