@@ -4356,20 +4356,20 @@
           ]
         },
         "jsonb_field": {
-          "type": "string",
-          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
-          "x-xyz-required": {
-            "with": [
-              "entry.jsonb_key"
-            ]
-          }
-        },
-        "jsonb_key": {
           "type": [
             "string",
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+        },
+        "jsonb_key": {
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+          "x-xyz-required": {
+            "with": [
+              "entry.jsonb_field"
+            ]
+          }
         },
         "key": {
           "anyOf": [

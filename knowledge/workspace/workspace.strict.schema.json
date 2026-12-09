@@ -5052,20 +5052,20 @@
           ]
         },
         "jsonb_field": {
-          "type": "string",
-          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
-          "x-xyz-required": {
-            "with": [
-              "entry.jsonb_key"
-            ]
-          }
-        },
-        "jsonb_key": {
           "type": [
             "string",
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+        },
+        "jsonb_key": {
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+          "x-xyz-required": {
+            "with": [
+              "entry.jsonb_field"
+            ]
+          }
         },
         "key": {
           "anyOf": [
@@ -5428,7 +5428,7 @@
         {
           "if": {
             "properties": {
-              "jsonb_key": {
+              "jsonb_field": {
                 "not": {
                   "type": "null"
                 }
@@ -5436,15 +5436,15 @@
               "template": false
             },
             "required": [
-              "jsonb_key"
+              "jsonb_field"
             ]
           },
           "then": {
             "required": [
-              "jsonb_field"
+              "jsonb_key"
             ],
             "properties": {
-              "jsonb_field": {
+              "jsonb_key": {
                 "not": {
                   "type": "null"
                 }

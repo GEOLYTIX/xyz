@@ -21,8 +21,8 @@ x-xyz-keys:
   - { key: entry.template, type: [boolean, string], description: Take the field expression from the workspace template named like the field. }
   - { key: entry.default, type: [string, number, boolean, object, array] }
   - { key: entry.nullValue, type: [string, number, boolean, object, array] }
-  - { key: entry.jsonb_field, type: string, required: { with: [entry.jsonb_key] } }
-  - { key: entry.jsonb_key, type: string }
+  - { key: entry.jsonb_field, type: string }
+  - { key: entry.jsonb_key, type: string, required: { with: [entry.jsonb_field] } }
   - { key: entry.json_field, type: string }
   - { key: entry.json_key, type: string, requires: [entry.json_field] }
   - { key: entry.objectAssignFromField, type: string }
