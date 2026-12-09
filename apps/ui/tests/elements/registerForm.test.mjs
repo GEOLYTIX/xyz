@@ -123,8 +123,7 @@ describe('ui/elements/registerForm', () => {
     form.remove();
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3141: the register_error param is assigned from the dictionary with = instead of ??=, so a custom message is replaced.
-  it.fails('shows a custom register_error message', () => {
+  it('shows a custom register_error message', () => {
     const form = registerForm({ register_error: 'Check your input' });
 
     fill(form, { ...VALID, agree: false });

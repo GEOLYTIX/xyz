@@ -22,7 +22,7 @@ export default function registerForm(params = {}) {
   params.register_privacy_agreement ??=
     mapp.dictionary.register_privacy_agreement;
   params.register_next_info ??= mapp.dictionary.register_next_info;
-  params.register_error = mapp.dictionary.register_error;
+  params.register_error ??= mapp.dictionary.register_error;
 
   const classList = `login-form no-select ${params.classList}`;
 
