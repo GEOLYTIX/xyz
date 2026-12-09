@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { createMocks } from 'node-mocks-http';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import file_signer from '../../../mod/sign/file.js';
 
 globalThis.xyzEnv = {
@@ -19,6 +19,18 @@ vi.mock('fs', () => ({
 }));
 
 describe('file:', () => {
+  // The signer and the test compute the expiry from Date.now() at second
+  // precision. A fixed system time stops the test failing when a second
+  // passes between the two.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T17:44:31.999Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('valid file sign', async () => {
     const privateKey = 'PRIVATEKEY';
 

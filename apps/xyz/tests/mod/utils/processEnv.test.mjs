@@ -385,6 +385,32 @@ describe('processEnv', () => {
       expect(xyzEnv.JWT_AUDIENCE).toBe('xyz');
     });
 
+    it.each(['token', 'api'])(
+      'warns when JWT_TYPE is the reserved %s type',
+      async (typ) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const xyzEnv = await loadEnv({ JWT_TYPE: typ });
+
+        expect(xyzEnv.JWT_TYPE).toBe(typ);
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining(`JWT_TYPE '${typ}' is reserved`),
+        );
+        warn.mockRestore();
+      },
+    );
+
+    it('does not warn for the default JWT_TYPE', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await loadEnv();
+
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining('JWT_TYPE'),
+      );
+      warn.mockRestore();
+    });
+
     it('trims JWT_AUDIENCE entries and drops empty ones', async () => {
       const xyzEnv = await loadEnv({ JWT_AUDIENCE: ' xyz,, other-service ,' });
 

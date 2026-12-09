@@ -85,7 +85,7 @@ The process.ENV object holds configuration provided to the node process from the
 @property {String} [USER_SESSION] The [auth module]{@link module:/user/auth} will store and check a session key if the USER_SESSION xyzEnv is not undefined.
 @property {String} [AUTH_EXPIRY] The [user/fromACL module]{@link module:/user/fromACL} can expiry user authorization if the AUTH_EXPIRY xyzEnv is configured.
 @property {String} [FAILED_ATTEMPTS='3'] The [user/fromACL module]{@link module:/user/fromACL} will expire user validation if failed login attempts exceed the FAILED_ATTEMPTS value.
-@property {String} [PASSWORD_REGEXP='(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])^.{10,}$'] The [user/register module]{@link module:/user/register} will apply PASSWORD_REGEXP value to check the complexity of provided user passwords.
+@property {String} [PASSWORD_REGEXP='(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])^.{12,}$'] The [user/register module]{@link module:/user/register} will apply PASSWORD_REGEXP value to check the complexity of provided user passwords.
 @property {String} [LOCATION_WRITES] The [query module]{@link module:/query} sends a 403 for location writes and sql_table_insert requests which are not authorized by the layer config. Set LOCATION_WRITES=legacy to log a warning and execute these writes, as before v5.1.0. The legacy mode does not restore the replacement of a json field which is only editable through json_key entries. Keys which are not editable are dropped from such a field without a warning.
 @property {String} [STATEMENT_TIMEOUT='10000'] The [utils/dbs module]{@link module:/utils/dbs} will apply the STATEMENT_TIMEOUT in milliseconds to queries whose template does not define a statement_timeout.
 @property {String} [RETRY_LIMIT='3'] The [utils/dbs module]{@link module:/utils/dbs} will apply the RETRY_LIMIT to the query.client.
@@ -114,7 +114,7 @@ The process.ENV object holds configuration provided to the node process from the
 @property {String} [SAML_PROVIDER_NAME] Display name for your service
 @property {String} [SLO_CALLBACK] URL for handling logout callbacks
 @property {Boolean} [LEGACY_ROLES] Enable legacy role checks
-@property {String} [JWT_TYPE='session'] The typ (type) claim which declares the category of the token. Will be assigned to the payload, not the header, of signed user session tokens in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value.
+@property {String} [JWT_TYPE='session'] The typ (type) claim which declares the category of the token. Will be assigned to the payload, not the header, of signed user session tokens in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value. The values `token` and `api` are reserved for user tokens and API keys; processEnv warns if JWT_TYPE is set to either, as session cookies could then not be told apart from them.
 @property {String} [JWT_ISSUER='xyz'] The iss (issuer) claim in a JSON Web Token (JWT) is a case-sensitive string or URI that identifies the principal or authorization server that created and signed the token. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value.
 @property {String} [JWT_AUDIENCE='xyz'] The aud (audience) claim in a JSON Web Token (JWT) identifies the specific recipient or resource server that the token is intended for. The string property will be split on commas into an array of audiences. Whitespace around each audience is trimmed and empty audiences are dropped. Will be assigned in the [jwtClaims module]{@link module:/user/jwtClaims}. The default also applies to an empty value, or a value without any audience, eg. `,`.
 @property {String} [OTEL_EXPORTER_OTLP_ENDPOINT] Enables tracing in the [telemetry module]{@link module:/utils/telemetry} with spans exported to the OTLP/HTTP collector endpoint, eg. http://localhost:4318. See the [OTLP exporter configuration]{@link https://opentelemetry.io/docs/languages/sdk-configuration/otlp-exporter/}.
@@ -186,6 +186,12 @@ process.env.COOKIE_PROPS ??= `Secure; HttpOnly; SameSite=Strict; Path=${process.
 // Session JWT claims — defaults name this deployment "xyz"; a service
 // verifying against a fixed name needs JWT_ISSUER/JWT_AUDIENCE set to match.
 process.env.JWT_TYPE ||= 'session';
+// The token and key modules sign user tokens and API keys with these types.
+if (['token', 'api'].includes(process.env.JWT_TYPE)) {
+  console.warn(
+    `JWT_TYPE '${process.env.JWT_TYPE}' is reserved for user tokens and API keys. Session cookies can not be told apart from them.`,
+  );
+}
 process.env.JWT_ISSUER ||= 'xyz';
 // Trim the comma separated audiences and drop empty ones, so a list without audiences, eg. ',', also falls back to the default.
 process.env.JWT_AUDIENCE = (process.env.JWT_AUDIENCE ?? '')
