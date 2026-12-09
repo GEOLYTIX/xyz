@@ -2,6 +2,10 @@
 
 ## 2026-12-09
 
+- [Map interactions and locations](plugins/interactions.md) is split from
+  [plugin authoring](plugins/authoring.md). It owns the plugin pitfalls on
+  `mapview.interactions.finish(retry)` and `location.lock(id)`, with
+  examples. Locale plugins and location geometry editing link to it.
 - [Location editing](workspace/location/editing.md): with
   `toggleLocationViewEdits`, a save leaves editing switched on while a map
   interaction of the location is current. Switching editing off finishes the

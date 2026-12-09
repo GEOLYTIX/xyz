@@ -87,7 +87,7 @@ location (`interaction.location`).[^geometry][^drawing]
 
 A plugin which calls `mapview.interactions.finish(retry)` gets `false`
 while the dialog is shown, and `retry` is called once the user confirms; see
-[plugin authoring](../../plugins/authoring.md).
+[plugin interactions](../../plugins/interactions.md).
 
 ## Pitfalls
 

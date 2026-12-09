@@ -82,7 +82,7 @@ that layer; see [layer display](../layer/display.md).
   streetview, calls `mapview.interactions.finish(retry)` before it assigns
   `mapview.interaction`. It returns `false` while the user confirms to
   discard a changed location geometry, and `retry` starts the plugin's
-  interaction once confirmed; see [plugin authoring](../../plugins/authoring.md).
+  interaction once confirmed; see [plugin interactions](../../plugins/interactions.md).
 
 # Examples
 
