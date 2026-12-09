@@ -1061,9 +1061,7 @@ describe('ui/layers/filters', () => {
       expect(applyFilter).toHaveBeenCalledTimes(2);
     });
 
-    // Clearing a date input assigns NaN as bound, which is serialised as null in the filter param.
-    // https://github.com/GEOLYTIX/xyz/issues/3139
-    it.fails('deletes the bound of a cleared date input', async () => {
+    it('deletes the bound of a cleared date input', async () => {
       const layer = await retailPoints();
 
       mockApplyFilter();
