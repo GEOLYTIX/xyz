@@ -46,7 +46,10 @@ allow. All role handling happens on the server.[^compose]
   one of the gating roles; on a nested object, eg. an infoj entry, the object
   is removed for users without one.
 - An object is merged into the locale, layer or entry for users with that
-  role only. On a locale or layer it also counts as a gating role.
+  role only. On a locale or layer it also counts as a gating role. The
+  `include_props` and `exclude_props` of the locale or layer filter its
+  templates, not its role objects; only a role object's own arrays filter
+  it.[^compose]
 - `"*": true` opens the object to every user, including anonymous users,
   while object roles still merge for their users.
 

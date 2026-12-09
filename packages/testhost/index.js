@@ -93,6 +93,8 @@ export async function startHost({
   Object.assign(process.env, {
     DBS_DEVDB: devdb.connectionString,
     PORT: String(port),
+    // A test suite sends all its requests to one host. The default limit of 1000 requests per minute rejects requests with HTTP 429 once a suite grows past it. A limit of 0 would block all requests.
+    RATE_LIMIT: '1000000',
     TITLE: title,
     WORKSPACE: `file:${workspaceSrc}`,
     WORKSPACE_AGE: '0',
