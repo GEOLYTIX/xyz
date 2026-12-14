@@ -56,8 +56,8 @@ x-xyz-keys:
 - `type` (required) is one or a list of `string`, `number`, `integer`,
   `boolean`, `object` and `array`.
 - `default`, `formats` and `requires` are filled in when known. `formats` are
-  keys of the MAPP format registry; `requires` are keys a concept owns. Both
-  are advisory schema annotations; use `required` where the code fails.
+  keys of the MAPP format registry, checked as warnings on composed layers;
+  `requires` are keys a concept owns, advisory; use `required` where it fails.
 - `description` says what the key does, `enum` lists its only valid values,
   which the schema enforces, and `deprecated` is `true` or names its successor.
 - `examples` lists the known values of a key which selects a method from a

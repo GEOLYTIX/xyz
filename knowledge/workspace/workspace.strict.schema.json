@@ -1200,7 +1200,10 @@
               "x-xyz-concept": "knowledge/workspace/layer/cluster.md",
               "description": "Clusters on a hexagon grid with the cluster_hex template.",
               "x-xyz-formats": [
-                "cluster"
+                "wkt",
+                "geojson",
+                "cluster",
+                "vector"
               ]
             },
             "label": {
@@ -1218,7 +1221,10 @@
               "x-xyz-concept": "knowledge/workspace/layer/cluster.md",
               "description": "Database cluster grid size as a fraction of the tile width at the current zoom; must be greater than 0. Excludes distance.",
               "x-xyz-formats": [
-                "cluster"
+                "wkt",
+                "geojson",
+                "cluster",
+                "vector"
               ],
               "x-xyz-requires": [
                 "layer.geom",

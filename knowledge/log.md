@@ -21,6 +21,11 @@
 - [Location infoj](workspace/location/infoj.md): the entries after a blocking
   geometry entry awaiting `api()` are not rendered until it re-renders the
   view.
+- [Layer cluster](workspace/layer/cluster.md): `cluster.resolution` and
+  `cluster.hexgrid` are read on the `wkt`, `geojson`, `cluster` and `vector`
+  formats. The MAPP library sets `format` to `cluster` in the browser, so the
+  composed check no longer warns on database clustering of a `wkt` layer
+  (#3157).
 
 ## 2026-12-08
 
@@ -34,6 +39,10 @@
   geometry.
 - [Plugin authoring](plugins/authoring.md): `mapview.interactions.finish()`
   takes a `retry` function for the confirm.
+- [Checks](workflows/checks.md): template objects stay open; the composed
+  check warns on a key which `formats` limits to other formats than the
+  composed layer's, and lists what it does not check, eg. single roles
+  (#3157). [Templates](workspace/templates.md) says why.
 - [Checks](workflows/checks.md): `knowledge:check` composes the combined
   examples and the complete test workspaces with the XYZ API and validates
   each composed locale and layer against the strict schema (#3157).
