@@ -54,49 +54,63 @@ The getFeature method will log the feature properties to the dev console and cre
 @property {string} [plugin.css] The css for the content element passed to the mapview popup.
 */
 function toggleFeatureInfoHighlight(plugin, mapview) {
-  // Toggle will return true if class is added.
-  if (plugin.btn.firstElementChild.classList.toggle('active')) {
-    mapview.interactions.highlight({
-      callback: () => {
-        plugin.btn.firstElementChild.classList.remove('active');
-      },
-      getFeature: (feature) => {
-        const featureProperties = feature.F.getProperties();
+  const classList = plugin.btn.firstElementChild.classList;
 
-        // The OL Styles array is meaningless for the feature_info popup.
-        delete featureProperties.Styles;
+  if (classList.contains('active')) {
+    // Will finish the feature_info highlight method.
+    mapview.interactions.highlight();
+    return;
+  }
 
-        delete featureProperties.geometry;
+  // Starting the highlight interaction cancels the current interaction.
+  // The user must confirm to cancel a location interaction with changes. The toggle is called again once confirmed.
+  // The button must not be active if the dialog is cancelled.
+  if (
+    !mapview.interactions.finish(() =>
+      toggleFeatureInfoHighlight(plugin, mapview),
+    )
+  )
+    return;
 
-        // Check for cluster feature.
-        if (Array.isArray(featureProperties.features)) {
-          // Reduce features to length or properties dependent on the flag.
-          featureProperties.features = plugin.features
-            ? featureProperties.features.map(
-                (F) => F.getProperties()[feature.layer.cluster.label],
-              )
-            : featureProperties.features.length;
-        }
+  classList.add('active');
 
-        const feature_info = {
-          id: feature.id,
-          layer: feature.layer.key,
-          properties: featureProperties,
-        };
+  mapview.interactions.highlight({
+    callback: () => {
+      plugin.btn.firstElementChild.classList.remove('active');
+    },
+    getFeature: (feature) => {
+      const featureProperties = feature.F.getProperties();
 
-        plugin.css ??= 'padding: 1em; max-width: 250px; overflow: auto;';
+      // The OL Styles array is meaningless for the feature_info popup.
+      delete featureProperties.Styles;
 
-        const content = mapp.utils.html.node`<pre
+      delete featureProperties.geometry;
+
+      // Check for cluster feature.
+      if (Array.isArray(featureProperties.features)) {
+        // Reduce features to length or properties dependent on the flag.
+        featureProperties.features = plugin.features
+          ? featureProperties.features.map(
+              (F) => F.getProperties()[feature.layer.cluster.label],
+            )
+          : featureProperties.features.length;
+      }
+
+      const feature_info = {
+        id: feature.id,
+        layer: feature.layer.key,
+        properties: featureProperties,
+      };
+
+      plugin.css ??= 'padding: 1em; max-width: 250px; overflow: auto;';
+
+      const content = mapp.utils.html.node`<pre
           style=${plugin.css}
           >${JSON.stringify(feature_info, undefined, 2)}`;
 
-        mapview.popup({
-          content,
-        });
-      },
-    });
-  } else {
-    // Will finish the feature_info highlight method.
-    mapview.interactions.highlight();
-  }
+      mapview.popup({
+        content,
+      });
+    },
+  });
 }

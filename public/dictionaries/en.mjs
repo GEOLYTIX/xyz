@@ -101,6 +101,7 @@ export default {
   location_remove: 'Remove feature from selection',
   location_save: 'Save changes to cloud',
   location_save_changes: 'Save your changes to this location?',
+  location_edit_discard: 'Discard the changes to the location geometry?',
   location_zoom: 'Zoom map to feature bounds',
   location_update_failed: 'Location update has failed.',
   locations: 'Locations',

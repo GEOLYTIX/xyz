@@ -71,6 +71,7 @@
   "location_remove": "Rimuovi caratteristica dalla selezione",
   "location_save": "Salva modifiche nel cloud",
   "location_save_changes": "Vuoi salvare le modifiche a questa località?",
+  "location_edit_discard": "Annullare le modifiche alla geometria di questa località?",
   "location_zoom": "Zoom sulla mappa per le caratteristiche",
   "locations": "Località",
   "login_email": "Email",

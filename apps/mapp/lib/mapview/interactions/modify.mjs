@@ -22,7 +22,7 @@ Defines the behaviour for a modification interaction performed on the map.
 export default function modify(params, mapview = this) {
   // Finish the current interaction and any interaction started by its callback.
   // The current interaction must not be overwritten if it could not be finished.
-  if (!finishCurrent(mapview)) return;
+  if (!finishCurrent(mapview, () => modify(params, mapview))) return;
 
   const interaction = {
     // The delete vertex popup acts on its own interaction.
@@ -120,6 +120,11 @@ export default function modify(params, mapview = this) {
   // Will clear remove vertex popup.
   mapview.interaction.interaction.on('modifystart', (e) => {
     mapview.popup(null);
+  });
+
+  // The interaction has changes once the feature has been modified, eg. to confirm the cancel of a location interaction.
+  mapview.interaction.interaction.on('modifyend', () => {
+    interaction.changed = true;
   });
 
   if (typeof mapview.interaction.modifyend === 'function') {

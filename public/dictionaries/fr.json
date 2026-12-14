@@ -73,6 +73,7 @@
   "location_remove": "Supprimer depuis la sélection",
   "location_save": "Enregistrer les modifications",
   "location_save_changes": "Sauvegarder les modifications pour ce site ?",
+  "location_edit_discard": "Abandonner les modifications de la géométrie de ce site ?",
   "location_zoom": "Zoomer sur les contours",
   "locations": "Sites",
   "login_email": "Email",

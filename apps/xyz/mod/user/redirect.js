@@ -136,13 +136,33 @@ function accessLogEntry(req) {
   return `${date}@${remote_address}`;
 }
 
+/**
+@function redirectLocation
+
+@description
+Returns the location to redirect to after a login.
+
+A browser drops tabs and newlines from a URL and reads a backslash as a slash, so `/\evil.example` and `/<tab>/evil.example` resolve to another origin. A target with a backslash or a control character is therefore refused.
+
+A relative target must start with `/` and resolve to the same origin as a placeholder base URL, which refuses `//evil.example` and `///evil.example`. An absolute target must have an origin listed in TRUSTED_RETURN_HOSTS. Any other target falls back to `DIR/`.
+
+@param {string} [redirect] The URI encoded redirect target.
+
+@returns {string} The redirect location.
+*/
 function redirectLocation(redirect) {
   if (!redirect) return `${xyzEnv.DIR}/`;
 
   try {
-    const location = decodeURIComponent(redirect).replaceAll(/[;\r\n]/g, '');
+    const location = decodeURIComponent(redirect).replaceAll(';', '');
 
-    if (location.startsWith('/') && !location.startsWith('//')) {
+    if (/[\\\u0000-\u001f\u007f]/.test(location)) {
+      return `${xyzEnv.DIR}/`;
+    }
+
+    const base = 'https://redirect.invalid';
+
+    if (location.startsWith('/') && new URL(location, base).origin === base) {
       return location;
     }
 

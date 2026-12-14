@@ -3909,21 +3909,21 @@
                     "boolean",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md"
                 },
                 "delete_label": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md"
                 },
                 "draw": {
                   "type": [
                     "object",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md",
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
                   "x-xyz-open": true
                 },
                 "dynamic": {
@@ -3961,14 +3961,15 @@
                     "boolean",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
+                  "description": "Replaced by the modify button element; the button is shown for every editable entry with a value."
                 },
                 "modify_label": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md"
                 },
                 "options": {
                   "type": [
@@ -4018,10 +4019,13 @@
                       "type": "boolean"
                     },
                     {
+                      "type": "string"
+                    },
+                    {
                       "type": "null"
                     }
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md",
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
                   "x-xyz-open": true
                 },
                 "step": {
@@ -4299,7 +4303,7 @@
             "boolean",
             "null"
           ],
-          "x-xyz-concept": "knowledge/workspace/location/editing.md",
+          "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
           "description": "Hides the help dialog of the geometry modify interaction."
         },
         "hideLayer": {

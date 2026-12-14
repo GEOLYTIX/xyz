@@ -150,6 +150,81 @@ describe('redirect:', async () => {
     expect(res.getHeader('location')).toBe('/app/');
   });
 
+  it.each([
+    ['a backslash', '/\\evil.example'],
+    ['a leading backslash', '\\\\evil.example'],
+    ['a tab', '/\t/evil.example'],
+    ['a vertical tab', '/\u000b/evil.example'],
+    ['a newline', '/\n/evil.example'],
+    ['three slashes', '///evil.example'],
+  ])(
+    'falls back to DIR for a relative return_to with %s',
+    async (_, target) => {
+      const { req, res } = createMocks({
+        cookies: {
+          TEST_APP_redirect: encodeURIComponent(target),
+        },
+        headers: { host: 'localhost:3000' },
+      });
+
+      await redirect(req, res, { email: 'test@example.com' });
+
+      expect(res.getHeader('location')).toBe('/app/');
+    },
+  );
+
+  it('falls back to DIR for a RelayState redirect with a backslash', async () => {
+    const { req, res } = createMocks({
+      headers: { host: 'localhost:3000' },
+    });
+
+    await redirect(req, res, {
+      email: 'test@example.com',
+      redirect: '/\\evil.example',
+    });
+
+    expect(res.getHeader('location')).toBe('/app/');
+  });
+
+  it('falls back to DIR for a trusted absolute return_to with a tab', async () => {
+    globalThis.xyzEnv = {
+      ...globalThis.xyzEnv,
+      TRUSTED_RETURN_HOSTS: 'https://admin.geolytix.dev',
+    };
+
+    const { req, res } = createMocks({
+      cookies: {
+        TEST_APP_redirect: encodeURIComponent(
+          'https://admin.geolytix.dev/\tlist',
+        ),
+      },
+      headers: { host: 'localhost:3000' },
+    });
+
+    await redirect(req, res, { email: 'test@example.com' });
+
+    expect(res.getHeader('location')).toBe('/app/');
+
+    delete globalThis.xyzEnv.TRUSTED_RETURN_HOSTS;
+  });
+
+  it('keeps the query and hash of a relative return_to', async () => {
+    const { req, res } = createMocks({
+      cookies: {
+        TEST_APP_redirect: encodeURIComponent(
+          '/app/dashboard?locale=uk&layer=a#view',
+        ),
+      },
+      headers: { host: 'localhost:3000' },
+    });
+
+    await redirect(req, res, { email: 'test@example.com' });
+
+    expect(res.getHeader('location')).toBe(
+      '/app/dashboard?locale=uk&layer=a#view',
+    );
+  });
+
   it('falls back to DIR for an absolute return_to whose origin is not trusted', async () => {
     const { req, res } = createMocks({
       cookies: {
