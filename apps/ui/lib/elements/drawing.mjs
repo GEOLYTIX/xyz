@@ -46,6 +46,10 @@ The drawOnClick method is triggered by clicking on a drawing element button.
 
 The 'active' class is toggled on the button element. The drawing interaction is finished if the 'active' class is toggled off.
 
+Starting the drawing interaction cancels the current interaction. The user must confirm to cancel a location interaction with changes, eg. a modified location geometry. The method is called again once the cancel is confirmed.
+
+A drawing interaction from a geometry entry is assigned to the entry location [interaction.location].
+
 A callback method is assigned to the interaction before the interaction object is passed as argument to call the mapview's draw interaction.
 
 @param {Object} e The click event.
@@ -91,12 +95,25 @@ async function drawOnclick(e, layer, interaction) {
     }, 400);
   };
 
+  // Starting the draw interaction cancels the current interaction.
+  // The user must confirm to cancel a location interaction with changes. The drawOnclick method is called again once confirmed.
+  if (
+    !btn.classList.contains('active') &&
+    !layer.mapview.interactions.finish(() => drawOnclick(e, layer, interaction))
+  ) {
+    return;
+  }
+
   if (!btn.classList.toggle('active')) {
-    layer.mapview.interactions.highlight();
+    cancelDraw(layer, interaction);
     return;
   }
 
   !layer.display && layer.show();
+
+  // A draw interaction from a geometry entry [layer] belongs to the entry location.
+  // The location.remove() method finishes the interaction of the location.
+  if (layer.location) interaction.location = layer.location;
 
   layer.mapview.interactions.draw(interaction);
 
@@ -111,6 +128,31 @@ async function drawOnclick(e, layer, interaction) {
   interaction.helpDialog.data_id = 'dialog_drawing';
 
   mapp.ui.elements.helpDialog(interaction.helpDialog);
+}
+
+/**
+@function cancelDraw
+
+@description
+Cancels the draw interaction of a drawing element button which is toggled off. The user doesn't have to confirm the cancel. The highlight interaction is restored if no interaction is current.
+
+@param {layer} layer Decorated Mapp Layer or geometry entry.
+@param {Object} interaction The drawing interaction params of the button.
+*/
+function cancelDraw(layer, interaction) {
+  const { mapview } = layer;
+
+  const current = mapview.interaction;
+
+  // The current interaction was started from the button.
+  if (current && current.callback === interaction.callback) {
+    current.finish?.();
+
+    // The finish method didn't delete its interaction.
+    if (mapview.interaction === current) delete mapview.interaction;
+  }
+
+  !mapview.interaction && mapview.interactions.highlight();
 }
 
 /**

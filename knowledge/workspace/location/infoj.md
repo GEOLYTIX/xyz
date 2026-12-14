@@ -39,6 +39,7 @@ sources:
     x-xyz-revision: 3fc379b7ada42dff57f19e9f28694868e5a17cac
   - id: infoj
     resource: ../../../apps/ui/lib/locations/infoj.mjs
+  - resource: ../../../apps/ui/lib/locations/entries/geometry.mjs
   - id: query
     resource: ../../../apps/xyz/mod/query.js
   - id: get
@@ -86,6 +87,9 @@ with 400.[^query]
   leaves out the rest. Objects in it are added as extra entries.
 - `infoj_skip` skips entries whose key, field, query, type or group is in the
   list, eg. to hide entries from a layer template.
+- A `blocking` geometry entry without a value, whose `api()` method, eg.
+  from a plugin, requests the geometry, locks the location view. The entries
+  after it are not rendered until `api()` re-renders the view.[^infoj]
 
 # Examples
 

@@ -126,7 +126,9 @@ export default function geometry(entry) {
     ...entry.style,
   });
 
-  entry.display && entry.show();
+  // The entry geometry layer is removed while the entry geometry is modified.
+  // The location view may be rendered during the modify interaction, eg. by a location update.
+  entry.display && entry.mapview.interaction?.entry !== entry && entry.show();
 
   return mapp.utils.html.node`
     <div class="flex-spacer">${entry.chkbox}${icon}</div>
@@ -158,7 +160,7 @@ The show method is bound to the geometry type making this the entry object.
 
 The show method sets the entry.display flag and associated checkbox element status true.
 
-A geometry can be requested from an entry.api() method if no geometry entry.value is present.
+A geometry can be requested from an entry.api() method if no geometry entry.value is present. The location view is locked while a blocking entry awaits the api() method.
 
 An existing OL vector layer entry.L will be removed from the mapview and deleted.
 
@@ -176,10 +178,16 @@ async function show() {
   if (chkbox) chkbox.checked = true;
 
   if (!this.value && this.api) {
-    // Disable location view while awaiting API response.
-    this.blocking && this.location.view?.classList.add('disabled');
+    // Lock the location view while awaiting the API response.
+    const release = this.blocking
+      ? this.location.lock('geometry_api')
+      : undefined;
 
-    await this.api(this);
+    try {
+      await this.api(this);
+    } finally {
+      release?.();
+    }
 
     // The api() method should dispatch the location.view event to re-render the list.
     if (this.blocking) return;
@@ -243,11 +251,17 @@ function edit(entry) {
         if (entry.edit.modify_btn.classList.toggle('active')) {
           entry.modify();
         } else {
-          entry.location.layer.mapview.interactions.highlight();
+          cancelInteraction(entry);
         }
       }}>
       <span class="notranslate material-symbols-outlined">format_shapes</span>
       ${entry.edit.modify_label}`;
+
+  // The location view may be rendered during the modify interaction, eg. by a location update.
+  // The button must be active to cancel the modify interaction of the entry.
+  if (entry.location.layer.mapview.interaction?.entry === entry) {
+    entry.edit.modify_btn.classList.add('active');
+  }
 
   entry.elements.push(entry.edit.modify_btn);
 
@@ -261,6 +275,29 @@ function edit(entry) {
     <span style="color: var(--color-danger)">${
       entry.edit.delete_label
     }</span>`);
+}
+
+/**
+@function cancelInteraction
+
+@description
+Cancels the current interaction if it was started from an entry of the location, eg. by toggling off the modify button. The user doesn't have to confirm the cancel of the location interaction. The highlight interaction is restored if no interaction is current.
+
+@param {infoj-entry} entry type:geometry entry.
+*/
+function cancelInteraction(entry) {
+  const { mapview } = entry.location.layer;
+
+  const interaction = mapview.interaction;
+
+  if (interaction?.location === entry.location) {
+    interaction.finish?.();
+
+    // The finish method didn't delete its interaction.
+    if (mapview.interaction === interaction) delete mapview.interaction;
+  }
+
+  !mapview.interaction && mapview.interactions.highlight();
 }
 
 /**
@@ -319,6 +356,15 @@ async function modify() {
     return;
   }
 
+  // Starting the modify interaction cancels the current interaction.
+  // The user must confirm to cancel a location interaction with changes. The modify method is called again once confirmed.
+  if (!entry.location.layer.mapview.interactions.finish(() => entry.modify())) {
+    entry.edit.modify_btn.classList.remove('active');
+    return;
+  }
+
+  entry.edit.modify_btn.classList.add('active');
+
   if (!entry.hideHelp) {
     const helpDialog = {
       content: mapp.utils.html.node`<li>
@@ -341,6 +387,9 @@ async function modify() {
 
   entry.location.layer.mapview.interactions.modify({
     Feature,
+    // The modify interaction belongs to the location and its entry.
+    entry,
+    location: entry.location,
     layer: entry.location.layer,
     snap: entry.edit.snap,
     srid: entry.srid,

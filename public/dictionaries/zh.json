@@ -71,6 +71,7 @@
   "location_remove": "从选择中移除特性",
   "location_save": "将更改保存到云端",
   "location_save_changes": "您确定要保存对此位置的更改吗？",
+  "location_edit_discard": "放弃对此位置几何图形的更改吗？",
   "location_zoom": "将地图缩放到特性边界",
   "locations": "位置",
   "login_email": "电子邮件",

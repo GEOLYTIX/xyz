@@ -33,6 +33,11 @@ export function zoomToArea(plugin, mapview) {
       return;
     }
 
+    // Starting the zoom interaction cancels the current interaction.
+    // The user must confirm to cancel a location interaction with changes. The toggle is called again once confirmed.
+    // The button must not be active if the dialog is cancelled.
+    if (!mapview.interactions.finish(() => toggleZoomInteraction(e))) return;
+
     // Add active class
     e.target.classList.add('active');
 

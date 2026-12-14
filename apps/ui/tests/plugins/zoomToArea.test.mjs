@@ -115,6 +115,54 @@ describe('plugins/zoomToArea', () => {
     expect(highlight).toHaveBeenCalledTimes(1);
   });
 
+  // https://github.com/GEOLYTIX/xyz/pull/3178: the button was set active before the discard dialog for a location edit, and stayed active if the dialog was cancelled.
+  it('is not active if the discard of a location edit is cancelled', async () => {
+    const { btn, mapview } = await setup();
+
+    const confirm = Promise.withResolvers();
+    vi.spyOn(mapp.utils, 'confirm').mockReturnValue(confirm.promise);
+
+    const edit = { changed: true, finish: vi.fn(), location: {} };
+
+    mapview.interaction = edit;
+
+    btn.click();
+
+    expect(btn.classList.contains('active')).toBe(false);
+
+    confirm.resolve(false);
+    await confirm.promise;
+    await Promise.resolve();
+
+    expect(btn.classList.contains('active')).toBe(false);
+    expect(mapview.interaction).toBe(edit);
+
+    delete mapview.interaction;
+  });
+
+  it('starts the zoom interaction once the discard of a location edit is confirmed', async () => {
+    const { btn, mapview } = await setup();
+
+    vi.spyOn(mapp.utils, 'confirm').mockResolvedValue(true);
+
+    const edit = { changed: true, finish: vi.fn(), location: {} };
+
+    mapview.interaction = edit;
+
+    btn.click();
+
+    await vi.waitFor(() =>
+      expect(mapview.interaction?.interaction).toBeInstanceOf(
+        ol.interaction.Draw,
+      ),
+    );
+
+    expect(edit.finish).toHaveBeenCalledTimes(1);
+    expect(btn.classList.contains('active')).toBe(true);
+
+    mapview.interaction.finish();
+  });
+
   // Known bug https://github.com/GEOLYTIX/xyz/issues/3112: the click handler toggles the active class of the event target. A click on the icon span adds the class to the span instead of the button.
   it.fails(
     'adds the button active class from a click on the icon',

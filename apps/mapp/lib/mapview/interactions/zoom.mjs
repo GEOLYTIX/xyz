@@ -21,7 +21,7 @@ Defines the behaviour for a zoom interaction performed on the map.
 export default function zoom(params, mapview = this) {
   // Finish the current interaction and any interaction started by its callback.
   // The current interaction must not be overwritten if it could not be finished.
-  if (!finishCurrent(mapview)) return;
+  if (!finishCurrent(mapview, () => zoom(params, mapview))) return;
 
   mapview.interaction = {
     finish: finish,

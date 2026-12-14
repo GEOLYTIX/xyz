@@ -23,7 +23,7 @@ Defines the behaviour for a draw interaction performed on the map.
 export default function draw(params, mapview = this) {
   // Finish the current interaction and any interaction started by its callback.
   // The current interaction must not be overwritten if it could not be finished.
-  if (!finishCurrent(mapview)) return;
+  if (!finishCurrent(mapview, () => draw(params, mapview))) return;
 
   // Assign params onto the defaults as mapview.interaction.
   mapview.interaction = {
@@ -61,7 +61,8 @@ export default function draw(params, mapview = this) {
       }
     },
 
-    drawend: contextMenu.draw.bind(this),
+    // Bound to the mapview param, since a retry from finishCurrent calls draw without a receiver.
+    drawend: contextMenu.draw.bind(mapview),
 
     finish,
 
@@ -134,6 +135,9 @@ export default function draw(params, mapview = this) {
 
   // Set drawstart event method.
   mapview.interaction.interaction.on('drawstart', (e) => {
+    // The interaction has changes once a vertex has been drawn, eg. to confirm the cancel of a location interaction.
+    interaction.changed = true;
+
     // Get the draw feature geometry.
     const geometry = e.feature.getGeometry();
 
