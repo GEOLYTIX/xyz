@@ -11,6 +11,10 @@ sources:
   - resource: ../../utils/knowledge/examples.mjs
   - resource: ../../utils/knowledge/changed.mjs
   - resource: ../../utils/knowledge/files.mjs
+  - resource: ../../utils/knowledge/ajv.mjs
+  - resource: ../../utils/knowledge/ajv.test.mjs
+  - resource: ../../utils/knowledge/compose.mjs
+  - resource: ../../utils/knowledge/compose.test.mjs
   - resource: ../../utils/knowledge/validate.test.mjs
   - resource: ../../utils/knowledge/concepts.test.mjs
   - resource: ../../utils/knowledge/examples.test.mjs
@@ -100,8 +104,36 @@ portal.
 
 The examples are API smoke tests. They run as an anonymous user, do not query
 `mvt`, `cluster` or tile layers, render nothing, and do not test roles,
-editing or dataview plugins. The schemas check a workspace before template
-composition, and `formats` and `requires` are not enforced.
+editing or dataview plugins. `formats` and `requires` are advisory
+annotations, not enforced; a dependency the code fails on is a `required`
+rule with `with`.
+
+The checker validates with Ajv 2020, a standard validator, so it enforces
+the schemas it publishes. It translates Ajv's errors into the messages above
+and walks the schema for keys no concept documents, since JSON Schema also
+reports a documented key as unevaluated next to an error. It does not report
+a requirement at any depth below a layer or locale with a `template` or
+`templates` key, which Ajv on its own does, whether or not the template
+supplies the key; composed validation, below, reports what it does not. Types,
+enums and undocumented keys are still checked; other template keys, eg. an
+entry's or the workspace registry, exempt nothing. `pnpm knowledge:test`
+checks that the translation and walk preserve Ajv's verdict on the test
+workspaces, examples, combined workspace, their locales and layers, and the
+unit fixtures. Pinned cases with an expected verdict and messages check the
+schema semantics, eg. mixed errors. Ajv rejects any unknown keyword other
+than the `x-xyz-*` annotations.
+
+The schemas check a workspace before template composition. `knowledge:check`
+then composes the combined examples and the complete test workspaces (mapp,
+ui, testhost and public) offline with the XYZ API's getLocale and getLayer,
+as an admin user, and validates each composed locale and layer against the
+strict schema with every requirement, as MAPP receives it. A layer which is
+incomplete or has an undocumented key after its templates are merged, a layer
+or source which fails to compose, and a template's `err` entries are errors
+in the combined examples and warnings in the test workspaces. The XYZ test
+assets are partial by design and are not composed. Composition is offline:
+`fetch` rejects, a developer's `CUSTOM_TEMPLATES` and `SIGN_*` keys are not
+loaded, and no database is queried.
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:

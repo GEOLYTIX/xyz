@@ -55,6 +55,7 @@
   "devDependencies": {
     "@biomejs/biome": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "ajv": "catalog:",
     "markdown-it": "catalog:",
     "markdown-it-footnote": "catalog:",
     "node-mocks-http": "catalog:",

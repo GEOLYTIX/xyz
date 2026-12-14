@@ -2,14 +2,31 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ajvValidator } from './ajv.mjs';
 import {
   buildSchema,
   checkTestWorkspaces,
   keyPattern,
-  validateWorkspace,
+  validateWorkspace as validate,
   writeSchema,
 } from './schema.mjs';
 import { validateBundle } from './validate.mjs';
+
+const validators = new WeakMap();
+
+/**
+validateWorkspace, asserting that Ajv agrees on pass or fail, so each fixture
+of these tests is also a differential test against a standard validator.
+*/
+function validateWorkspace(schema, value, def) {
+  const result = validate(schema, value, def);
+  if (!validators.has(schema)) validators.set(schema, ajvValidator(schema));
+  const ajv = validators.get(schema)(value, def);
+  expect(ajv.valid, `Ajv on ${JSON.stringify(value)}`).toBe(
+    result.errors.length === 0,
+  );
+  return result;
+}
 
 const roots = [];
 
@@ -284,7 +301,12 @@ describe('workspace schema:', () => {
         properties: { format: { enum: ['wkt', 'mvt'] }, template: false },
         required: ['format'],
       },
-      then: { anyOf: [{ required: ['table'] }, { required: ['tables'] }] },
+      then: {
+        anyOf: ['table', 'tables'].map((name) => ({
+          required: [name],
+          properties: { [name]: { not: { type: 'null' } } },
+        })),
+      },
     });
     const errors = (layer) => validateWorkspace(strict, layer, 'layer').errors;
     // A required key does not accept null.
@@ -294,12 +316,43 @@ describe('workspace schema:', () => {
       'layer.name: expected string, got null',
     ]);
     expect(errors({ format: 'wkt', name: 'a', tables: {} })).toEqual([]);
+    // An optional alternative accepts null, which does not meet the requirement.
+    expect(errors({ format: 'wkt', name: 'a', tables: null })).toEqual([
+      'layer: missing table or tables (required when format is "wkt" or "mvt")',
+    ]);
     expect(errors({ name: 'a' })).toEqual([]);
     // An object which merges a template may take the keys from it.
     expect(errors({ format: 'wkt', template: 'base' })).toEqual([]);
     expect(validateWorkspace(open, { format: 'wkt' }, 'layer').errors).toEqual(
       [],
     );
+  });
+
+  it('requires a key with a sibling which is set', () => {
+    const keys = `${STRICT_KEYS.slice(0, STRICT_KEYS.lastIndexOf('---'))}  - { key: layer.draw, type: object }
+  - { key: layer.geom, type: string, required: { with: [layer.draw] } }
+---
+`;
+    const strict = buildSchema(fixture(undefined, keys), { strict: true });
+    expect(strict.$defs.layer.allOf).toContainEqual({
+      if: {
+        properties: { draw: { not: { type: 'null' } }, template: false },
+        required: ['draw'],
+      },
+      then: {
+        required: ['geom'],
+        properties: { geom: { not: { type: 'null' } } },
+      },
+    });
+    const errors = (layer) =>
+      validateWorkspace(strict, { name: 'a', ...layer }, 'layer').errors;
+    expect(errors({ draw: {} })).toEqual([
+      'layer: missing geom (required when draw is set)',
+    ]);
+    expect(errors({ draw: {}, geom: 'geom' })).toEqual([]);
+    // A null draw is unset, and requires nothing.
+    expect(errors({ draw: null })).toEqual([]);
+    expect(errors({})).toEqual([]);
   });
 
   it('exempts layers from requirements where a locale.layer may supply them', () => {
@@ -346,14 +399,184 @@ describe('workspace schema:', () => {
       }),
     ).toEqual([]);
     // Without a locale.layer the layer is checked as composed; a type error
-    // found by the requirements and by the partial layer is reported once.
+    // found by the requirements and by the partial layer is reported once,
+    // after the missing key of its object.
     expect(
       errors({
         locales: { uk: { layers: { a: { ...layer, opacity: 2 } } } },
       }),
     ).toEqual([
-      'locales.uk.layers.a.opacity: 2 is greater than 1',
       'locales.uk.layers.a: missing name',
+      'locales.uk.layers.a.opacity: 2 is greater than 1',
+    ]);
+  });
+
+  it('checks a key which a reference and its sibling both declare against both', () => {
+    const root = fixture(
+      undefined,
+      LOCALE_KEYS.replace(
+        '  - { key: style.fillColor, type: string }',
+        [
+          '  - { key: style.fillColor, type: string }',
+          '  - { key: layer.style.default.fillColor, type: [string, number] }',
+        ].join('\n'),
+      ),
+    );
+    for (const strict of [false, true]) {
+      const schema = buildSchema(root, { strict });
+      const errors = (fillColor) =>
+        validateWorkspace(
+          schema,
+          { style: { default: { fillColor } } },
+          'layer',
+        ).errors;
+      // The sibling accepts a number, the style definition does not.
+      expect(errors(5)).toEqual([
+        'layer.style.default.fillColor: expected string, got integer',
+      ]);
+      expect(errors('#fff')).toEqual([]);
+      // The type union of the sibling only replaces the type errors of its
+      // own branches; the independent type of the definition still reports.
+      expect(errors(true)).toEqual([
+        'layer.style.default.fillColor: expected string or number, got boolean',
+        'layer.style.default.fillColor: expected string, got boolean',
+      ]);
+    }
+  });
+
+  it('checks the items of a repeatable key as its object form', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: style.fillColor, type: string }',
+        [
+          '  - { key: style.fillColor, type: string }',
+          '  - { key: style.icon, type: [object, array], repeatable: true }',
+          '  - { key: style.icon.type, type: string, enum: [dot] }',
+        ].join('\n'),
+      ),
+    );
+    for (const strict of [false, true]) {
+      const schema = buildSchema(root, { strict });
+      const errors = (icon) =>
+        validateWorkspace(
+          schema,
+          { name: 'a', style: { default: { icon } } },
+          'layer',
+        ).errors;
+      expect(errors({ type: 'dot' })).toEqual([]);
+      expect(errors([{ type: 'dot' }, { type: 'bogus' }])).toEqual([
+        'layer.style.default.icon[1].type: expected one of "dot", got "bogus"',
+      ]);
+    }
+  });
+
+  it('keeps the items of an open repeatable key open', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: style.fillColor, type: string }',
+        [
+          '  - { key: style.fillColor, type: string }',
+          // Open by its key, and open since no concept documents its keys.
+          '  - { key: style.icon, type: [object, array], open: true, repeatable: true }',
+          '  - { key: style.icon.type, type: string }',
+          '  - { key: style.marker, type: [object, array], repeatable: true }',
+        ].join('\n'),
+      ),
+    );
+    for (const strict of [false, true]) {
+      const schema = buildSchema(root, { strict });
+      const result = (style) =>
+        validateWorkspace(
+          schema,
+          { name: 'a', style: { default: style } },
+          'layer',
+        );
+      for (const value of [
+        { type: 'dot', custom: 1 },
+        [{ type: 'dot', custom: 1 }],
+      ])
+        expect(result({ icon: value, marker: value })).toEqual({
+          errors: [],
+          undocumented: [],
+        });
+    }
+  });
+
+  it('exempts objects below one which merges a template from requirements', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: entry.field, type: string }',
+        [
+          '  - { key: entry.field, type: string, required: true }',
+          '  - { key: entry.label, type: string }',
+          '  - { key: workspace.templates, type: object }',
+          '  - { key: locale.template, type: string }',
+          '  - { key: layer.templates, type: array }',
+          '  - { key: entry.template, type: [boolean, string] }',
+          '  - { key: layer.params.template, type: string }',
+          '  - { key: layer.params.entry, type: object, ref: entry }',
+        ].join('\n'),
+      ),
+    );
+    const strict = buildSchema(root, { strict: true });
+    const entry = { label: 'Name' };
+    // The template may supply the field of the entry. Ajv on its own, with
+    // the published schema, still reports it.
+    expect(
+      validate(strict, { template: 'base', infoj: [entry] }, 'layer').errors,
+    ).toEqual([]);
+    expect(
+      validateWorkspace(strict, { name: 'a', infoj: [entry] }, 'layer').errors,
+    ).toEqual(['layer.infoj[0]: missing field']);
+    // The templates of the workspace are its registry, not a merge.
+    expect(
+      validateWorkspace(strict, {
+        templates: {},
+        locale: { layers: { a: { name: 'a', infoj: [entry] } } },
+      }).errors,
+    ).toEqual(['locale.layers.a.infoj[0]: missing field']);
+    // Through arrays and any depth: an entry of a layer of a locale which
+    // merges a template, and of a layer with a templates array.
+    expect(
+      validate(strict, {
+        locale: { template: 'base', layers: { a: { infoj: [entry] } } },
+      }).errors,
+    ).toEqual([]);
+    expect(
+      validate(strict, { templates: ['base'], infoj: [entry] }, 'layer').errors,
+    ).toEqual([]);
+    // Only a layer's or locale's template and templates merge. An entry's
+    // template takes a field expression from a query template, and
+    // params.template names a query: neither exempts the entry itself or an
+    // object below it.
+    expect(
+      validateWorkspace(
+        strict,
+        { name: 'a', infoj: [{ template: true, label: 'Name' }] },
+        'layer',
+      ).errors,
+    ).toEqual(['layer.infoj[0]: missing field']);
+    expect(
+      validateWorkspace(
+        strict,
+        { name: 'a', params: { template: 'q', entry } },
+        'layer',
+      ).errors,
+    ).toEqual(['layer.params.entry: missing field']);
+    // Only requirements are exempt: types, enums and undocumented keys below
+    // a template are still checked.
+    expect(
+      validateWorkspace(
+        strict,
+        { template: 'base', infoj: [{ label: 5, colour: 'red' }] },
+        'layer',
+      ).errors,
+    ).toEqual([
+      'layer.infoj[0].label: expected string, got integer',
+      'layer.infoj[0].colour: not allowed; no concept documents it',
     ]);
   });
 
