@@ -6,7 +6,7 @@ resource: ../../../apps/ui/lib/layers/panels/draw.mjs
 tags: [workspace, layer, draw, location, ui]
 status: draft
 x-xyz-keys:
-  - { key: layer.draw, type: object, requires: [layer.geom] }
+  - { key: layer.draw, type: object }
   - { key: layer.draw.point, type: [boolean, object] }
   - { key: layer.draw.line, type: [boolean, object] }
   - { key: layer.draw.polygon, type: [boolean, object] }
@@ -97,13 +97,14 @@ methods are ignored.[^drawing]
   besides `geom` and editable fields, and a `defaults` column only with its
   configured value; see [access control](../../environment/access-control.md).
 - A geometry infoj entry has its own `draw` configuration for the geometry it
-  edits; see [location editing](../location/editing.md).
+  edits; see [location geometry editing](../location/geometry-editing.md).
 - New records get the default values of infoj entries with `default`; see
   [location infoj](../location/infoj.md).
 
 ## Pitfalls
 
-- A layer without `geom` gets no drawer, with a console warning.
+- A layer without `geom` gets no drawer, with a console warning, and a new
+  location is written to the `geom` column, so `draw` requires `geom`.[^create]
 - `layer.draw.delete` is a legacy form of `layer.deleteLocation`.
 - Restrict layers with drawing to the users who add locations with layer
   [roles](../roles.md).

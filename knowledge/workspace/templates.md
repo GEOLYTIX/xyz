@@ -8,9 +8,9 @@ status: draft
 x-xyz-keys:
   - { key: workspace.templates, type: object }
   - { key: workspace.templates.*, type: object, open: true, description: 'A template; its content is a partial layer, locale or query and not closed.' }
-  - { key: workspace.templates.*.src, type: string }
+  - { key: workspace.templates.*.src, type: string, required: { when: { workspace.templates.*.module: [true] } } }
   - { key: workspace.templates.*.template, type: [string, object], description: "SQL or HTML of a query or view template; in a layer or locale template, an object is an inline query template." }
-  - { key: workspace.templates.*.module, type: boolean, requires: [workspace.templates.*.src] }
+  - { key: workspace.templates.*.module, type: boolean }
   - { key: workspace.templates.*.dbs, type: string }
   - { key: workspace.templates.*.admin, type: boolean }
   - { key: workspace.templates.*.layer, type: boolean }
@@ -68,8 +68,8 @@ always available; `CUSTOM_TEMPLATES` adds more.[^gettemplate]
 `src` loads a template when it is first used: `https:` from a URL, `file:`
 from the `XYZ_CWD` directory, `cloudfront:` and signer prefixes from their
 providers. `${NAME}` in a src is replaced by the `SRC_NAME` environment
-variable. `module: true` compiles a JavaScript module from the src. An
-unreachable src adds an error to the composed object.
+variable. `module: true` compiles a JavaScript module from the src, so it requires
+one. An unreachable src adds an error to the composed object.
 
 ## Composition
 
@@ -102,10 +102,9 @@ connection; `admin` requires an admin user, and `layer` a layer param;
 - `${...}` is written into the SQL. Use `%{...}` for any value a user can
   choose.
 - A template's role hides it from users without the role, silently.
-- The workspace schemas do not resolve templates. A layer whose `template` is
-  missing or incomplete passes them, and is dropped or fails when XYZ composes
-  the locale. Template contents are not checked; test the composed workspace
-  with the admin-only `/api/workspace/test`.
+- The schemas leave template contents open, since a template may be a
+  fragment of any kind; only the composed layer or locale is checked. Test a
+  deployment's composed workspace with the admin-only `/api/workspace/test`.
 
 # Examples
 

@@ -9,6 +9,7 @@ import { basename, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
+import { checkComposed } from './compose.mjs';
 import { checkBody, checkKeys, requirements } from './concepts.mjs';
 import { collectExamples, combineExamples, GENERATED } from './examples.mjs';
 import {
@@ -662,6 +663,16 @@ const main = process.argv[1] && realpathSync(resolve(process.argv[1]));
 if (main === realpathSync(fileURLToPath(import.meta.url))) {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const result = validateBundle(root);
+  // Composition loads the XYZ workspace modules and is asynchronous, so it
+  // runs once the bundle is valid, not inside validateBundle.
+  if (!result.errors.length && existsSync(resolve(root, SCHEMA_PATH))) {
+    const composed = await checkComposed(
+      root,
+      buildSchema(root, { strict: true }),
+    );
+    result.errors.push(...composed.errors);
+    result.warnings.push(...composed.warnings);
+  }
   for (const warning of result.warnings) console.warn(`WARN ${warning}`);
   for (const error of result.errors) console.error(`ERROR ${error}`);
   console.log(

@@ -22,7 +22,7 @@ x-xyz-keys:
   - { key: entry.default, type: [string, number, boolean, object, array] }
   - { key: entry.nullValue, type: [string, number, boolean, object, array] }
   - { key: entry.jsonb_field, type: string }
-  - { key: entry.jsonb_key, type: string, requires: [entry.jsonb_field] }
+  - { key: entry.jsonb_key, type: string, required: { with: [entry.jsonb_field] } }
   - { key: entry.json_field, type: string }
   - { key: entry.json_key, type: string, requires: [entry.json_field] }
   - { key: entry.objectAssignFromField, type: string }
@@ -39,6 +39,7 @@ sources:
     x-xyz-revision: 3fc379b7ada42dff57f19e9f28694868e5a17cac
   - id: infoj
     resource: ../../../apps/ui/lib/locations/infoj.mjs
+  - resource: ../../../apps/ui/lib/locations/entries/geometry.mjs
   - id: query
     resource: ../../../apps/xyz/mod/query.js
   - id: get
@@ -68,7 +69,8 @@ see [extension points](../../plugins/extension-points.md).[^entries]
   the expression.[^query] A string counts as `true`; it does not name
   another template.
 - `jsonb_field` and `jsonb_key`, or `json_field` and `json_key`, read one key
-  of a JSON column. `objectAssignFromField` and `objectMergeFromField` take an
+  of a JSON column; a `jsonb_field` without its `jsonb_key` shows no
+  value.[^infoj] `objectAssignFromField` and `objectMergeFromField` take an
   object value from another entry.
 - `query` runs a query template for the entry instead, with `queryparams`;
   `run` or `queryCheck` run it each time the view opens, `runOnce` only the
@@ -86,6 +88,9 @@ with 400.[^query]
   leaves out the rest. Objects in it are added as extra entries.
 - `infoj_skip` skips entries whose key, field, query, type or group is in the
   list, eg. to hide entries from a layer template.
+- A `blocking` geometry entry without a value, whose `api()` method, eg.
+  from a plugin, requests the geometry, locks the location view. The entries
+  after it are not rendered until `api()` re-renders the view.[^infoj]
 
 # Examples
 

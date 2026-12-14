@@ -180,37 +180,215 @@ describe('auth:', async () => {
       expect(result instanceof Error).toBeTruthy();
     });
 
-    it('user blocked', async () => {
-      const user = {
-        email: 'test@geolytix.co.uk',
-        admin: true,
-        roles: [],
-        api: true,
-      };
+    it.each([
+      [
+        'blocked',
+        { blocked: true, verified: true, approved: true },
+        'Account is blocked.',
+      ],
+      [
+        'unverified',
+        { verified: false, approved: true },
+        'Account is not verified or approved.',
+      ],
+      [
+        'unapproved',
+        { verified: true, approved: false },
+        'Account is not verified or approved.',
+      ],
+    ])(
+      'refuses the API key while the account is %s',
+      async (_, account, message) => {
+        const user = {
+          email: 'test@geolytix.co.uk',
+          roles: [],
+          api: true,
+        };
 
-      aclFn.mockImplementation(() => {
-        return { blocked: true };
-      });
+        const secret = 'i-am-a-secret';
 
+        const token = jwt.sign(JSON.stringify(user), secret);
+
+        // The stored key matches, so only the account state can refuse it.
+        aclFn.mockImplementation(() => [{ api: token, ...account }]);
+
+        globalThis.xyzEnv = {
+          SECRET: secret,
+          SECRET_ALGORITHM: 'HS256',
+          TITLE: 'TEST',
+        };
+
+        const { req, res } = createMocks({
+          headers: {
+            host: 'http://localhost:3000',
+          },
+          params: { token },
+        });
+
+        const result = await auth(req, res);
+
+        expect(result).toBeInstanceOf(Error);
+        expect(result.message).toEqual(message);
+        expect(res.getHeader('Set-Cookie')).toBeUndefined();
+      },
+    );
+
+    describe('an API key user from the cookie', async () => {
       const secret = 'i-am-a-secret';
 
-      globalThis.xyzEnv = {
-        SECRET: secret,
-        TITLE: 'TEST',
-      };
+      const key = jwt.sign(
+        { email: 'test@geolytix.co.uk', roles: [], api: true },
+        secret,
+      );
 
-      const { req, res } = createMocks({
-        headers: {
-          host: 'http://localhost:3000',
-        },
-        params: {
-          token: jwt.sign(JSON.stringify(user), secret),
-        },
+      const active = { api: key, verified: true, approved: true };
+
+      function setEnv() {
+        globalThis.xyzEnv = {
+          SECRET: secret,
+          SECRET_ALGORITHM: 'HS256',
+          JWT_TYPE: 'session',
+          JWT_ISSUER: 'xyz',
+          JWT_AUDIENCE: 'xyz',
+          COOKIE_TTL: 36000,
+          TITLE: 'TEST',
+        };
+      }
+
+      // The cookie which a request with the key as param is given.
+      // The cookie is issued while the tests are collected, so the env is restored for the tests before.
+      async function issueKeyCookie() {
+        const env = globalThis.xyzEnv;
+        aclFn.mockImplementation(() => [active]);
+        setEnv();
+
+        const { req, res } = createMocks({
+          headers: { host: 'http://localhost:3000' },
+          params: { token: key },
+        });
+
+        await auth(req, res);
+
+        globalThis.xyzEnv = env;
+        aclFn.mockReset();
+
+        return res.getHeader('Set-Cookie').match(/^TEST=([^;]+)/)[1];
+      }
+
+      const keyCookie = await issueKeyCookie();
+
+      function cookieRequest(cookie) {
+        aclFn.mockClear();
+        setEnv();
+
+        return createMocks({
+          headers: { host: 'http://localhost:3000' },
+          cookies: { TEST: cookie },
+          params: {},
+        });
+      }
+
+      it('the issued cookie expires and is bound to the key', () => {
+        const payload = jwt.decode(keyCookie);
+        const now = Math.floor(Date.now() / 1000);
+
+        expect(payload.from_token).toBe(true);
+        expect(payload.api_key).toEqual(
+          crypto.createHash('sha256').update(key).digest('base64url'),
+        );
+        expect(payload.exp - payload.iat).toEqual(36000);
+        expect(Math.abs(payload.iat - now)).toBeLessThan(5);
       });
 
-      const result = await auth(req, res);
+      it.each([
+        ['the key', key],
+        ['a key cookie', keyCookie],
+      ])('passes with %s while the account is active', async (_, cookie) => {
+        aclFn.mockImplementation(() => [active]);
 
-      expect(result instanceof Error).toBeTruthy();
+        const { req, res } = cookieRequest(cookie);
+
+        const result = await auth(req, res);
+
+        expect(result).not.toBeInstanceOf(Error);
+        expect(result.email).toEqual('test@geolytix.co.uk');
+        expect(aclFn).toHaveBeenCalled();
+      });
+
+      it.each([
+        ['the key', key],
+        ['a key cookie', keyCookie],
+      ])(
+        'is refused with %s while the account is blocked',
+        async (_, cookie) => {
+          aclFn.mockImplementation(() => [{ ...active, blocked: true }]);
+
+          const { req, res } = cookieRequest(cookie);
+
+          const result = await auth(req, res);
+
+          expect(result).toBeInstanceOf(Error);
+          expect(result.message).toEqual('Account is blocked.');
+        },
+      );
+
+      it.each([
+        ['the key', key],
+        ['a key cookie', keyCookie],
+      ])('is refused with %s after the key was revoked', async (_, cookie) => {
+        aclFn.mockImplementation(() => [{ ...active, api: null }]);
+
+        const { req, res } = cookieRequest(cookie);
+
+        const result = await auth(req, res);
+
+        expect(result).toBeInstanceOf(Error);
+        expect(result.message).toEqual('API Key mismatch.');
+      });
+
+      it('is refused with a key cookie after the stored key changed', async () => {
+        aclFn.mockImplementation(() => [{ ...active, api: 'another-key' }]);
+
+        const { req, res } = cookieRequest(keyCookie);
+
+        const result = await auth(req, res);
+
+        expect(result).toBeInstanceOf(Error);
+        expect(result.message).toEqual('API Key mismatch.');
+      });
+
+      it('is refused with a key cookie which is not bound to a key', async () => {
+        aclFn.mockImplementation(() => [active]);
+
+        // A cookie issued before the cookie was bound to the key.
+        const unbound = jwt.sign(
+          {
+            email: 'test@geolytix.co.uk',
+            roles: [],
+            api: true,
+            from_token: true,
+          },
+          secret,
+        );
+
+        const { req, res } = cookieRequest(unbound);
+
+        const result = await auth(req, res);
+
+        expect(result).toBeInstanceOf(Error);
+        expect(result.message).toEqual('API Key mismatch.');
+      });
+
+      it('is refused with the key after the stored key changed', async () => {
+        aclFn.mockImplementation(() => [{ ...active, api: 'another-key' }]);
+
+        const { req, res } = cookieRequest(key);
+
+        const result = await auth(req, res);
+
+        expect(result).toBeInstanceOf(Error);
+        expect(result.message).toEqual('API Key mismatch.');
+      });
     });
 
     it('api token mismatch', async () => {
@@ -242,7 +420,7 @@ describe('auth:', async () => {
 
       aclFn.mockImplementation(() => {
         user.api = jwt.sign(JSON.stringify(user), secret);
-        return [user];
+        return [{ ...user, verified: true, approved: true }];
       });
 
       const result = await auth(req, res);
@@ -279,11 +457,12 @@ describe('auth:', async () => {
         JWT_TYPE: 'session',
         JWT_ISSUER: 'xyz',
         JWT_AUDIENCE: 'xyz',
+        COOKIE_TTL: 36000,
         TITLE: 'TEST',
       };
 
       aclFn.mockImplementation(() => {
-        return [user];
+        return [{ ...user, verified: true, approved: true }];
       });
 
       const result = await auth(req, res);
@@ -319,11 +498,12 @@ describe('auth:', async () => {
         JWT_TYPE: 'session',
         JWT_ISSUER: 'xyz',
         JWT_AUDIENCE: 'xyz',
+        COOKIE_TTL: 36000,
         TITLE: 'TEST',
       };
 
       aclFn.mockImplementation(() => {
-        return [user];
+        return [{ ...user, verified: true, approved: true }];
       });
 
       await auth(req, res);
@@ -368,7 +548,7 @@ describe('auth:', async () => {
       });
 
       aclFn.mockImplementation(() => {
-        return [user];
+        return [{ ...user, verified: true, approved: true }];
       });
 
       const result = await auth(req, res);
@@ -406,7 +586,7 @@ describe('auth:', async () => {
       });
 
       aclFn.mockImplementation(() => {
-        return [user];
+        return [{ ...user, verified: true, approved: true }];
       });
 
       const result = await auth(req, res);
@@ -434,6 +614,7 @@ describe('auth:', async () => {
         JWT_TYPE: 'session',
         JWT_ISSUER: 'xyz',
         JWT_AUDIENCE: 'xyz',
+        COOKIE_TTL: 36000,
         TITLE: 'TEST',
         USER_SESSION: true,
       };

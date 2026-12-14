@@ -26,6 +26,7 @@ sources:
   - resource: ../../apps/xyz/mod/user/token.js
   - resource: ../../apps/xyz/mod/user/key.js
   - resource: ../../apps/xyz/mod/user/fromACL.js
+  - resource: ../../apps/xyz/mod/user/cookie.js
   - resource: ../../apps/xyz/tests/mod/user/auth.test.mjs
   - resource: ../../apps/xyz/tests/mod/user/fromACL.test.mjs
   - resource: ../../apps/xyz/tests/mod/user/redirect.test.mjs
@@ -52,8 +53,14 @@ instance it is redirected to the login, `${DIR}${AUTH_PATH}/login`
    still count as failed attempts. A POST to `/api/user/login` is always a
    login, also when its credentials are sent in an `Authorization` header.
 2. A `token` request param, else the cookie named after `TITLE`. The JWT is
-   verified with `SECRET`. A `token` param with an `api` claim is an API key
-   and is checked against the key stored in the ACL.
+   verified with `SECRET`. A token with an `api` claim is an API key, or the
+   cookie issued for an API key request. Each request with it, as a param
+   or as the cookie, is checked against the ACL: the key must match the
+   stored key, and it is refused while the account is blocked, unverified
+   or unapproved. The cookie issued for a key carries a digest of the key
+   and expires after `COOKIE_TTL`. It is refused once the stored key has
+   changed or been set to null. `/api/user/cookie` does not renew a key or
+   its cookie as a session cookie; it clears it with a 401.
 3. With `USER_SESSION`, the token's session must match the ACL, so a new
    login ends earlier sessions. Without it a cookie stays valid until it
    expires. When the session is checked against the ACL and the user has
@@ -97,8 +104,11 @@ use the same properties.
 ## Revocation
 
 Cookies, tokens and API keys are signed JWTs. Blocking or unapproving an
-account stops its logins and cookie renewals, but a cookie or token issued
-before stays valid until it expires. Keep `COOKIE_TTL` short. `USER_SESSION`
+account stops its logins, cookie renewals and API key requests, but a
+cookie or token issued before stays valid until it expires. Keep `COOKIE_TTL`
+short. Requests with an API key, or with the cookie issued for it, are
+refused as soon as the account is blocked, unverified or unapproved, or the
+key is changed or set to null in the ACL. `USER_SESSION`
 ends a user's earlier sessions when they log in again. Rotating `SECRET` or
 `SECRET_KEY` invalidates every cookie, token and API key at once; do this when
 an account must lose access immediately.

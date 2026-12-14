@@ -15,7 +15,7 @@ x-xyz-keys:
     required: { when: { layer.format: mvt }, or: [layer.table] }
     description: Tables by integer zoom level; null hides the layer at those levels.
   - { key: layer.tables.*, type: string }
-  - { key: layer.geom, type: string }
+  - { key: layer.geom, type: string, required: { with: [layer.draw] }, description: "The geometry column; new locations are written to it, so a layer with draw needs one." }
   - { key: layer.geoms, type: object }
   - { key: layer.geoms.*, type: string }
   - key: layer.srid
