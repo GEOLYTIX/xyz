@@ -138,57 +138,9 @@ A request with an API key param is given a cookie signed for the key. The cookie
 async function checkParamToken(req, res, user) {
   // The user object has an API key. The ACL is checked whether the key is a request param or a cookie.
   if (user.api) {
-    // Retrieve stored API key from ACL.
-    const rows = await acl(
-      `
-      SELECT api, blocked, verified, approved
-      FROM acl_schema.acl_table
-      WHERE lower(email) = lower($1);`,
-      [user.email],
-    );
+    const err = await checkApiKey(req, user);
 
-    // The request for the stored API key has failed.
-    if (rows instanceof Error) {
-      return new Error('ACL not available.');
-    }
-
-    // The user does not exist.
-    if (rows.length === 0) {
-      return new Error('User not found.');
-    }
-
-    const [aclUser] = rows;
-
-    if (aclUser.blocked) {
-      return new Error('Account is blocked.');
-    }
-
-    // The same account checks as for issuing a key in user/key.js.
-    if (!aclUser.verified || !aclUser.approved) {
-      return new Error('Account is not verified or approved.');
-    }
-
-    // A cookie which was signed for an API key request below is not the stored key.
-    const keyCookie = !req.params.token && user.from_token;
-
-    // The key has been revoked.
-    if (!aclUser.api) {
-      return new Error('API Key mismatch.');
-    }
-
-    // The cookie must have been issued for the stored key.
-    if (keyCookie && user.api_key !== keyDigest(aclUser.api)) {
-      return new Error('API Key mismatch.');
-    }
-
-    // API keys do not expire.
-    // The stored key must match the request param token, or a key sent as the cookie.
-    if (
-      !keyCookie &&
-      aclUser.api !== (req.params.token || req.cookies?.[xyzEnv.TITLE])
-    ) {
-      return new Error('API Key mismatch.');
-    }
+    if (err) return err;
   }
 
   // A parameter token is required for a token user and its cookie.
@@ -203,30 +155,115 @@ async function checkParamToken(req, res, user) {
 
   // Check whether the token matches cookie.
   if (req.cookies?.[xyzEnv.TITLE] !== req.params.token) {
-    const payload = { ...user, ...jwtClaims() };
-
-    const options = { algorithm: xyzEnv.SECRET_ALGORITHM };
-
-    // A token without expiry, eg. an API key, must not issue a cookie without expiry.
-    // The iat of the token is dropped to sign the cookie expiry from now.
-    if (!user.exp) {
-      delete payload.iat;
-      options.expiresIn = xyzEnv.COOKIE_TTL;
-    }
-
-    // Bind the cookie to the API key, so changing or revoking the key invalidates the cookie.
-    if (user.api) {
-      payload.api_key = keyDigest(req.params.token);
-    }
-
-    // Create and assign a new cookie for the user.
-    const cookie = jwt.sign(payload, xyzEnv.SECRET, options);
-
-    res.setHeader(
-      'Set-Cookie',
-      `${xyzEnv.TITLE}=${cookie}; Max-Age=${(user.exp && user.exp - user.iat) || xyzEnv.COOKIE_TTL}; ${xyzEnv.COOKIE_PROPS}`,
-    );
+    setTokenCookie(req, res, user);
   }
+}
+
+/**
+@function checkApiKey
+@async
+
+@description
+Checks the ACL account of an API key user. The key is refused while the account is blocked, unverified or unapproved, or once the stored key has been revoked or changed.
+
+A cookie which was signed for an API key request is not the stored key. Its `api_key` digest must match the digest of the stored key.
+
+@param {req} req HTTP request.
+@param {Object} user The user object decoded from the token.
+@property {string} user.email The account email.
+@property {string} [user.api_key] The key digest of a cookie signed for an API key request.
+
+@returns {Promise<Error|undefined>} Resolves to an Error if the key is refused.
+*/
+async function checkApiKey(req, user) {
+  // Retrieve stored API key from ACL.
+  const rows = await acl(
+    `
+    SELECT api, blocked, verified, approved
+    FROM acl_schema.acl_table
+    WHERE lower(email) = lower($1);`,
+    [user.email],
+  );
+
+  // The request for the stored API key has failed.
+  if (rows instanceof Error) {
+    return new Error('ACL not available.');
+  }
+
+  // The user does not exist.
+  if (rows.length === 0) {
+    return new Error('User not found.');
+  }
+
+  const [aclUser] = rows;
+
+  if (aclUser.blocked) {
+    return new Error('Account is blocked.');
+  }
+
+  // The same account checks as for issuing a key in user/key.js.
+  if (!aclUser.verified || !aclUser.approved) {
+    return new Error('Account is not verified or approved.');
+  }
+
+  // The key has been revoked.
+  if (!aclUser.api) {
+    return new Error('API Key mismatch.');
+  }
+
+  // A cookie which was signed for an API key request is not the stored key.
+  const keyCookie = !req.params.token && user.from_token;
+
+  // The cookie must have been issued for the stored key.
+  if (keyCookie) {
+    if (user.api_key !== keyDigest(aclUser.api)) {
+      return new Error('API Key mismatch.');
+    }
+    return;
+  }
+
+  // API keys do not expire.
+  // The stored key must match the request param token, or a key sent as the cookie.
+  if (aclUser.api !== (req.params.token || req.cookies?.[xyzEnv.TITLE])) {
+    return new Error('API Key mismatch.');
+  }
+}
+
+/**
+@function setTokenCookie
+
+@description
+Signs a cookie for a request param token user and assigns it to the response.
+
+A token without expiry, eg. an API key, must not issue a cookie without expiry. The cookie then expires after `xyzEnv.COOKIE_TTL` seconds from now. The cookie for an API key carries the `api_key` digest of the key, so changing or revoking the key invalidates the cookie.
+
+@param {req} req HTTP request.
+@param {res} res HTTP response.
+@param {Object} user The token user.
+*/
+function setTokenCookie(req, res, user) {
+  const payload = { ...user, ...jwtClaims() };
+
+  const options = { algorithm: xyzEnv.SECRET_ALGORITHM };
+
+  // The iat of the token is dropped to sign the cookie expiry from now.
+  if (!user.exp) {
+    delete payload.iat;
+    options.expiresIn = xyzEnv.COOKIE_TTL;
+  }
+
+  // Bind the cookie to the API key.
+  if (user.api) {
+    payload.api_key = keyDigest(req.params.token);
+  }
+
+  // Create and assign a new cookie for the user.
+  const cookie = jwt.sign(payload, xyzEnv.SECRET, options);
+
+  res.setHeader(
+    'Set-Cookie',
+    `${xyzEnv.TITLE}=${cookie}; Max-Age=${(user.exp && user.exp - user.iat) || xyzEnv.COOKIE_TTL}; ${xyzEnv.COOKIE_PROPS}`,
+  );
 }
 
 /**
