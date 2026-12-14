@@ -112,26 +112,28 @@ The checker validates with Ajv 2020, a standard validator, so it enforces
 the schemas it publishes. It translates Ajv's errors into the messages above
 and walks the schema for keys no concept documents, since JSON Schema also
 reports a documented key as unevaluated next to an error. It does not report
-a requirement at any depth below an object with a `template` or `templates`
-key, which Ajv on its own does, whether or not the template supplies the key;
-composed validation, below, reports what it does not. Types, enums and
-undocumented keys are still checked, and the workspace's `templates` registry
-exempts nothing. `pnpm knowledge:test` checks that the translation and walk
-preserve Ajv's verdict on the test workspaces, examples, combined workspace,
-their locales and layers, and the unit fixtures. Pinned cases with an expected
-verdict and messages check the schema semantics, eg. mixed errors.
-Ajv rejects any unknown keyword other than the `x-xyz-*` annotations.
+a requirement at any depth below a layer or locale with a `template` or
+`templates` key, which Ajv on its own does, whether or not the template
+supplies the key; composed validation, below, reports what it does not. Types,
+enums and undocumented keys are still checked; other template keys, eg. an
+entry's or the workspace registry, exempt nothing. `pnpm knowledge:test`
+checks that the translation and walk preserve Ajv's verdict on the test
+workspaces, examples, combined workspace, their locales and layers, and the
+unit fixtures. Pinned cases with an expected verdict and messages check the
+schema semantics, eg. mixed errors. Ajv rejects any unknown keyword other
+than the `x-xyz-*` annotations.
 
 Template objects stay open in the schemas, as a template is a fragment of
 any kind. `knowledge:check` composes the combined examples and the complete
-test workspaces (mapp, ui, testhost, public) offline with the XYZ API's
-getLocale and getLayer, as an admin, and checks each composed locale and
-layer with every strict requirement, as MAPP receives it. Missing or
-undocumented keys, layers or sources which fail to compose, and `err`
-entries are errors in the examples and warnings in the test workspaces; a key
-`formats` limits to another format is a warning. Not checked: the partial XYZ
-test assets, remote sources, templates no object merges, query SQL, view
-HTML, and what a single role receives.
+test workspaces (mapp, ui, testhost and public) offline with the XYZ API, as
+an admin user, and validates each composed locale and layer with every strict
+requirement, as MAPP receives it. Incomplete or undocumented keys after
+composition, layers or sources which fail to compose, and `err` entries are
+errors in the examples and warnings in the test workspaces; a key `formats`
+limits to another format is a warning. `fetch` rejects, `CUSTOM_TEMPLATES`
+and `SIGN_*` keys are not loaded, and no database is queried. Not checked:
+the partial XYZ test assets, remote sources, templates no object merges,
+query SQL, view HTML, and what a single role receives.
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:

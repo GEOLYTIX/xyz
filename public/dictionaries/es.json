@@ -71,6 +71,7 @@
   "location_remove": "Eliminar de la selección",
   "location_save": "Registrar modificaciones",
   "location_save_changes": "¿Guardar los cambios en esta ubicación?",
+  "location_edit_discard": "¿Descartar los cambios en la geometría de esta ubicación?",
   "location_zoom": "Ampliar los contornos del objeto.",
   "locations": "Ubicaciones",
   "login_email": "Correo electrónico",

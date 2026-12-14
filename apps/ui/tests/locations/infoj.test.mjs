@@ -224,12 +224,68 @@ describe('ui/locations/infoj', () => {
     );
   });
 
-  it('does not process the entries of a disabled view', async () => {
+  it('does not process the entries after an entry which locked the view', async () => {
     const { location } = await lidlLocation();
 
-    location.view.classList.add('disabled');
+    const entries = [
+      { key: 'a', type: 'title', title: 'A' },
+      {
+        key: 'lock',
+        type: 'lock',
+        title: 'Lock',
+      },
+      { key: 'b', type: 'title', title: 'B' },
+    ];
 
-    expect(infoj(location).children.length).toBe(0);
+    let release;
+
+    // An entry type which locks the view while it is processed, eg. a blocking geometry entry awaiting its api() method.
+    mapp.ui.locations.entries.lock = () => {
+      release = location.lock();
+    };
+
+    const listview = infoj(location, entries);
+
+    delete mapp.ui.locations.entries.lock;
+
+    release();
+
+    expect(entries[0].listview).toBe(listview);
+    expect(entries[2].listview).toBeUndefined();
+  });
+
+  it('does not process the entries after an entry which disabled the view', async () => {
+    const { location } = await lidlLocation();
+
+    const entries = [
+      { key: 'disable', type: 'disable', title: 'Disable' },
+      { key: 'b', type: 'title', title: 'B' },
+    ];
+
+    mapp.ui.locations.entries.disable = () => {
+      location.view.classList.add('disabled');
+    };
+
+    infoj(location, entries);
+
+    delete mapp.ui.locations.entries.disable;
+
+    location.view.classList.remove('disabled');
+
+    expect(entries[1].listview).toBeUndefined();
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3070: the view of a location which is locked by a pending operation is rendered.
+  it('processes the entries of a view which is locked before the render', async () => {
+    const { location } = await lidlLocation();
+
+    const release = location.lock();
+
+    const children = infoj(location).children.length;
+
+    release();
+
+    expect(children).toBeGreaterThan(0);
   });
   describe('entry query', () => {
     /**

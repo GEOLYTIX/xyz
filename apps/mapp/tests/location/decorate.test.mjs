@@ -154,6 +154,58 @@ describe('location decorate', () => {
     expect(reload).toHaveBeenCalled();
     expect(removed).toHaveBeenCalledWith(location);
   });
+
+  it('finishes an interaction of the location when the location is removed', async () => {
+    const location = await lidl();
+
+    const { mapview } = location.layer;
+
+    const finish = vi.fn();
+
+    // A modify interaction started from a geometry entry of the location.
+    mapview.interaction = { type: 'modify', location, finish };
+
+    location.remove();
+
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(mapview.interaction.type).toBe('highlight');
+  });
+
+  it('keeps an interaction which does not belong to the removed location', async () => {
+    const location = await lidl();
+
+    const { mapview } = location.layer;
+
+    const finish = vi.fn();
+
+    // A plugin interaction, eg. a route measurement.
+    mapview.interaction = { type: 'measure', finish };
+
+    location.remove();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('measure');
+
+    delete mapview.interaction;
+  });
+
+  it('keeps the interaction of another location when a location is removed', async () => {
+    const location = await lidl();
+
+    const { mapview } = location.layer;
+
+    const finish = vi.fn();
+
+    // The modify interaction of another location.
+    mapview.interaction = { type: 'modify', location: {}, finish };
+
+    location.remove();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('modify');
+
+    delete mapview.interaction;
+  });
 });
 
 /**
@@ -437,6 +489,70 @@ describe('location update', () => {
     expect(mapview.interaction.type).toBe('streetview');
   });
 
+  // https://github.com/GEOLYTIX/xyz_plugins/pull/710: a plugin interaction which is current when the update is called is not finished, eg. a route measurement started while an isoline request was pending.
+  it('does not finish a plugin interaction which is current when the update is called', async () => {
+    const location = await scratch();
+
+    const { mapview } = location.layer;
+
+    vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+    vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+
+    const finish = vi.fn();
+
+    mapview.interaction = { type: 'measure', finish, callback: vi.fn() };
+
+    entry(location, 'size').newValue = 3;
+
+    await location.update();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('measure');
+
+    delete mapview.interaction;
+  });
+
+  it('does not finish an interaction of the location which is current when the update is called', async () => {
+    const location = await scratch();
+
+    const { mapview } = location.layer;
+
+    vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+    vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+
+    const finish = vi.fn();
+
+    // A geometry entry of the location is modified while another entry is saved, eg. an isoline.
+    mapview.interaction = { type: 'modify', location, finish };
+
+    entry(location, 'size').newValue = 3;
+
+    await location.update();
+
+    expect(finish).not.toHaveBeenCalled();
+    expect(mapview.interaction.type).toBe('modify');
+
+    delete mapview.interaction;
+  });
+
+  it('restores the highlight interaction after the update if no interaction is current', async () => {
+    const location = await scratch();
+
+    const { mapview } = location.layer;
+
+    vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+    vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+
+    // The modify callback deletes its interaction before the update is called.
+    delete mapview.interaction;
+
+    entry(location, 'size').newValue = 3;
+
+    await location.update();
+
+    expect(mapview.interaction.type).toBe('highlight');
+  });
+
   it('calls the updateCallbacks or the callback argument', async () => {
     const location = await scratch();
 
@@ -486,22 +602,214 @@ describe('location update', () => {
     const alert = vi.spyOn(mapp.utils, 'alert').mockImplementation(() => {});
 
     location.view = document.createElement('div');
-    location.view.classList.add('disabled');
 
     // The name_upper fieldfx is not a column of the table.
     entry(location, 'name_upper').newValue = 'invalid';
 
-    expect(await location.update()).toBeUndefined();
+    const update = location.update();
+
+    // The view is locked during the update.
+    expect(location.view.inert).toBe(true);
+    expect(location.view.classList).toContain('disabled');
+
+    expect(await update).toBeUndefined();
 
     expect(alert).toHaveBeenCalledWith({
       text: mapp.dictionary.location_update_failed,
     });
+    expect(Object.keys(location.locks)).toHaveLength(0);
+    expect(location.view.inert).toBe(false);
     expect(location.view.classList).not.toContain('disabled');
 
     // The new value is kept for another update.
     expect(entry(location, 'name_upper').newValue).toBe('invalid');
 
     alert.mockRestore();
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3070: a failed update removed the disabled class while another operation still had the view disabled.
+  it('keeps the view locked by another holder after a failed update', async () => {
+    const location = await scratch();
+
+    const alert = vi.spyOn(mapp.utils, 'alert').mockImplementation(() => {});
+
+    location.view = document.createElement('div');
+
+    const release = location.lock();
+
+    entry(location, 'name_upper').newValue = 'invalid';
+
+    await location.update();
+
+    expect(Object.keys(location.locks)).toHaveLength(1);
+    expect(location.view.inert).toBe(true);
+    expect(location.view.classList).toContain('disabled');
+
+    release();
+
+    expect(location.view.inert).toBe(false);
+
+    alert.mockRestore();
+  });
+
+  it('locks the view until a serialized update has completed', async () => {
+    const location = await scratch();
+
+    location.view = document.createElement('div');
+
+    const category = entry(location, 'category');
+
+    vi.spyOn(location, 'syncFields').mockImplementation(async () => {});
+    vi.spyOn(location.layer, 'reload').mockImplementation(() => {});
+    vi.spyOn(
+      location.layer.mapview.interactions,
+      'highlight',
+    ).mockImplementation(() => {});
+
+    const requests = [Promise.withResolvers(), Promise.withResolvers()];
+
+    const xhr = vi
+      .spyOn(mapp.utils, 'xhr')
+      .mockImplementation(() => requests[xhr.mock.calls.length - 1].promise);
+
+    category.newValue = 'b';
+    const first = location.update();
+
+    await vi.waitFor(() => expect(xhr).toHaveBeenCalledTimes(1));
+    category.newValue = 'c';
+    const second = location.update();
+
+    expect(Object.keys(location.locks)).toHaveLength(2);
+
+    requests[0].resolve(1);
+    await first;
+
+    // The second update is pending.
+    expect(Object.keys(location.locks)).toHaveLength(1);
+    expect(location.view.inert).toBe(true);
+
+    requests[1].resolve(1);
+    await second;
+
+    expect(Object.keys(location.locks)).toHaveLength(0);
+    expect(location.view.inert).toBe(false);
+  });
+
+  it('releases the lock of an update which throws', async () => {
+    const location = await scratch();
+
+    location.view = document.createElement('div');
+
+    vi.spyOn(mapp.utils, 'xhr').mockRejectedValueOnce(new Error('network'));
+
+    entry(location, 'category').newValue = 'b';
+
+    await expect(location.update()).rejects.toThrow('network');
+
+    expect(Object.keys(location.locks)).toHaveLength(0);
+    expect(location.view.inert).toBe(false);
+  });
+});
+
+describe('location lock', () => {
+  it('locks the view until every lock has been released', async () => {
+    const location = await scratch();
+
+    location.view = document.createElement('div');
+
+    expect(location.locks).toEqual({});
+
+    const releaseA = location.lock('plugin');
+    const releaseB = location.lock('plugin');
+
+    // Locks with the same id are separate locks.
+    expect(Object.values(location.locks)).toEqual(['plugin', 'plugin']);
+    expect(location.view.inert).toBe(true);
+    expect(location.view.classList).toContain('disabled');
+
+    releaseA();
+
+    // A release releases its own lock only once.
+    releaseA();
+
+    expect(Object.values(location.locks)).toEqual(['plugin']);
+    expect(location.view.inert).toBe(true);
+    expect(location.view.classList).toContain('disabled');
+
+    releaseB();
+
+    expect(location.locks).toEqual({});
+    expect(location.view.inert).toBe(false);
+    expect(location.view.classList).not.toContain('disabled');
+  });
+
+  it('stores the lock with its unique key as id without an id param', async () => {
+    const location = await scratch();
+
+    const release = location.lock();
+
+    const [[key, id]] = Object.entries(location.locks);
+
+    expect(id).toBe(key);
+
+    // The unique key is not reused by another location.
+    const other = await scratch();
+
+    const releaseOther = other.lock();
+
+    expect(Object.keys(other.locks)).not.toContain(key);
+
+    releaseOther();
+    release();
+
+    expect(location.locks).toEqual({});
+  });
+
+  it('names the holder of the update lock', async () => {
+    const location = await scratch();
+
+    entry(location, 'category').newValue = 'b';
+
+    const update = location.update();
+
+    expect(Object.values(location.locks)).toEqual(['location_update']);
+
+    await update;
+
+    expect(location.locks).toEqual({});
+  });
+
+  it('stores the locks of a location without a view', async () => {
+    const location = await scratch();
+
+    const release = location.lock();
+
+    expect(Object.keys(location.locks)).toHaveLength(1);
+
+    release();
+
+    expect(Object.keys(location.locks)).toHaveLength(0);
+  });
+
+  it('applies the lock state to a view assigned after the lock', async () => {
+    const location = await scratch();
+
+    const release = location.lock();
+
+    location.view = document.createElement('div');
+
+    location.lockView();
+
+    expect(location.view.inert).toBe(true);
+
+    release();
+
+    // A view which is disabled without a lock is enabled.
+    location.view.classList.add('disabled');
+
+    location.lockView();
+
+    expect(location.view.classList).not.toContain('disabled');
   });
 });
 

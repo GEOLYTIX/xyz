@@ -12,8 +12,8 @@ An object stays open in both schemas, annotated x-xyz-open, when its key is
 marked open or no concept documents its keys, eg. options passed on to a
 library; the check does not report the keys of an open object.
 
-Requirements describe the composed object, so they are skipped for objects
-with a template or templates key, and for the layers of a locale whose
+Requirements describe the composed object, so they are skipped for a layer
+or locale with a template or templates key, and for the layers of a locale whose
 locale.layer, its own or the workspace.locale's, may supply them. Values
 which are merged into other objects, eg. locale.layer and roles entries,
 reference a partial definition without the requirements. Neither schema
@@ -56,8 +56,21 @@ export const SCHEMA_PATH = 'knowledge/workspace/workspace.schema.json';
 export const STRICT_SCHEMA_PATH =
   'knowledge/workspace/workspace.strict.schema.json';
 
-/** Keys which merge another object into theirs and exempt it from requirements. */
-const TEMPLATE_KEYS = ['template', 'templates'];
+/**
+Keys which merge a template into their object and exempt it from
+requirements. Other template keys, eg. entry.template, which takes a field
+expression from a query template, and layer.params.template, which names a
+query, merge nothing.
+*/
+const MERGE_KEYS = [
+  'layer.template',
+  'layer.templates',
+  'locale.template',
+  'locale.templates',
+];
+
+/** The roots of MERGE_KEYS, whose definitions a merging object references. */
+const MERGE_ROOTS = new Set(MERGE_KEYS.map((key) => key.split('.')[0]));
 
 /**
 Keys whose value is merged with other objects before XYZ uses it, so it may
@@ -78,7 +91,9 @@ const partialDef = (name) => `${name}-partial`;
 
 /** Properties which must be absent: the keys which may supply a locale.layer. */
 const noLayerDefaults = () =>
-  Object.fromEntries(['layer', ...TEMPLATE_KEYS].map((name) => [name, false]));
+  Object.fromEntries(
+    ['layer', 'template', 'templates'].map((name) => [name, false]),
+  );
 
 const list = (value) =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
@@ -174,7 +189,9 @@ names the sibling values of `when`, the siblings of `with` which are present
 and not null, and excludes objects which merge a template.
 */
 function requiredRules(node) {
-  const exempt = TEMPLATE_KEYS.filter((name) => node.children[name]);
+  const exempt = Object.keys(node.children).filter((name) =>
+    MERGE_KEYS.includes(node.children[name].entry?.key),
+  );
   const rules = [];
   for (const [name, child] of Object.entries(node.children).sort()) {
     const rule = child.entry && requiredRule(child.entry);
@@ -344,7 +361,7 @@ export function buildSchema(root, { strict = false } = {}) {
     $id: `${SCHEMA_URL}${strict ? STRICT_SCHEMA_PATH : SCHEMA_PATH}`,
     title: strict ? 'XYZ workspace (strict)' : 'XYZ workspace',
     description: strict
-      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; an object with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.'
+      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; a layer or locale with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.'
       : 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema. Unknown keys are allowed but undocumented.',
     ...workspace,
     $defs,
@@ -456,23 +473,18 @@ function instanceNodes(value, label) {
 
 /**
 Whether an ancestor of a node merges a template, eg. a locale with a
-template key, which may supply what the node requires. The workspace's own
-templates are its registry, not a merge.
+template key, which may supply what the node requires. The pointers of the
+merging layers and locales are collected by the walk; the workspace's own
+templates are its registry and an entry's template names a query, so
+neither is a merge.
 */
-function belowTemplate(nodes, pointer, workspace) {
+function belowTemplate(nodes, pointer, merging) {
   for (
     let parent = nodes.get(pointer).parent;
     parent !== undefined;
     parent = nodes.get(parent).parent
-  ) {
-    if (workspace && parent === '') return false;
-    const { node } = nodes.get(parent);
-    if (
-      jsonType(node) === 'object' &&
-      TEMPLATE_KEYS.some((key) => Object.hasOwn(node, key))
-    )
-      return true;
-  }
+  )
+    if (merging.has(parent)) return true;
   return false;
 }
 
@@ -539,7 +551,7 @@ function requirementMessages(state) {
         inner.schemaPath.startsWith(then)
       )
         state.dropped.add(inner);
-    if (belowTemplate(state.nodes, error.instancePath, state.workspace)) {
+    if (belowTemplate(state.nodes, error.instancePath, state.merging)) {
       state.exempt = true;
       continue;
     }
@@ -595,12 +607,12 @@ which no concept documents, in document order with a missing key before the
 errors of its object's keys. Returns the messages, and whether a requirement
 was exempt below a template.
 */
-function errorMessages(ajvErrors, nodes, workspace, closed) {
+function errorMessages(ajvErrors, nodes, merging, closed) {
   const messages = [];
   const state = {
     ajvErrors,
     nodes,
-    workspace,
+    merging,
     dropped: new Set(),
     exempt: false,
     add(pointer, missing, text) {
@@ -658,6 +670,21 @@ function walkKeys(schema, value, pointer, context, open = false) {
     for (const option of schema[BOTH])
       walkKeys(option, value, pointer, context, open);
   } else if (schema.$ref) {
+    // A layer or locale, or its partial definition, which merges a template.
+    const root = schema.$ref
+      .split('/')
+      .pop()
+      .replace(/-partial$/, '');
+    if (
+      MERGE_ROOTS.has(root) &&
+      jsonType(value) === 'object' &&
+      MERGE_KEYS.some(
+        (key) =>
+          key.startsWith(`${root}.`) &&
+          Object.hasOwn(value, key.slice(root.length + 1)),
+      )
+    )
+      context.merging.add(pointer);
     walkKeys(resolveRef(schema, context.defs), value, pointer, context, open);
   } else if (schema.anyOf) {
     const branch = schema.anyOf.find((option) =>
@@ -713,8 +740,8 @@ Validate a workspace, or a locale or layer with the def name, against the
 schema. Ajv decides whether the value is valid; its errors become readable
 messages, and a walk adds the keys no concept documents. Returns the errors
 and the undocumented key paths, both in document order. A requirement of an
-object below one which merges a template is not reported, since the template
-may supply the key.
+object below a layer or locale which merges a template is not reported,
+since the template may supply the key.
 */
 export function validateWorkspace(schema, value, def) {
   const nodes = instanceNodes(value, def ?? '');
@@ -724,7 +751,12 @@ export function validateWorkspace(schema, value, def) {
     unevaluatedProperties: false,
   };
   const target = def ? { $ref: `#/$defs/${def}`, ...closed } : schema;
-  const context = { defs: schema.$defs, closed: [], undocumented: [] };
+  const context = {
+    defs: schema.$defs,
+    closed: [],
+    undocumented: [],
+    merging: new Set(),
+  };
   walkKeys(target, value, '', context);
   const byIndex = (pointers) =>
     pointers
@@ -733,7 +765,7 @@ export function validateWorkspace(schema, value, def) {
   const { errors, exempt } = errorMessages(
     ajv.errors,
     nodes,
-    !def,
+    context.merging,
     context.closed,
   );
   // An error which the messages do not cover is still reported.

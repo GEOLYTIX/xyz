@@ -228,6 +228,51 @@ const CASES = [
     errors: ['locale.layers.a: missing geom (required when draw is set)'],
   },
   {
+    name: 'a jsonb_field requires its jsonb_key',
+    workspace: {
+      locale: {
+        layers: {
+          a: { ...LAYER, infoj: [{ field: 'value', jsonb_field: 'data' }] },
+        },
+      },
+    },
+    open: true,
+    strict: false,
+    errors: [
+      'locale.layers.a.infoj[0]: missing jsonb_key (required when jsonb_field is set)',
+    ],
+  },
+  {
+    name: "an entry's template does not exempt its requirements",
+    workspace: {
+      locale: {
+        layers: {
+          a: {
+            ...LAYER,
+            infoj: [{ field: 'value', template: true, jsonb_field: 'data' }],
+          },
+        },
+      },
+    },
+    open: true,
+    strict: false,
+    errors: [
+      'locale.layers.a.infoj[0]: missing jsonb_key (required when jsonb_field is set)',
+    ],
+  },
+  {
+    name: 'a jsonb_key alone is not required to have a jsonb_field',
+    workspace: {
+      locale: {
+        layers: {
+          a: { ...LAYER, infoj: [{ field: 'value', jsonb_key: 'k' }] },
+        },
+      },
+    },
+    open: true,
+    strict: true,
+  },
+  {
     name: 'an enum and a type union',
     workspace: {
       locale: { layers: { a: { ...LAYER, srid: 1.5, display: 'yes' } } },

@@ -86,6 +86,58 @@ describe('plugins/feature_info', () => {
     expect(highlight.mock.calls[1]).toEqual([]);
   });
 
+  // https://github.com/GEOLYTIX/xyz/pull/3178: the button was set active before the discard dialog for a location edit, and stayed active if the dialog was cancelled.
+  it('is not active if the discard of a location edit is cancelled', async () => {
+    const { btn, highlight, mapview } = await setup();
+
+    const icon = btn.querySelector('span');
+
+    const confirm = Promise.withResolvers();
+    vi.spyOn(mapp.utils, 'confirm').mockReturnValue(confirm.promise);
+
+    const edit = { changed: true, finish: vi.fn(), location: {} };
+
+    mapview.interaction = edit;
+
+    btn.click();
+
+    expect(icon.classList.contains('active')).toBe(false);
+    expect(highlight).not.toHaveBeenCalled();
+
+    confirm.resolve(false);
+    await confirm.promise;
+    await Promise.resolve();
+
+    expect(icon.classList.contains('active')).toBe(false);
+    expect(mapview.interaction).toBe(edit);
+
+    delete mapview.interaction;
+  });
+
+  it('starts the feature_info highlight once the discard of a location edit is confirmed', async () => {
+    const { btn, highlight, mapview } = await setup();
+
+    const icon = btn.querySelector('span');
+
+    vi.spyOn(mapp.utils, 'confirm').mockResolvedValue(true);
+
+    const edit = { changed: true, finish: vi.fn(), location: {} };
+
+    mapview.interaction = edit;
+
+    btn.click();
+
+    await vi.waitFor(() => expect(highlight).toHaveBeenCalledTimes(1));
+
+    expect(edit.finish).toHaveBeenCalledTimes(1);
+    expect(icon.classList.contains('active')).toBe(true);
+    expect(mapview.interaction.getFeature).toBe(
+      highlight.mock.calls[0][0].getFeature,
+    );
+
+    mapview.interaction.finish();
+  });
+
   it('shows the feature properties in a popup', async () => {
     const { btn, mapview, plugin, popup } = await setup();
 

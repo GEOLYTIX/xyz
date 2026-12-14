@@ -21,8 +21,8 @@ x-xyz-keys:
   - { key: entry.template, type: [boolean, string], description: Take the field expression from the workspace template named like the field. }
   - { key: entry.default, type: [string, number, boolean, object, array] }
   - { key: entry.nullValue, type: [string, number, boolean, object, array] }
-  - { key: entry.jsonb_field, type: string, required: { with: [entry.jsonb_key] } }
-  - { key: entry.jsonb_key, type: string }
+  - { key: entry.jsonb_field, type: string }
+  - { key: entry.jsonb_key, type: string, required: { with: [entry.jsonb_field] } }
   - { key: entry.json_field, type: string }
   - { key: entry.json_key, type: string, requires: [entry.json_field] }
   - { key: entry.objectAssignFromField, type: string }
@@ -39,6 +39,7 @@ sources:
     x-xyz-revision: 3fc379b7ada42dff57f19e9f28694868e5a17cac
   - id: infoj
     resource: ../../../apps/ui/lib/locations/infoj.mjs
+  - resource: ../../../apps/ui/lib/locations/entries/geometry.mjs
   - id: query
     resource: ../../../apps/xyz/mod/query.js
   - id: get
@@ -87,6 +88,9 @@ with 400.[^query]
   leaves out the rest. Objects in it are added as extra entries.
 - `infoj_skip` skips entries whose key, field, query, type or group is in the
   list, eg. to hide entries from a layer template.
+- A `blocking` geometry entry without a value, whose `api()` method, eg.
+  from a plugin, requests the geometry, locks the location view. The entries
+  after it are not rendered until `api()` re-renders the view.[^infoj]
 
 # Examples
 
