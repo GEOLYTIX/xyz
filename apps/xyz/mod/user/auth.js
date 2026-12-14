@@ -13,6 +13,7 @@ A user_sessions{} object is declared in the module to store user sessions.
 @module /user/auth
 */
 
+import { createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import acl from './acl.js';
 import fromACL from './fromACL.js';
@@ -120,9 +121,11 @@ An API key can be provided as a request parameter token.
 
 API key access does not have admin rights.
 
-Every request will validate the API key against the key stored in the ACL.
+Every request from an API key user is checked against the ACL, whether the key is sent as a request param or as the cookie. The key is refused while the account is blocked, unverified or unapproved.
 
-API keys do not expire. But changing the key in the ACL will immediately invalidate the key on successive checks.
+API keys do not expire. But changing the key in the ACL, or setting it to null, will immediately invalidate the key on successive checks.
+
+A request with an API key param is given a cookie signed for the key. The cookie carries the `api_key` digest of the key and expires after `xyzEnv.COOKIE_TTL` seconds. The cookie is refused once its digest no longer matches the stored key, so changing or revoking the key also invalidates every cookie issued for it.
 
 @param {req} req HTTP request.
 @param {res} res HTTP response.
@@ -133,15 +136,12 @@ API keys do not expire. But changing the key in the ACL will immediately invalid
 @returns {Promise<Object|Error>} Method resolves to either a user object or Error
 */
 async function checkParamToken(req, res, user) {
-  // A parameter token is required to be checked.
-  if (!req.params.token) return;
-
-  // The user object has an API key.
+  // The user object has an API key. The ACL is checked whether the key is a request param or a cookie.
   if (user.api) {
     // Retrieve stored API key from ACL.
     const rows = await acl(
       `
-      SELECT api, blocked
+      SELECT api, blocked, verified, approved
       FROM acl_schema.acl_table
       WHERE lower(email) = lower($1);`,
       [user.email],
@@ -157,17 +157,42 @@ async function checkParamToken(req, res, user) {
       return new Error('User not found.');
     }
 
-    if (rows.blocked) {
-      // The user is blocked.
+    const [aclUser] = rows;
+
+    if (aclUser.blocked) {
       return new Error('Account is blocked.');
     }
 
-    if (rows[0].api !== req.params.token) {
-      // API keys do not expire.
-      // The stored key must match the request param token.
+    // The same account checks as for issuing a key in user/key.js.
+    if (!aclUser.verified || !aclUser.approved) {
+      return new Error('Account is not verified or approved.');
+    }
+
+    // A cookie which was signed for an API key request below is not the stored key.
+    const keyCookie = !req.params.token && user.from_token;
+
+    // The key has been revoked.
+    if (!aclUser.api) {
+      return new Error('API Key mismatch.');
+    }
+
+    // The cookie must have been issued for the stored key.
+    if (keyCookie && user.api_key !== keyDigest(aclUser.api)) {
+      return new Error('API Key mismatch.');
+    }
+
+    // API keys do not expire.
+    // The stored key must match the request param token, or a key sent as the cookie.
+    if (
+      !keyCookie &&
+      aclUser.api !== (req.params.token || req.cookies?.[xyzEnv.TITLE])
+    ) {
       return new Error('API Key mismatch.');
     }
   }
+
+  // A parameter token is required for a token user and its cookie.
+  if (!req.params.token) return;
 
   // Token access must not have admin rights.
   delete user.admin;
@@ -178,16 +203,43 @@ async function checkParamToken(req, res, user) {
 
   // Check whether the token matches cookie.
   if (req.cookies?.[xyzEnv.TITLE] !== req.params.token) {
+    const payload = { ...user, ...jwtClaims() };
+
+    const options = { algorithm: xyzEnv.SECRET_ALGORITHM };
+
+    // A token without expiry, eg. an API key, must not issue a cookie without expiry.
+    // The iat of the token is dropped to sign the cookie expiry from now.
+    if (!user.exp) {
+      delete payload.iat;
+      options.expiresIn = xyzEnv.COOKIE_TTL;
+    }
+
+    // Bind the cookie to the API key, so changing or revoking the key invalidates the cookie.
+    if (user.api) {
+      payload.api_key = keyDigest(req.params.token);
+    }
+
     // Create and assign a new cookie for the user.
-    const cookie = jwt.sign({ ...user, ...jwtClaims() }, xyzEnv.SECRET, {
-      algorithm: xyzEnv.SECRET_ALGORITHM,
-    });
+    const cookie = jwt.sign(payload, xyzEnv.SECRET, options);
 
     res.setHeader(
       'Set-Cookie',
       `${xyzEnv.TITLE}=${cookie}; Max-Age=${(user.exp && user.exp - user.iat) || xyzEnv.COOKIE_TTL}; ${xyzEnv.COOKIE_PROPS}`,
     );
   }
+}
+
+/**
+@function keyDigest
+
+@description
+Returns the SHA-256 digest of an API key. The digest is signed into the cookie issued for an API key request to bind the cookie to the key. The digest does not reveal the key.
+
+@param {string} key API key.
+@returns {string} base64url digest.
+*/
+function keyDigest(key) {
+  return createHash('sha256').update(key).digest('base64url');
 }
 
 /**

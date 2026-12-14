@@ -46,6 +46,8 @@ The `xyzEnv.COOKIE_TTL` will be set as time to life for the cookie set on the re
 
 The token user will be sent back to the client.
 
+A cookie with an `api` claim, ie. an API key or the cookie issued for an API key request, is not renewed. The cookie is cleared with a 401, so revoking or changing the key cannot be bypassed by a renewed session cookie.
+
 @param {req} req HTTP request.
 @param {res} res HTTP response.
 @property {Object} [req.cookies] The request cookies object.
@@ -89,6 +91,19 @@ export default async function cookie(req, res) {
           .setHeader('Content-Type', 'plain/text')
           .send('Invalid token');
       }
+
+      // An API key, or the cookie issued for it, must not be renewed as a session cookie. The renewed cookie would not carry the api claim, and revoking or changing the key would not invalidate it.
+      if (payload.api) {
+        res.setHeader(
+          'Set-Cookie',
+          `${xyzEnv.TITLE}=null; Max-Age=0; ${xyzEnv.COOKIE_PROPS}`,
+        );
+        return res
+          .status(401)
+          .setHeader('Content-Type', 'plain/text')
+          .send('An API key cookie cannot be renewed');
+      }
+
       // Get updated user credentials from ACL
       const rows = await acl(
         `
