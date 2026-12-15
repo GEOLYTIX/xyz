@@ -72,9 +72,11 @@ holds the feature styles a layer uses:
   (`zIndex` Infinity); its `scale` becomes `highlightScale`.
 - `selected` replaces the whole style, including theme and label, of
   features whose location is open.
-- `cluster` applies to features which stand for several locations. It
-  defaults to a dot icon with `clusterScale` 1, which grows the icon with the
-  cluster size, or with its natural log with `logScale`.[^featurestyle]
+- `cluster` applies to features which stand for several locations: a dot by
+  default, whatever the default icon. Its `clusterScale` (1) grows the icon to
+  `1 + clusterScale × size / max_size`, the largest cluster size; `logScale`
+  to `ln(clusterScale) × ln(size) / ln(max_size)`, which draws small clusters
+  smaller than a location.[^featurestyle]
 - `opacity` sets the opacity of the whole layer, 0 to 1; 0 is treated as 1.
 - `cache` reuses the style computed for a feature; highlight, theme and label
   changes are then not drawn until the features are reloaded.
