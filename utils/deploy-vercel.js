@@ -25,9 +25,14 @@ if (!['production', 'preview'].includes(environment)) {
   process.exit(1);
 }
 
-// The MAPP and MAPP.UI bundles are gitignored and must be built before
+// The MAPP and MAPP.UI bundles, and the vendor libraries are gitignored and must be built before
 // public/** is uploaded with the deployment.
-runPnpm(['build', '--filter=@geolytix/mapp', '--filter=@geolytix/mapp-ui']);
+runPnpm([
+  'build',
+  '--filter=@geolytix/mapp',
+  '--filter=@geolytix/mapp-ui',
+  '--filter=@geolytix/xyz-vendor',
+]);
 
 const key = generateVarlockKey();
 

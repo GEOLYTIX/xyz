@@ -23,6 +23,9 @@ public/js/lib/
 public/css/mapp.css
 public/css/ui.css
 
+# The third party libraries built by packages/vendor, committed with the MAPP build output
+public/vendor/
+
 # The @geolytix/mapp npm package build, the packed tarball, and the installed package and local registry of the package test
 apps/mapp/dist/
 apps/mapp/.pack/

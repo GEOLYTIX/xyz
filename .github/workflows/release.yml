@@ -108,7 +108,7 @@ jobs:
 
       - name: Build MAPP and MAPP.UI bundles
         if: steps.version.outputs.build == 'true'
-        run: pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui --force
+        run: pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui --filter=@geolytix/xyz-vendor --force
 
       # The tag is pushed atomically with main, so a tag always points at a
       # commit on main which contains the bundles.
@@ -118,7 +118,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           EXISTS: ${{ steps.version.outputs.exists }}
         run: |
-          git add --force public/js/lib public/css/mapp.css public/css/ui.css
+          git add --force public/vendor public/js/lib public/css/mapp.css public/css/ui.css
           git commit -m "Build $TAG"
           refs=("HEAD:refs/heads/main")
           if [ "$EXISTS" != "true" ]; then
@@ -159,7 +159,7 @@ jobs:
           fi
           git switch --detach origin/patch
           git merge --no-commit --no-ff "$main_sha" || true
-          git rm -r --cached --ignore-unmatch --quiet public/js/lib public/css/mapp.css public/css/ui.css
+          git rm -r --cached --ignore-unmatch --quiet public/vendor public/js/lib public/css/mapp.css public/css/ui.css
           git diff --name-only --diff-filter=U -- release-notes | while read -r file; do
             git checkout "$main_sha" -- "$file"
           done

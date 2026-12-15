@@ -92,6 +92,7 @@ The process.ENV object holds configuration provided to the node process from the
 @property {String} [WORKSPACE_AGE] The [workspace/cache module]{@link module:/mod/workspace/cache} flashes the workspace cache after the WORKSPACE_AGE is reached.
 @property {String} [PROVIDER_CONCURRENCY='12'] The [provider/getSrc module]{@link module:/provider/getSrc} limits the number of concurrent source provider requests to the PROVIDER_CONCURRENCY.
 @property {String} [PROVIDER_TIMEOUT='30000'] The [provider/getSrc module]{@link module:/provider/getSrc} aborts a fetch based source provider request after the PROVIDER_TIMEOUT in milliseconds, so a source host which does not respond releases its provider request slot.
+@property {String} [VENDOR_ASSETS] Set VENDOR_ASSETS=true to load third party libraries from /public/vendor instead of public CDNs. The [vendorAssets module]{@link module:/utils/vendorAssets} will replace the URLs in views.
 @property {String} [CUSTOM_TEMPLATES] The [workspace/cache module]{@link module:/mod/workspace/cache} caches templates defined as a src in the CUSTOM_TEMPLATES xyzEnv.
 @property {String} [TRANSPORT_EMAIL] The email used to send emails in the [utils/mailer module]{@link module:/utils/mailer} module.
 @property {String} [TRANSPORT_PASSWORD] The password used to authenticate in the [utils/mailer module]{@link module:/utils/mailer} module.

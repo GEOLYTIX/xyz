@@ -16,3 +16,6 @@ apps/xyz/tests
 # Vercel never installs PGlite or the PostGIS extension.
 packages/devdb
 packages/testhost
+
+# Only the build output in public/vendor is deployed.
+packages/vendor

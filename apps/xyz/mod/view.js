@@ -8,12 +8,14 @@ View templates maybe localised and must be requested from the languageTemplates 
 @requires /utils/logger
 @requires /utils/languageTemplates
 @requires /utils/processEnv
+@requires /utils/vendorAssets
 
 @module /view
 */
 
 import languageTemplates from './utils/languageTemplates.js';
 import logger from './utils/logger.js';
+import vendorAssets from './utils/vendorAssets.js';
 
 /**
 @function view
@@ -27,6 +29,8 @@ Only string values with whitelisted characters can be substituted in view templa
 The optional params.msg string property may have a languageTemplate which should be assigned to the params string before the substitution of template variables.
 
 The view [template] is a HTML string. Template variables defined within a set of brackets `{{var}}` will be substituted with params property values before the view string is sent from the HTTP Response object.
+
+Third party library URLs in the view are replaced by the [vendorAssets]{@link module:/utils/vendorAssets} method if configured.
 
 @param {req} req HTTP request.
 @param {res} res HTTP response.
@@ -93,5 +97,5 @@ export default async function view(req, res) {
     },
   );
 
-  res.send(view);
+  res.send(vendorAssets(view));
 }

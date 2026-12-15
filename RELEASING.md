@@ -3,7 +3,7 @@
 Merging a version bump into `main` releases it. The [release workflow](./.github/workflows/release.yml) runs on every push to `main`. For a version which has no tag yet it:
 
 1. runs the tests,
-2. builds the MAPP and MAPP.UI bundles into `public/js/lib`, `public/css/mapp.css` and `public/css/ui.css`,
+2. builds the MAPP and MAPP.UI bundles into `public/js/lib`, `public/css/mapp.css` and `public/css/ui.css`, and the third party libraries into `public/vendor`,
 3. commits the bundles on top of `main` in a `Build <tag>` commit,
 4. tags that commit and pushes `main` and the tag together,
 5. creates a GitHub release using `release-notes/<tag>.md`,
@@ -58,7 +58,7 @@ pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui
 git status --short
 ```
 
-Stop and resolve any failures. The local build only checks that the bundles build. A branch from `main` tracks the bundles, so discard the rebuilt files before committing: `git restore public/js/lib public/css/mapp.css public/css/ui.css`. The workflow commits the release build.
+Stop and resolve any failures. The local build only checks that the bundles build. A branch from `main` tracks the bundles, so discard the rebuilt files before committing: `git restore public/vendor public/js/lib public/css/mapp.css public/css/ui.css`. The workflow commits the release build.
 
 ```bash
 git add package.json README.md apps/mapp/lib/mapp.mjs apps/mapp/package.json release-notes/v5.0.3.md
@@ -90,7 +90,7 @@ git switch patch
 git pull --ff-only origin patch
 git fetch origin main
 git merge --no-commit origin/main
-git rm -r --cached --ignore-unmatch --quiet public/js/lib public/css/mapp.css public/css/ui.css
+git rm -r --cached --ignore-unmatch --quiet public/vendor public/js/lib public/css/mapp.css public/css/ui.css
 git checkout origin/main -- release-notes
 git status --short
 git commit -m "Merge main into patch"

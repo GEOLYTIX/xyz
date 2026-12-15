@@ -6,8 +6,10 @@ packages:
   - apps/xyz
   - packages/devdb
   - packages/testhost
+  - packages/vendor
 allowBuilds:
   bcrypt: true
+  core-js: false
   esbuild: true
 catalog:
   "@aws-sdk/client-s3": ^3.691.0

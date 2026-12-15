@@ -78,14 +78,14 @@ pnpm deploy:vercel --env=production                      # rotates the key
 pnpm deploy:vercel --env=preview --varlock-env=staging   # APP_ENV differs
 ```
 
-`pnpm deploy:vercel` builds the bundles, generates a key, freezes the blob
+`pnpm deploy:vercel` builds the bundles and the vendor libraries, generates a key, freezes the blob
 with it, stores the key in the target environment, then deploys; the key must
 exist before the blob is frozen.[^scripts] Vercel CLI flags such as `--scope`,
 `--token`, `--local-config` and `--force` pass through. To keep the existing
 key, set `_VARLOCK_ENV_KEY` locally and in the project, then:
 
 ```bash
-pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui
+pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui --filter=@geolytix/xyz-vendor
 pnpm freeze-env --env=production
 vercel --prod
 ```
@@ -117,7 +117,7 @@ A deploying workflow builds the bundles, freezes the blob, and deploys:
 
 ```yaml
 - run: pnpm install --ignore-scripts
-- run: pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui
+- run: pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui --filter=@geolytix/xyz-vendor
 - run: pnpm freeze-env --env=production
   env:
     _VARLOCK_ENV_KEY: ${{ secrets.VARLOCK_ENV_KEY }}

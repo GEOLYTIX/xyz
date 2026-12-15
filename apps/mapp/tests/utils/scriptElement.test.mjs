@@ -57,6 +57,23 @@ describe('utils/scriptElement', () => {
     expect(globalThis.scriptElementCount).toBe(1);
   });
 
+  it('resolves a third party src with the import map of the document', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    const src = 'https://cdn.example.com/script-element.js';
+    const local = blobUrl('globalThis.scriptElementMapped = true;');
+
+    const importMap = document.createElement('script');
+    importMap.type = 'importmap';
+    importMap.textContent = JSON.stringify({ imports: { [src]: local } });
+    document.head.append(importMap);
+
+    await scriptElement(src, 'text/javascript');
+
+    expect(globalThis.scriptElementMapped).toBe(true);
+    expect(document.head.querySelector(`script[src="${local}"]`)).toBeTruthy();
+  });
+
   it('rejects with the error event of a script which fails to load', async () => {
     const src = blobUrl('');
 

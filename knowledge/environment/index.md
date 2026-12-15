@@ -4,7 +4,7 @@
 - [TRUSTED_RETURN_HOSTS](trusted-return-hosts.md) - Origin allowlist for absolute redirects after login.
 - [Session token claims](jwt-claims.md) - JWT_TYPE, JWT_ISSUER and JWT_AUDIENCE.
 - [Telemetry](telemetry.md) - OTEL_* tracing configuration.
-- [Server](server.md) - PORT, DIR, ALIAS, XYZ_CWD, APP_ENV and the rate limit.
+- [Server](server.md) - PORT, DIR, ALIAS, XYZ_CWD, APP_ENV, VENDOR_ASSETS for networks which block public CDNs, and the rate limit.
 - [Databases](databases.md) - DBS_* connections, STATEMENT_TIMEOUT and RETRY_LIMIT.
 - [Access control list](access-control.md) - PRIVATE or PUBLIC ACL connection, AUTH_PATH and LEGACY_ROLES and LOCATION_WRITES; start here to add users.
 - [User accounts](user-accounts.md) - USER_SESSION, FAILED_ATTEMPTS, APPROVAL_EXPIRY, USER_DOMAINS and PASSWORD_REGEXP rules.

@@ -1,0 +1,34 @@
+{
+  "name": "@geolytix/xyz-vendor",
+  "description": "Builds same-origin copies of the third party libraries which views and plugins load from public CDNs. Never deployed, only the build output is.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@fontsource/fira-sans-extra-condensed": "5.2.7",
+    "@googlemaps/js-api-loader": "1.16.10",
+    "@mapbox/mapbox-gl-rtl-text": "0.3.0",
+    "chart.js": "4.5.1",
+    "chartjs-plugin-annotation": "3.1.0",
+    "chartjs-plugin-datalabels": "2.2.0",
+    "chartjs-plugin-zoom": "2.2.0",
+    "convert": "4.14.1",
+    "h3-js": "4.4.0",
+    "lit": "2.8.0",
+    "lit-html": "2.8.0",
+    "maplibre-gl": "5.23.0",
+    "modern-screenshot": "4.7.0",
+    "ol": "catalog:",
+    "ol-mapbox-style": "13.4.0",
+    "posthog-js": "1.415.3",
+    "proj4": "2.9.0",
+    "simple-statistics": "7.8.8",
+    "tabulator-tables": "6.7.1",
+    "tabulator-tables-6.3.1": "npm:tabulator-tables@6.3.1",
+    "vanilla-jsoneditor": "3.3.1",
+    "vite": "catalog:"
+  }
+}

@@ -70,6 +70,10 @@ The values `true`, `false` and `null` are parsed into non-strings, and
 `[a,b]` into arrays, so these are removed too.[^params] The user is never a
 param; the browser requests it from `/api/user/cookie`.
 
+With [VENDOR_ASSETS](../environment/server.md#third-party-libraries) enabled, the CDN
+URLs of known libraries in the view are replaced with same-origin copies, and an
+import map is added to the start of the `<head>`.
+
 ## Flow
 
 `router.js` → `validateRequestParams.js` (query into params, `language`

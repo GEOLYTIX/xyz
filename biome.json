@@ -18,6 +18,7 @@
     "includes": [
       "**",
       "!**/public/js/**/*",
+      "!**/public/vendor/**/*",
       "!**/public/css/mapp.css",
       "!**/public/css/mapp.css",
       "!**/public/css/ui.css",

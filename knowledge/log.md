@@ -1,5 +1,10 @@
 # Knowledge changes
 
+## 2026-12-15
+
+- [Server](environment/server.md): `VENDOR_ASSETS=true` serves third party
+  libraries from `public/vendor` instead of public CDNs.
+
 ## 2026-12-09
 
 - [Map interactions and locations](plugins/interactions.md) is split from

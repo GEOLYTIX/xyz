@@ -45,6 +45,7 @@ layout (`lib/`, `api/`, `mod/`, root `express.js`) is gone; see
 | `@geolytix/xyz-saml-app` | [apps/saml](../../apps/saml) | XYZ with the optional SAML routes. |
 | `@geolytix/xyz-devdb` | [packages/devdb](../../packages/devdb) | In-memory PGlite PostGIS database for tests and examples. |
 | `@geolytix/xyz-testhost` | [packages/testhost](../../packages/testhost) | Local XYZ host with the devdb, for browser tests and test views. |
+| `@geolytix/xyz-vendor` | [packages/vendor](../../packages/vendor) | Builds same-origin copies of third party libraries for [VENDOR_ASSETS](../environment/server.md#third-party-libraries). |
 
 Other root directories:
 
@@ -119,6 +120,7 @@ The root scripts are the entry points: `pnpm dev`, `pnpm build`, `pnpm test`,
 | --- | --- |
 | `@geolytix/mapp` | `apps/mapp/dist/mapp.js`, `mapp.css` (npm package), copied to `public/js/lib` and `public/css` |
 | `@geolytix/mapp-ui` | `public/js/lib/ui.js`, `public/css/ui.css` |
+| `@geolytix/xyz-vendor` | `public/vendor`, emptied by each build |
 | XYZ | none; it runs from source |
 
 - Both library builds write into `public/js/lib` without emptying it, so one
@@ -127,7 +129,7 @@ The root scripts are the entry points: `pnpm dev`, `pnpm build`, `pnpm test`,
   the release tag only, so a release checkout is deployable without a
   build.[^gitignore] Don't commit them on a development branch.
 - [.vercelignore](../../.vercelignore) excludes the library sources, the XYZ
-  tests, devdb and testhost from a Vercel deployment. A deployment of `main`
+  tests, devdb, testhost and vendor packages from a Vercel deployment. A deployment of `main`
   or a release tag serves the committed bundles; a development branch must be
   built first.[^vercelignore] See
   [Release builds](../deployment/release-builds.md) for the release workflow.

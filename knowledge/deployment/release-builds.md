@@ -41,10 +41,14 @@ the files: MAPP builds the npm package into `apps/mapp/dist` and copies
 The MAPP build ends with `scripts/copyPublic.mjs`, which copies the bundle
 from `dist` into `public`.[^copy] The UI build writes to `public/js/lib`
 without emptying it, so each build keeps the other's bundle.[^ui-vite]
+`@geolytix/xyz-vendor` writes the libraries for
+[VENDOR_ASSETS](../environment/server.md#third-party-libraries) into
+`public/vendor`. They are gitignored and released like the bundles.
 
 ```bash
 pnpm build                                                  # all packages
 pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui
+pnpm build --filter=@geolytix/xyz-vendor
 ```
 
 `--filter=@geolytix/mapp` alone does not build MAPP.UI. The XYZ views load

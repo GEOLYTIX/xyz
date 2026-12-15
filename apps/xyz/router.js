@@ -11,7 +11,7 @@ Creates an express router object with base xyz endpoints.
 
 @module router
 */
-import { resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import cors from './mod/middleware/cors.js';
@@ -71,11 +71,21 @@ function createRouter(middleWare = []) {
     next();
   });
 
+  const vendorDir = join(publicDir, 'vendor') + sep;
+
   const staticOptions = {
     redirect: false,
     setHeaders(res, path) {
       if (disableStaticAssetCache && /\/css\/.*\.(css|woff2)$/.test(path)) {
         res.setHeader('Cache-Control', 'no-store');
+      }
+
+      // The paths of vendor files are versioned or hashed. s-maxage stores the files in the Vercel CDN, so that the function is not invoked for each client.
+      if (path.startsWith(vendorDir) && !path.endsWith('manifest.json')) {
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=31536000, s-maxage=31536000, immutable',
+        );
       }
     },
   };

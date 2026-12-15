@@ -37,8 +37,12 @@ export default async function maplibre(layer) {
 
     MaplibreGL = mod;
 
+    const rtlPlugin =
+      'https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.min.js';
+
     MaplibreGL.setRTLTextPlugin(
-      'https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.min.js',
+      // The worker does not have access to the import map of the document.
+      import.meta.resolve?.(rtlPlugin) ?? rtlPlugin,
       true, // Lazy load the plugin
     );
   }

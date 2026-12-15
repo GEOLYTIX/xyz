@@ -1,16 +1,18 @@
 ---
 type: Environment Variable
 title: Server
-description: PORT, DIR, ALIAS, XYZ_CWD, APP_ENV and the rate limit configure how the XYZ API is served.
+description: PORT, DIR, ALIAS, XYZ_CWD, APP_ENV, VENDOR_ASSETS and the rate limit configure how the XYZ API is served.
 resource: ../../apps/xyz/router.js
 tags: [xyz, environment, server, deployment]
 status: draft
-x-xyz-variables: [PORT, DIR, ALIAS, XYZ_CWD, APP_ENV, RATE_LIMIT, RATE_LIMIT_WINDOW]
+x-xyz-variables: [PORT, DIR, ALIAS, XYZ_CWD, APP_ENV, VENDOR_ASSETS, RATE_LIMIT, RATE_LIMIT_WINDOW]
 sources:
   - resource: ../../apps/xyz/router.js
   - resource: ../../apps/xyz/server.js
   - resource: ../../apps/xyz/mod/utils/processEnv.js
   - resource: ../../apps/xyz/mod/utils/reqHost.js
+  - resource: ../../apps/xyz/mod/utils/vendorAssets.js
+  - resource: ../../packages/vendor/vendor.mjs
   - resource: ../../apps/xyz/mod/middleware/rootRedirect.js
   - resource: ../../apps/xyz/tests/mod/utils/processEnv.test.mjs
 ---
@@ -23,6 +25,7 @@ sources:
 | `ALIAS` | request host | Public host name used to build absolute URLs. |
 | `XYZ_CWD` | repository root | Directory for local files and keys. |
 | `APP_ENV` | none | Deployment environment name, eg. `development`. |
+| `VENDOR_ASSETS` | none | `true` serves third party libraries from `public/vendor`. |
 | `RATE_LIMIT` | `1000` | Requests per window per client. |
 | `RATE_LIMIT_WINDOW` | `60000` | Rate limit window in milliseconds. |
 
@@ -58,3 +61,24 @@ The rate limit applies to every request through the router, including static
 files, with standard `RateLimit` response headers. It counts per `req.ip`.
 XYZ does not set the Express `trust proxy` option, so behind a proxy which
 Express does not trust, all clients may share one limit.
+
+## Third party libraries
+
+Views, MAPP and plugins load libraries from public CDNs, eg. Openlayers from
+`cdn.jsdelivr.net` and Chart.js from `esm.sh`. Set `VENDOR_ASSETS=true` when the
+network of a client blocks these hosts. The view API then replaces the CDN URLs
+in a view with copies in `public/vendor`, and adds an import map which redirects
+the imports of MAPP and plugins, so plugins do not need to change.
+
+Build the copies with `pnpm build --filter=@geolytix/xyz-vendor`;
+`pnpm deploy:vercel` includes the build. They are sent as immutable with
+`s-maxage`, so the Vercel CDN stores them.
+
+- Only the exact URLs in `packages/vendor/vendor.mjs` are redirected. Add the
+  URL there, and the version in its `package.json`, when a plugin or view
+  requests another library or version. An unlisted URL still loads from the CDN.
+- An import map only applies to module imports. Load a script with
+  `mapp.utils.scriptElement()`, and resolve a stylesheet URL with
+  `import.meta.resolve(url)`.
+- Google Maps must be loaded from `maps.googleapis.com`, and API requests, tiles
+  and icons are not redirected.
