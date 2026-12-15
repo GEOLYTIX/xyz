@@ -1,5 +1,16 @@
 # Knowledge changes
 
+## 2026-12-15
+
+- [Layer cluster](workspace/layer/cluster.md) relates the cluster `distance`
+  to the rendered icon size: Openlayers draws clusters closer than
+  `distance`, so set it to about twice the icon diameter. The example is
+  rendered by a MAPP library test which checks that every cluster is
+  selectable at its pixel (#3218).
+- [Feature styles](workspace/layer/style/feature-style.md) gives the
+  `clusterScale` and `logScale` formulas; with `logScale` small clusters are
+  drawn smaller than a location.
+
 ## 2026-12-09
 
 - [Map interactions and locations](plugins/interactions.md) is split from
