@@ -1,6 +1,6 @@
 {
   "name": "@geolytix/mapp",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "Interactive Openlayers mapviews with layers and locations from an XYZ API.",
   "keywords": [
     "geolytix",
