@@ -8,12 +8,14 @@ A new token may not be requested from a user authenticated by a token.
 Token authentication will never provide admin access.
 
 @requires jsonwebtoken
+@requires module:/user/jwtClaims
 @requires module:/utils/processEnv
 
 @module /user/token
 */
 
 import jwt from 'jsonwebtoken';
+import jwtClaims from './jwtClaims.js';
 
 /**
 @function userToken
@@ -22,6 +24,8 @@ import jwt from 'jsonwebtoken';
 The `/api/user/token` endpoint requests a jsonwebtoken for the user object.
 
 The encoded user token expires in 8hours and does not carry admin rights.
+
+The token is signed with the current [jwtClaims]{@link module:/user/jwtClaims} and `typ: 'token'`. These replace the `typ`, `iss` and `aud` claims the user inherits from the session cookie, so a service verifying the token can tell it from a session cookie.
 
 @param {req} req HTTP request.
 @param {res} res HTTP response.
@@ -47,7 +51,7 @@ export default async function userToken(req, res) {
 
   req.params.expiresin ??= '8hr';
 
-  const token = jwt.sign(req.params.user, xyzEnv.SECRET, {
+  const token = jwt.sign({ ...user, ...jwtClaims('token') }, xyzEnv.SECRET, {
     expiresIn: req.params.expiresin,
     algorithm: xyzEnv.SECRET_ALGORITHM,
   });

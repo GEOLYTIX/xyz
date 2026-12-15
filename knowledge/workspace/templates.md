@@ -7,10 +7,10 @@ tags: [workspace, template, query, xyz, security]
 status: draft
 x-xyz-keys:
   - { key: workspace.templates, type: object }
-  - { key: workspace.templates.*, type: object, open: true, description: A template; its content is a partial layer, locale or query and not closed. }
-  - { key: workspace.templates.*.src, type: string }
-  - { key: workspace.templates.*.template, type: string }
-  - { key: workspace.templates.*.module, type: boolean, requires: [workspace.templates.*.src] }
+  - { key: workspace.templates.*, type: object, open: true, description: 'A template; its content is a partial layer, locale or query and not closed.' }
+  - { key: workspace.templates.*.src, type: string, required: { when: { workspace.templates.*.module: [true] } } }
+  - { key: workspace.templates.*.template, type: [string, object], description: "SQL or HTML of a query or view template; in a layer or locale template, an object is an inline query template." }
+  - { key: workspace.templates.*.module, type: boolean }
   - { key: workspace.templates.*.dbs, type: string }
   - { key: workspace.templates.*.admin, type: boolean }
   - { key: workspace.templates.*.layer, type: boolean }
@@ -18,10 +18,24 @@ x-xyz-keys:
   - { key: workspace.templates.*.statement_timeout, type: integer }
   - { key: workspace.templates.*.include_props, type: array }
   - { key: workspace.templates.*.exclude_props, type: array }
-  - { key: layer.template, type: [string, object] }
+  - { key: layer.template, type: [string, object], open: true, description: "A template key, or an inline template object merged under the layer." }
+  - { key: layer.template.key, type: string }
+  - { key: layer.template.src, type: string }
+  - { key: layer.template.role, type: string }
+  - { key: layer.template.include_props, type: array }
+  - { key: layer.template.exclude_props, type: array }
   - { key: layer.templates, type: array }
+  - { key: layer.include_props, type: array, description: "Keys the templates of the layer contribute, unless a template has its own include_props." }
+  - { key: layer.exclude_props, type: array, description: "Keys removed from the templates of the layer, unless a template has its own exclude_props." }
+  - { key: "layer.templates[]", type: [string, object], open: true, description: "A template key, or an inline template object merged in order." }
+  - { key: "layer.templates[].src", type: string }
+  - { key: "layer.templates[].role", type: string }
+  - { key: "layer.templates[].include_props", type: array }
+  - { key: "layer.templates[].exclude_props", type: array }
   - { key: locale.template, type: [string, object] }
   - { key: locale.templates, type: array }
+  - { key: locale.include_props, type: array }
+  - { key: locale.exclude_props, type: array }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Templates-%5BWorkspace%5D/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -54,17 +68,26 @@ always available; `CUSTOM_TEMPLATES` adds more.[^gettemplate]
 `src` loads a template when it is first used: `https:` from a URL, `file:`
 from the `XYZ_CWD` directory, `cloudfront:` and signer prefixes from their
 providers. `${NAME}` in a src is replaced by the `SRC_NAME` environment
-variable. `module: true` compiles a JavaScript module from the src. An
-unreachable src adds an error to the composed object.
+variable. `module: true` compiles a JavaScript module from the src, so it requires
+one. An unreachable src adds an error to the composed object.
 
 ## Composition
 
 `layer.template` names a template, or is an object with a `key`, which the
 layer is merged into; the layer's own keys win. `templates` lists more
 templates merged into the layer in order. Locales compose the same way.[^compose]
-`include_props` and `exclude_props` limit which keys a template contributes.
-A template with a `role` is only merged for users with that role; see
-[roles](roles.md).
+`template` and `templates` items may also be inline template objects, eg.
+with a `src`. `include_props` and `exclude_props` of a template limit which
+keys it contributes. Set on the layer or locale, they apply to each template
+without its own array, nested templates included, but not to role objects in
+a `roles` object. They never remove a template's `role` or `roles`, which gate
+it; `include_props` keeps its `templates`, whose items are filtered in turn.
+A template with a `role` is only merged for users with that role; see [roles](roles.md).
+
+Inside a template or a nested object, a `template` object with a `key` is an
+inline query template. It is added to `workspace.templates` only when a
+sibling property names its key, eg. `"query": "my_query"`; otherwise it is
+not registered, and composition adds a warning.[^compose]
 
 ## Query templates
 
@@ -79,10 +102,9 @@ connection; `admin` requires an admin user, and `layer` a layer param;
 - `${...}` is written into the SQL. Use `%{...}` for any value a user can
   choose.
 - A template's role hides it from users without the role, silently.
-- The workspace schemas do not resolve templates. A layer whose `template` is
-  missing or incomplete passes them, and is dropped or fails when XYZ composes
-  the locale. Template contents are not checked; test the composed workspace
-  with the admin-only `/api/workspace/test`.
+- The schemas leave template contents open, since a template may be a
+  fragment of any kind; only the composed layer or locale is checked. Test a
+  deployment's composed workspace with the admin-only `/api/workspace/test`.
 
 # Examples
 

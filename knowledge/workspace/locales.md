@@ -58,6 +58,10 @@ array whose items are all in the existing array replaces it, eg. to reorder
 or shorten it; otherwise the whole array is appended to the existing one.
 
 - `locale.layers` maps layer keys to layers; see [layer keys](layer/index.md).
+  A locale request with `layers` composes all layers concurrently and returns
+  them as an array in the order of the layer keys, without the layers the
+  user may not access. Layer composition must therefore not depend on another
+  layer of the locale being composed first.[^getlocale]
 - `locale.layer` is the default for every layer of the locale: each layer is
   merged into a clone of it.[^getlayer]
 - `locale.queryparams` are merged into each layer's `queryparams`.
@@ -68,7 +72,14 @@ or shorten it; otherwise the whole array is appended to the existing one.
 A request for several keys, eg. `locale=europe,france`, merges each following
 locale into the one before. `locale.locales` lists the template keys which
 can be nested into a locale. Roles of nested locales combine into a scope;
-see [roles](roles.md).
+see [roles](roles.md). Composition reads the keys into a new array and leaves
+the `locale` param unchanged, so a request still holds the requested locale
+after `getLocale` or `getLayer` returns.[^getlocale]
+
+The `locales` list, the nested locales list and the admin `compose`, `test`
+and `scopes` methods compose sibling locales concurrently, so a locale must
+not depend on another locale being composed first. The lists keep the order
+of the locale keys.
 
 ## Constraints
 

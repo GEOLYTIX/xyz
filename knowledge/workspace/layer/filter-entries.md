@@ -18,7 +18,7 @@ x-xyz-keys:
   - { key: entry.filter.field, type: string, description: Column to filter; defaults to entry.field. }
   - { key: entry.filter.label, type: string, description: Checkbox label of boolean and null filters. }
   - { key: entry.filter.meta, type: string, description: Text shown at the top of the filter card. }
-  - { key: entry.filter.leading_wildcard, type: boolean, description: A like filter matches anywhere in the value, not only at the start. }
+  - { key: entry.filter.leading_wildcard, type: boolean, description: 'A like filter matches anywhere in the value, not only at the start.' }
   - { key: entry.filter.in, type: array, description: Values offered by an in filter instead of the distinct values of the field. }
   - { key: entry.filter.ni, type: array, description: Values offered by a ni filter instead of the distinct values of the field. }
   - { key: entry.filter.dropdown, type: boolean, description: in and ni filters show a dropdown instead of checkboxes. }
@@ -28,7 +28,7 @@ x-xyz-keys:
   - { key: entry.filter.placeholder, type: string, description: Placeholder of the dropdown. }
   - { key: entry.filter.min, type: number, description: Fixed lower bound of a numeric or integer range; queried from the field when unset. }
   - { key: entry.filter.max, type: number, description: Fixed upper bound of a numeric or integer range; queried from the field when unset. }
-  - { key: entry.filter.step, type: number, description: Slider step; 1 for integer, 0.01 for numeric. }
+  - { key: entry.filter.step, type: number, description: 'Slider step; 1 for integer, 0.01 for numeric.' }
   - { key: entry.filter.prefix, type: string, description: Unit shown in the range labels. }
   - { key: entry.filter.suffix, type: string, description: Unit shown in the range labels when there is no prefix. }
   - { key: entry.filter.label_a, type: string, description: Label of the lower range input. }
@@ -47,6 +47,7 @@ sources:
   - id: panel
     resource: ../../../apps/ui/lib/layers/panels/filter.mjs
   - resource: ../../../apps/ui/lib/elements/dropdown.mjs
+  - resource: ../../../apps/xyz/mod/workspace/templates/distinct_values.js
   - resource: ../../../apps/ui/lib/elements/slider_ab.mjs
   - resource: ../../../apps/ui/lib/utils/histogram.mjs
   - resource: ../../../apps/ui/tests/layers/filters.test.mjs
@@ -78,8 +79,14 @@ needs `type`, or it is skipped with a warning, as is an unknown type.[^panel]
 ## Behaviour
 
 - `in` and `ni` without a value array query the distinct values of the field
-  with the `distinct_values` template, filtered by the other current filters.
-  A configured `in` or `ni` array is offered as is.[^filters]
+  with the `distinct_values` template, the zoom level geom and the client srid,
+  filtered by the other current filters and, with `layer.filter.viewport`, by
+  the viewport. A configured array is offered as is and never queried.[^filters]
+- Values are queried again on card creation or dropdown and searchbox focus,
+  only if the other filters, the viewport or the table changed; moving the
+  map queries nothing. A selected value missing from new values stays
+  selected in a dropdown. An empty dropdown or searchbox can still refresh;
+  checkboxes show no data and refresh with a new card.[^filters]
 - A range filter merges its entry, so `entry.min`, `max`, `step`, `prefix`
   and `suffix` apply unless the filter sets them. Bounds which are not set
   are queried with the `field_minmax` template. A range with configured
@@ -90,15 +97,14 @@ needs `type`, or it is skipped with a warning, as is an unknown type.[^panel]
 
 ## Pitfalls
 
-- With `layer.filter.viewport`, the queried minimum and maximum of the
-  viewport replace configured `min` and `max`.
+- `layer.filter.viewport`, also set by `layer.params.viewport`, replaces
+  configured `min` and `max` with the viewport minimum and maximum, and `in`
+  and `ni` cards offer only the values in the viewport.
 - The date filters compare epoch seconds; the column must be numeric epoch
   seconds for them to match.
 - `like` matches the start of the value; commas in the input are
   alternatives. `match` compares the full text, so `leading_wildcard` only
   helps `like`.
-- `minmax_query` is documented in older JSDoc but not read; the range always
-  queries `field_minmax`.
 
 # Examples
 

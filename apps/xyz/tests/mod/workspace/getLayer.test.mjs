@@ -134,11 +134,49 @@ describe('getLayer: ', async () => {
     expect(layer.locale_layer === true).toBeTruthy();
   });
 
+  it('exclude_props of the layer filter its template', async () => {
+    const layer = await getLayer({ layer: 'OSM_Layer' });
+    expect(layer.name).toBe('OSM');
+    expect(layer.display).toBe(true);
+    for (const prop of ['format', 'attribution', 'URI']) {
+      expect(Object.hasOwn(layer, prop)).toBe(false);
+    }
+  });
+
+  it('include_props of the layer filter its template', async () => {
+    const layer = await getLayer({ layer: 'OSM_Duplicate' });
+    expect(layer.name).toBe('OSM Duplicate');
+    expect(layer.display).toBe(true);
+    expect(layer.attribution).toBeTruthy();
+    expect(Object.hasOwn(layer, 'format')).toBe(false);
+  });
+
   it('template layer non existe', async () => {
     const params = {
       layer: 'bogus_template_layer',
     };
     const layer = await getLayer(params);
     expect(layer instanceof Error).toBeTruthy();
+  });
+
+  it.each([
+    ['a comma separated string', 'europe,UK_locale'],
+    ['an array of nested locale keys', ['europe', 'UK_locale']],
+  ])('does not modify the locale param: %s', async (_, localeParam) => {
+    const params = {
+      locale: localeParam,
+      layer: 'Scratch',
+      user: {
+        roles: ['europe', 'UK', 'scratch_role'],
+      },
+    };
+
+    const expected = structuredClone(localeParam);
+
+    const layer = await getLayer(params);
+
+    expect(layer.key).toBe('Scratch');
+    expect(params.locale).toBe(localeParam);
+    expect(params.locale).toEqual(expected);
   });
 });

@@ -11,6 +11,10 @@ sources:
   - resource: ../../utils/knowledge/examples.mjs
   - resource: ../../utils/knowledge/changed.mjs
   - resource: ../../utils/knowledge/files.mjs
+  - resource: ../../utils/knowledge/ajv.mjs
+  - resource: ../../utils/knowledge/ajv.test.mjs
+  - resource: ../../utils/knowledge/compose.mjs
+  - resource: ../../utils/knowledge/compose.test.mjs
   - resource: ../../utils/knowledge/validate.test.mjs
   - resource: ../../utils/knowledge/concepts.test.mjs
   - resource: ../../utils/knowledge/examples.test.mjs
@@ -30,7 +34,8 @@ other files. The checker fails on:
   `superseded_by`, `computation`, `executor.resource`, `attester.resource`,
   a bundle `license` path), and paths escaping the repository
 - path-like path field values without a `./`, `../` or `/` prefix
-- malformed `x-xyz-keys` entries, a workspace key owned by two concepts, a
+- malformed `x-xyz-keys` entries, including unknown fields, eg. the rest of
+  a value after an unquoted comma, a workspace key owned by two concepts, a
   `requires` or `required` key which no concept owns, a `required` rule naming
   a key which is not a sibling, and a `formats` value which is not a key of
   the MAPP format registry (`apps/mapp/lib/layer/format/_format.mjs`)
@@ -68,7 +73,12 @@ HTML links are not checked.
 `pnpm knowledge:changed --base <ref>` compares a branch with its merge base:
 it fails when a concept's `resource` changed but the concept did not, and
 warns when a module in its `sources` changed. A directory resource covers the
-files inside it. Deleting a resource counts as a change. It also compares the
+files inside it. Deleting a resource counts as a change. When the release
+version in the root `package.json` changed, as in a release pull request, a
+file whose every changed line only replaces that version, eg. `5.1.0` with
+`5.1.1`, does not count. Lines are compared within each diff hunk. Any other
+change in the file, a version which is part of a longer one such as `15.1.0`,
+`5.1.0-rc.1` or `5.1.0+build.1`, or a line moved to another hunk still counts. It also compares the
 concepts at the merge base with those on the branch: when a concept or its
 `resource` is deleted, a module which it described and which still exists
 must be described by another concept, or the check fails. A changed module
@@ -94,8 +104,36 @@ portal.
 
 The examples are API smoke tests. They run as an anonymous user, do not query
 `mvt`, `cluster` or tile layers, render nothing, and do not test roles,
-editing or dataview plugins. The schemas check a workspace before template
-composition, and `formats` and `requires` are not enforced.
+editing or dataview plugins. `requires` is an advisory annotation; a
+dependency the code fails on is a `required` rule with `with`. `formats` is
+only checked on composed layers, as a warning.
+
+The checker validates with Ajv 2020, a standard validator, so it enforces
+the schemas it publishes. It translates Ajv's errors into the messages above
+and walks the schema for keys no concept documents, since JSON Schema also
+reports a documented key as unevaluated next to an error. It does not report
+a requirement at any depth below a layer or locale with a `template` or
+`templates` key, which Ajv on its own does, whether or not the template
+supplies the key; composed validation, below, reports what it does not. Types,
+enums and undocumented keys are still checked; other template keys, eg. an
+entry's or the workspace registry, exempt nothing. `pnpm knowledge:test`
+checks that the translation and walk preserve Ajv's verdict on the test
+workspaces, examples, combined workspace, their locales and layers, and the
+unit fixtures. Pinned cases with an expected verdict and messages check the
+schema semantics, eg. mixed errors. Ajv rejects any unknown keyword other
+than the `x-xyz-*` annotations.
+
+Template objects stay open in the schemas, as a template is a fragment of
+any kind. `knowledge:check` composes the combined examples and the complete
+test workspaces (mapp, ui, testhost and public) offline with the XYZ API, as
+an admin user, and validates each composed locale and layer with every strict
+requirement, as MAPP receives it. Incomplete or undocumented keys after
+composition, layers or sources which fail to compose, and `err` entries are
+errors in the examples and warnings in the test workspaces; a key `formats`
+limits to another format is a warning. `fetch` rejects, `CUSTOM_TEMPLATES`
+and `SIGN_*` keys are not loaded, and no database is queried. Not checked:
+the partial XYZ test assets, remote sources, templates no object merges,
+query SQL, view HTML, and what a single role receives.
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:

@@ -13,6 +13,8 @@ The host starts an in-memory [devdb](../devdb/README.md) PGlite database and the
 
 The package is listed in `.vercelignore` like devdb and is never deployed.
 
+The host sets the `RATE_LIMIT` of the XYZ API to 1,000,000 requests per window. A test suite sends all its requests from one client, and the default limit of 1000 requests per minute would reject requests with HTTP 429 once a suite grows past it.
+
 ## Run
 
 ```bash

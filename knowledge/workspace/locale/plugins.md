@@ -78,6 +78,11 @@ that layer; see [layer display](../layer/display.md).
   deployment controls.
 - A locale key which is not a plugin is ignored, so a misspelt plugin key
   does nothing.
+- A plugin which starts its own map interaction, eg. a click to show a
+  streetview, calls `mapview.interactions.finish(retry)` before it assigns
+  `mapview.interaction`. It returns `false` while the user confirms to
+  discard a changed location geometry, and `retry` starts the plugin's
+  interaction once confirmed; see [plugin interactions](../../plugins/interactions.md).
 
 # Examples
 

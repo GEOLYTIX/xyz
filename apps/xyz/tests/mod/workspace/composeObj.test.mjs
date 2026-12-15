@@ -92,6 +92,211 @@ describe('composeObj', async () => {
     expect(Object.hasOwn(layer, 'style')).toBeTruthy();
   });
 
+  it('exclude_props of the object filter its template', async () => {
+    const obj = {
+      template: {
+        src: 'file:./tests/assets/layers/template_test/layer.json',
+      },
+      exclude_props: ['style', 'draw'],
+    };
+
+    const layer = await composeObj(obj);
+
+    expect(Object.hasOwn(layer, 'style')).toBeFalsy();
+    expect(Object.hasOwn(layer, 'draw')).toBeFalsy();
+    expect(layer.format).toBe('wkt');
+  });
+
+  it('include_props of the object filter its templates', async () => {
+    const obj = {
+      templates: [
+        { src: 'file:./tests/assets/layers/template_test/layer.json' },
+      ],
+      include_props: ['format', 'missing'],
+    };
+
+    const layer = await composeObj(obj);
+
+    expect(layer.format).toBe('wkt');
+    expect(Object.hasOwn(layer, 'style')).toBeFalsy();
+    // A listed property which the template does not have is not added.
+    expect(Object.hasOwn(layer, 'missing')).toBeFalsy();
+  });
+
+  it('include_props keep the role of a template in the templates array', async () => {
+    const obj = {
+      include_props: ['secret'],
+      templates: [{ role: 'analyst', secret: 'restricted' }],
+    };
+
+    const response = await composeObj(obj, { roles: [] });
+
+    expect(Object.hasOwn(response, 'secret')).toBe(false);
+
+    const analyst = await composeObj(
+      {
+        include_props: ['secret'],
+        templates: [{ role: 'analyst', secret: 'restricted' }],
+      },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('exclude_props keep the role of a prototype template', async () => {
+    const obj = {
+      exclude_props: ['role'],
+      template: { role: 'analyst', secret: 'restricted' },
+    };
+
+    const response = await composeObj(obj, { roles: [] });
+
+    expect(response instanceof Error).toBe(true);
+  });
+
+  it('include_props keep the roles of a template', async () => {
+    const template = () => ({
+      shared: 'open',
+      roles: { analyst: { secret: 'restricted' } },
+    });
+
+    const user = await composeObj(
+      { include_props: ['shared'], templates: [template()] },
+      { roles: [] },
+    );
+
+    expect(user.shared).toBe('open');
+    expect(Object.hasOwn(user, 'secret')).toBe(false);
+
+    const analyst = await composeObj(
+      { include_props: ['shared'], templates: [template()] },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('include_props of an object do not filter its own role objects', async () => {
+    const obj = () => ({
+      include_props: ['shared'],
+      templates: [{ shared: 'open', hidden: 'filtered' }],
+      roles: { analyst: { secret: 'restricted' } },
+    });
+
+    const analyst = await composeObj(obj(), { roles: ['analyst'] });
+
+    expect(analyst.shared).toBe('open');
+    expect(Object.hasOwn(analyst, 'hidden')).toBe(false);
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('exclude_props of an object do not filter its own role objects', async () => {
+    const analyst = await composeObj(
+      {
+        exclude_props: ['secret'],
+        templates: [{ shared: 'open', secret: 'filtered' }],
+        roles: { analyst: { secret: 'restricted' } },
+      },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.shared).toBe('open');
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('include_props of an object do not filter the role objects of its prototype', async () => {
+    const analyst = await composeObj(
+      {
+        include_props: ['shared'],
+        template: {
+          shared: 'open',
+          hidden: 'filtered',
+          roles: { analyst: { secret: 'restricted' } },
+        },
+      },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.shared).toBe('open');
+    expect(Object.hasOwn(analyst, 'hidden')).toBe(false);
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('exclude_props of an object filter the nested templates of its templates', async () => {
+    const layer = await composeObj({
+      exclude_props: ['draw'],
+      templates: [{ templates: [{ format: 'wkt', draw: { point: true } }] }],
+    });
+
+    expect(layer.format).toBe('wkt');
+    expect(Object.hasOwn(layer, 'draw')).toBe(false);
+  });
+
+  it('include_props of an object filter the nested templates of its templates', async () => {
+    const layer = await composeObj({
+      include_props: ['format'],
+      templates: [{ templates: [{ format: 'wkt', draw: { point: true } }] }],
+    });
+
+    expect(layer.format).toBe('wkt');
+    expect(Object.hasOwn(layer, 'draw')).toBe(false);
+  });
+
+  it('include_props of a template keep the nested templates of the template', async () => {
+    const layer = await composeObj({
+      templates: [
+        {
+          include_props: ['format'],
+          draw: { point: true },
+          templates: [{ table: 'nested' }],
+        },
+      ],
+    });
+
+    expect(Object.hasOwn(layer, 'draw')).toBe(false);
+    expect(layer.table).toBe('nested');
+  });
+
+  it('exclude_props of an object do not filter the role objects of a nested template', async () => {
+    const analyst = await composeObj(
+      {
+        exclude_props: ['secret'],
+        templates: [
+          {
+            templates: [
+              {
+                secret: 'filtered',
+                roles: { analyst: { secret: 'restricted' } },
+              },
+            ],
+          },
+        ],
+      },
+      { roles: ['analyst'] },
+    );
+
+    expect(analyst.secret).toBe('restricted');
+  });
+
+  it('a template flag which is not an object is not a query template', async () => {
+    const obj = {
+      infoj: [
+        { field: 'a', template: true },
+        { field: 'b', template: null },
+        { field: 'c', template: 'c' },
+      ],
+    };
+
+    const layer = await composeObj(obj);
+
+    expect(layer.infoj.map((entry) => entry.template)).toEqual([
+      true,
+      null,
+      'c',
+    ]);
+  });
+
   it('roles object without roles', async () => {
     const obj = {
       root: true,

@@ -326,6 +326,28 @@ describe('mapview interactions draw', () => {
     expect(lat).toBeCloseTo(51.5, 6);
   });
 
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the getFeature method read the current mapview.interaction, eg. a plugin interaction assigned without a finish.
+  it('gets the feature of its own interaction', async () => {
+    const view = await mapview();
+
+    view.interactions.draw({ type: 'Point', drawend: vi.fn(), srid: '4326' });
+
+    pointerClick(view, [400, 300]);
+
+    const draw = view.interaction;
+
+    // A plugin interaction is assigned without finishing the draw interaction.
+    view.interaction = { type: 'plugin' };
+
+    const [lng, lat] = draw.getFeature().geometry.coordinates;
+
+    expect(lng).toBeCloseTo(-0.1, 6);
+    expect(lat).toBeCloseTo(51.5, 6);
+
+    // Restore the draw interaction to be finished after the test.
+    view.interaction = draw;
+  });
+
   it('finishes the interaction on the escape key', async () => {
     const view = await mapview();
 
@@ -352,6 +374,28 @@ describe('mapview interactions draw', () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
+  // https://github.com/GEOLYTIX/xyz/pull/3180#discussion_r4790154200: the context menu popup is shown after a timeout. The escape key finishes and deletes the interaction before the timeout.
+  it('does not show the context menu if finished before the popup timeout', async () => {
+    const view = await mapview();
+
+    const callback = vi.fn();
+
+    view.interactions.draw({ type: 'Polygon', callback });
+
+    view.Map.renderSync();
+
+    drawPolygon(view);
+
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+
+    expect(callback).toHaveBeenCalledWith(undefined);
+
+    // Wait for the timeout of the context menu popup.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(view.popup()).toBeFalsy();
+  });
+
   it('removes the snap interaction on finish', async () => {
     const view = await mapview();
 
@@ -364,6 +408,26 @@ describe('mapview interactions draw', () => {
     view.interaction.finish();
 
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the finish method acts on its own interaction, not on the current mapview.interaction.
+  it('does not end the current interaction with a stale finish', async () => {
+    const view = await mapview();
+
+    view.interactions.draw({ type: 'Polygon' });
+
+    const staleFinish = view.interaction.finish;
+
+    // The new draw interaction finishes the first interaction.
+    view.interactions.draw({ type: 'Polygon' });
+
+    const current = view.interaction;
+
+    staleFinish();
+
+    expect(view.interaction).toBe(current);
+    expect(mapInteractions(view)).toContain(current.interaction);
+    expect(mapLayers(view)).toContain(current.Layer);
   });
 
   it('draws a polygon with real input', async () => {

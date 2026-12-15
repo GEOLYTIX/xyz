@@ -22,11 +22,12 @@ x-xyz-keys:
   - { key: entry.data, type: [object, array] }
   - { key: entry.cloudinary_folder, type: string }
   - { key: entry.max_size, type: integer }
+  - { key: entry.suffix_date, type: boolean, description: "An image upload appends @<timestamp> to its public_id unless suffix_date is false; without the suffix, uploads with the same file name overwrite each other." }
   - { key: entry.alert, type: string }
   - { key: entry.reload, type: boolean }
-  - { key: entry.min, type: number, description: Lower bound of numeric and integer entries, for editing and the range filter. }
-  - { key: entry.max, type: number, description: Upper bound of numeric and integer entries, for editing and the range filter. }
-  - { key: entry.step, type: number, description: Step of the range filter of numeric and integer entries; editing uses edit.step. }
+  - { key: entry.min, type: number, description: 'Lower bound of numeric and integer entries, for editing and the range filter.' }
+  - { key: entry.max, type: number, description: 'Upper bound of numeric and integer entries, for editing and the range filter.' }
+  - { key: entry.step, type: number, description: "Step of the range filter of numeric and integer entries, and the edit step unless edit.step is set." }
   - { key: entry.dynamic, type: boolean, description: A dataview or tab entry is recreated and updated each time its tab is shown. }
   - { key: entry.disabled, type: boolean, description: The tab of a tab or dataview entry is dimmed and inert; the display toggle of a layer entry is disabled. }
   - { key: entry.disableTabClose, type: boolean, description: The tab of a tab or dataview entry has no close button and no middle click close. }
@@ -41,11 +42,14 @@ sources:
   - resource: ../../../apps/ui/lib/locations/entries/query_button.mjs
   - resource: ../../../apps/ui/lib/locations/entries/cloudinary.mjs
   - resource: ../../../apps/ui/lib/locations/entries/numeric.mjs
+  - resource: ../../../apps/ui/lib/locations/entries/ping.mjs
   - resource: ../../../apps/ui/lib/locations/entries/tab.mjs
   - resource: ../../../apps/ui/lib/Tabview.mjs
   - resource: ../../../apps/ui/tests/locations/entries/_entries.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/layer.test.mjs
+  - resource: ../../../apps/ui/tests/locations/entries/ping.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/query_button.test.mjs
+  - resource: ../../../apps/ui/tests/locations/entries/cloudinary.test.mjs
 ---
 # Entry types
 
@@ -62,7 +66,7 @@ an error and is skipped.[^entries]
 | `title` | A heading row without value | `title`, `css_title` |
 | `key` | The layer name; toggles the layer | `hideLayer` |
 | `pin` | A marker at the location | `display`, `style`, `zIndex`, `srid`, `label` |
-| `geometry` | A geometry from a field, shown on the map | `display`, `style`, `srid`, `label`; see [editing](editing.md) |
+| `geometry` | A geometry from a field, shown on the map | `display`, `style`, `srid`, `label`; see [geometry editing](geometry-editing.md) |
 | `link` | A link opening a new window | `url`, `label`, `icon_name` |
 | `pills` | An array value as pills | `pills` |
 | `json` | A JSON editor | |
@@ -70,8 +74,8 @@ an error and is skipped.[^entries]
 | `dataview` | A table or chart from a query | `target`, `query`, `display`, `tab_style` and the tab keys; see dataviews |
 | `layer` | A layer derived from the location | `layer`, `data`, `query`, `display`, `style` |
 | `query_button` | A button which runs a query | `query`, `queryparams`, `label`, `alert`, `reload`, `dependents` |
-| `image`, `images`, `documents` | Uploads to Cloudinary | `cloudinary_folder`, `max_size` |
-| `ping` | A textarea with the responses of the ping utility, for testing | |
+| `image`, `images`, `documents` | Uploads to Cloudinary | `cloudinary_folder`, `max_size`, `suffix_date` |
+| `ping` | A textarea with the responses of the ping utility, for testing; a failed ping query shows the error | |
 
 ## Notes
 
@@ -88,11 +92,19 @@ an error and is skipped.[^entries]
   `report` is a legacy alias for `link`; `defaults` is deprecated and does
   nothing.[^entries]
 - `min` and `max` bound the numeric edit input and fix the bounds of the
-  entry's range filter; `step` only applies to the filter, see
+  entry's range filter. `step` sets the filter step and the edit step,
+  unless `edit.step` is set, see
   [editing](editing.md) and [entry filters](../layer/filter-entries.md).
 - A `tab` entry sets its own `tab_style` from the location colour; only
   `dataview` entries keep a configured one.
 - Uploads need the Cloudinary environment configuration of the instance.
+- An image upload is stored with its file name, without the extension, and
+  the upload time as `public_id`, eg. `site.plan@1764932400000`. With
+  `suffix_date: false` the `public_id` is the file name alone, so an upload
+  with the same file name overwrites the stored image, eg. camera captures
+  which are all named `image.jpg`. Cloudinary does not allow
+  `? & # \ % < >` in a `public_id`, so a file name with these characters
+  fails to upload.
 
 # Examples
 

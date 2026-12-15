@@ -21,7 +21,6 @@ sources:
     resource: ../../apps/xyz/mod/utils/processEnv.js
   - id: deploy
     resource: ../../utils/deploy-vercel.js
-  - resource: ../../apps/auth/vercel.json
   - resource: ../../apps/saml/vercel.json
 ---
 # Deploy to Vercel
@@ -113,9 +112,10 @@ not break older deployments. Confirm a rollback serves traffic in the logs.
 
 ## The auth and SAML apps
 
-`apps/auth` and `apps/saml` import the XYZ app and mount more routes. Their
-`vercel.json` paths are relative to the repository root, so deploy from the
-root:
+`apps/auth` and `apps/saml` import the XYZ app and mount more routes.
+`apps/auth` is a template and has no `vercel.json`; a replaced provider adds
+its own, like the SAML one. The `vercel.json` paths are relative to the
+repository root, so deploy from the root:
 
 ```bash
 pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-ui

@@ -67,6 +67,7 @@ describe('cloudfront:', () => {
     expect(signerMock).toHaveBeenCalledWith('https://origin.example/data.JSON');
     expect(fetch).toHaveBeenCalledWith(
       'https://signed.example/data.json?sig=1',
+      { signal: undefined },
     );
     expect(response.json).toHaveBeenCalledTimes(1);
     expect(response.text).not.toHaveBeenCalled();
@@ -90,13 +91,21 @@ describe('cloudfront:', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
     vi.spyOn(Date, 'now').mockReturnValueOnce(200).mockReturnValueOnce(260);
 
+    const signal = AbortSignal.timeout(1000);
+
     // Act
-    const result = await cloudfront(url);
+    const result = await cloudfront(url, { signal });
 
     // Assert
     expect(result).toEqual('plain text body');
     expect(signerMock).toHaveBeenCalledWith(url);
-    expect(fetch).toHaveBeenCalledWith('https://signed.example/file.txt?sig=1');
+    // The getSrc provider timeout aborts the fetch.
+    expect(fetch).toHaveBeenCalledWith(
+      'https://signed.example/file.txt?sig=1',
+      {
+        signal,
+      },
+    );
     expect(response.text).toHaveBeenCalledTimes(1);
     expect(response.json).not.toHaveBeenCalled();
     expect(loggerMock).toHaveBeenCalledWith(

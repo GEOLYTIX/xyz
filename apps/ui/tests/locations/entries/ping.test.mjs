@@ -3,8 +3,25 @@ import { stubEntry } from './_helpers.mjs';
 
 const { ping } = mapp.ui.locations.entries;
 
-// A failed ping request is not handled by the ping entry, see https://github.com/GEOLYTIX/xyz/issues/3098. The rejection would be unhandled in a test, so the tests only use resolved ping requests.
 describe('ui/locations/entries/ping', () => {
+  it('writes the error to the textarea if the ping query fails', async () => {
+    vi.spyOn(mapp.utils, 'xhr').mockResolvedValue(new Error('query failed'));
+
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const { entry } = stubEntry({ query: 'status', successCondition: 'done' });
+
+    const textarea = ping(entry);
+
+    await vi.waitFor(() =>
+      expect(textarea.value).toBe('Ping failed: query failed'),
+    );
+
+    expect(consoleError).toHaveBeenCalledWith(new Error('query failed'));
+  });
+
   it('pings the query and writes the response to the textarea', async () => {
     const xhr = vi.spyOn(mapp.utils, 'xhr').mockResolvedValue('done');
 

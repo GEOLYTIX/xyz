@@ -30,7 +30,11 @@ export default function ping(entry) {
       entry.textarea.value = response;
     };
 
-    mapp.utils.ping(entry);
+    // The ping utility rejects if the ping query fails.
+    mapp.utils.ping(entry)?.catch((err) => {
+      console.error(err);
+      entry.textarea.value = `Ping failed: ${err.message}`;
+    });
 
     entry.location.removeCallbacks.push(() => {
       entry.callback = false;

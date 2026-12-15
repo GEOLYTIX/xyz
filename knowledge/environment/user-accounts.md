@@ -38,7 +38,10 @@ With `USER_SESSION` set, each login stores a new random session key in the
 ACL and in the user token. Every request with a token from a cookie is checked
 against the ACL key, so a login on another device ends the previous session.
 Checked keys are kept in process memory to save ACL queries. API key requests
-with a `token` parameter are not checked. Any non-empty value enables it,
+with a `token` parameter are not checked. Requests with an `Authorization`
+header do not write a new key, so they do not end the browser session. They
+reuse the stored key, and write one only if none is stored, so a token from
+`/api/user/token` passes the session check. Any non-empty value enables it,
 including `false`.
 
 ## Failed logins
@@ -77,6 +80,3 @@ with an uppercase letter, a lowercase letter and a digit:
 ```text
 (?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])^.{12,}$
 ```
-
-The `processEnv.js` JSDoc gives `{10,}` as the default; the register module
-uses `{12,}`.

@@ -16,7 +16,9 @@ A concept whose frontmatter does not parse fails on the branch and warns at
 the merge base: the modules it links cannot be compared.
 
 The changes are taken from the merge base of the branch with the base, so
-commits merged in from the base do not count. `--warn-only` reports failures
+commits merged in from the base do not count. When the release version in the
+root package.json changed, a file whose every changed line only replaces that
+version does not count either, so a release pull request passes. `--warn-only` reports failures
 as warnings, for changes which do not affect what a concept describes, or
 modules which no longer need a concept; CI passes it when a pull request has
 the `knowledge-unaffected` label.
@@ -197,14 +199,114 @@ export function mergeBase(root, base) {
   }).trim();
 }
 
-/** Files changed on the branch since its merge base with the base ref. */
-export function changedFiles(root, base) {
-  const output = execFileSync(
-    'git',
-    ['diff', '--name-only', '--no-renames', `${base}...HEAD`],
-    { cwd: root, encoding: 'utf8' },
+/** The release version of the root package.json in a commit, without a 'v'. */
+export function releaseVersion(root, commit) {
+  try {
+    const pkg = execFileSync('git', ['show', `${commit}:package.json`], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return JSON.parse(pkg).version?.replace(/^v/, '');
+  } catch {
+    return undefined;
+  }
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+Whether a hunk only bumps the release version: every removed line equals its
+added line once the version `from` is replaced by `to`. A version which is
+part of a longer version, eg. 15.1.0, 5.1.0-rc.1 or 5.1.0+build.1 for 5.1.0,
+is not replaced.
+*/
+export function versionBumpOnly(removed, added, from, to) {
+  if (!from || !to || from === to) return false;
+  if (!removed.length || removed.length !== added.length) return false;
+  const version = new RegExp(
+    `(?<![\\d.])${escapeRegExp(from)}(?![\\d.+-])`,
+    'g',
   );
-  return output.split('\n').filter(Boolean);
+  return removed.every(
+    (line, i) => line !== added[i] && line.replace(version, to) === added[i],
+  );
+}
+
+/**
+Whether every hunk of a file only bumps the release version. Lines are paired
+within a hunk, so a line moved to another hunk is a change.
+*/
+export const hunksBumpOnly = (hunks, from, to) =>
+  hunks.length > 0 &&
+  hunks.every(({ removed, added }) =>
+    versionBumpOnly(removed, added, from, to),
+  );
+
+/** The removed and added lines of each hunk of each file in a zero-context git diff. */
+export function diffLines(diff) {
+  const files = new Map();
+  let hunks;
+  let hunk;
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      // diff --git a/<path> b/<path>; renames are off, so both paths match.
+      // A quoted path, eg. with a tab, is not read and its file counts.
+      const paths = line.slice('diff --git '.length);
+      const path = paths.startsWith('a/')
+        ? paths.slice(2, 2 + (paths.length - 5) / 2)
+        : undefined;
+      hunks = [];
+      if (path) files.set(path, hunks);
+      hunk = undefined;
+    } else if (hunks && line.startsWith('@@')) {
+      hunk = { removed: [], added: [] };
+      hunks.push(hunk);
+    } else if (hunk && line.startsWith('-')) {
+      hunk.removed.push(line.slice(1));
+    } else if (hunk && line.startsWith('+')) {
+      hunk.added.push(line.slice(1));
+    }
+  }
+  return files;
+}
+
+/**
+Files changed on the branch since its merge base with the base ref. A file
+whose only change is the bump of the release version, as `pnpm bump:patch`
+makes it in the files which store the version, is not a change of what a
+concept describes and is left out.
+*/
+export function changedFiles(root, base) {
+  const git = (args) =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 1 << 28,
+    });
+  const changed = git(['diff', '--name-only', '--no-renames', `${base}...HEAD`])
+    .split('\n')
+    .filter(Boolean);
+  const from = releaseVersion(root, mergeBase(root, base));
+  const to = releaseVersion(root, 'HEAD');
+  if (!from || !to || from === to) return changed;
+  const lines = diffLines(
+    git([
+      'diff',
+      '-U0',
+      '--no-renames',
+      '--no-color',
+      '--no-ext-diff',
+      // Pin the header prefixes, which diff.noprefix or diff.mnemonicPrefix change.
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
+      `${base}...HEAD`,
+    ]),
+  );
+  return changed.filter((path) => {
+    const hunks = lines.get(path);
+    return !hunks || !hunksBumpOnly(hunks, from, to);
+  });
 }
 
 /** Parse --base <ref> and --warn-only. */
