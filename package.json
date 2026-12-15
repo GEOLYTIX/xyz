@@ -38,6 +38,7 @@
     "knowledge:site:dev": "vitepress dev utils/knowledge/site",
     "knowledge:site:build": "vitepress build utils/knowledge/site",
     "knowledge:site:preview": "vitepress preview utils/knowledge/site",
+    "workspace:check": "node utils/knowledge/workspace.mjs",
     "login-public-key": "varlock run -- node ./utils/printLoginPublicKey.js",
     "push-env": "node ./utils/sync-vercel-env.js",
     "workspace:cache": "turbo run workspace:cache --filter=@geolytix/xyz-app"

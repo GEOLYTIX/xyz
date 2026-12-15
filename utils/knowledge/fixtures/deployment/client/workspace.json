@@ -1,0 +1,41 @@
+{
+  "dbs": "DEVDB",
+  "templates": {
+    "base_locale": { "src": "${CLIENT}/locales/base.json" },
+    "london": { "src": "${CLIENT}/locales/london.json" },
+    "retail_points": { "src": "${CLIENT}/layers/retail_points.json" },
+    "countries": { "src": "${TEMPLATES}/layers/countries.json" },
+    "store_count": { "src": "${CLIENT}/queries/store_count.sql" },
+    "store_module": {
+      "src": "${CLIENT}/queries/store_module.js",
+      "module": true
+    },
+    "remote_layer": { "src": "https://example.invalid/layers/remote.json" }
+  },
+  "locales": {
+    "uk": {
+      "template": "base_locale",
+      "name": "UK",
+      "locales": ["london"],
+      "layers": {
+        "retail_points": { "template": "retail_points" },
+        "countries": {
+          "template": "countries",
+          "roles": {
+            "europe": {
+              "filter": { "default": { "continent": { "in": ["Europe"] } } }
+            }
+          }
+        },
+        "remote": { "template": "remote_layer" }
+      }
+    },
+    "admin": {
+      "name": "Admin",
+      "roles": { "admin": true },
+      "layers": {
+        "countries": { "template": "countries", "declutter": true }
+      }
+    }
+  }
+}

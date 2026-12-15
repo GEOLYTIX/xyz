@@ -1,5 +1,14 @@
 # Knowledge changes
 
+## 2026-12-15
+
+- [Deployment workspace check](workflows/workspace-check.md): `pnpm
+  workspace:check` composes a deployment workspace offline, with `SRC_*`
+  sources mapped to local folders. It validates the composed locales and
+  layers against the strict schema, with the concept of each key and its
+  deprecated keys, and reports the template scopes and what anonymous users
+  and each role get. [Knowledge checks](workflows/checks.md) link it.
+
 ## 2026-12-09
 
 - [Map interactions and locations](plugins/interactions.md) is split from

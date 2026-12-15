@@ -1,0 +1,8 @@
+{
+  "format": "geojson",
+  "table": "naturalearth.countries",
+  "geom": "geom_4326",
+  "srid": "4326",
+  "qID": "id",
+  "infoj": [{ "field": "name", "title": "Country" }]
+}

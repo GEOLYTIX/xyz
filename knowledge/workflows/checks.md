@@ -132,8 +132,8 @@ composition, layers or sources which fail to compose, and `err` entries are
 errors in the examples and warnings in the test workspaces; a key `formats`
 limits to another format is a warning. `fetch` rejects, `CUSTOM_TEMPLATES`
 and `SIGN_*` keys are not loaded, and no database is queried. Not checked:
-the partial XYZ test assets, remote sources, templates no object merges,
-query SQL, view HTML, and what a single role receives.
+the partial XYZ test assets, remote sources, templates no object merges, query
+SQL, view HTML, and roles, which the [workspace check](workspace-check.md) reports.
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:
