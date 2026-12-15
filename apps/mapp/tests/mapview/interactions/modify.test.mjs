@@ -156,7 +156,7 @@ describe('mapview interactions modify', () => {
     // The default modifyend method is the modify context menu.
     const view = await mapview(null, { callback });
 
-    const { interaction, Layer } = view.interaction;
+    const { interaction, Layer, source } = view.interaction;
 
     pointerDrag(view, LINE[1], [350, 50]);
 
@@ -180,8 +180,11 @@ describe('mapview interactions modify', () => {
 
     expect(mapInteractions(view)).not.toContain(interaction);
     expect(mapLayers(view)).not.toContain(Layer);
-    expect(view.interaction.source.getFeatures()).toEqual([]);
+    expect(source.getFeatures()).toEqual([]);
     expect(view.popup()).toBeFalsy();
+
+    // The finished interaction is deleted from the mapview.
+    expect(view.interaction).toBeUndefined();
     expect(view.Map.getTargetElement().style.cursor).toBe('default');
   });
 
@@ -205,6 +208,54 @@ describe('mapview interactions modify', () => {
     expect(view.interaction.getFeature().geometry.coordinates).toEqual(
       view.Map.getView().getCenter(),
     );
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the getFeature method read the current mapview.interaction, eg. a plugin interaction assigned without a finish.
+  it('gets the feature of its own interaction', async () => {
+    const view = await mapview(
+      (view) => new ol.geom.Point(view.Map.getView().getCenter()),
+      { modifyend: vi.fn(), srid: '4326' },
+    );
+
+    const modify = view.interaction;
+
+    // A plugin interaction is assigned without finishing the modify interaction.
+    view.interaction = { type: 'plugin' };
+
+    const [lng, lat] = modify.getFeature().geometry.coordinates;
+
+    expect(lng).toBeCloseTo(-0.1, 6);
+    expect(lat).toBeCloseTo(51.5, 6);
+
+    // Restore the modify interaction to be finished after the test.
+    view.interaction = modify;
+  });
+
+  // https://github.com/GEOLYTIX/xyz/pull/3180 review by AlexanderGeere: the context menu acts on its own interaction.
+  it('saves its own interaction from the context menu', async () => {
+    const callback = vi.fn();
+
+    // The default modifyend method is the modify context menu.
+    const view = await mapview(null, { callback });
+
+    const modify = view.interaction;
+
+    pointerDrag(view, LINE[1], [350, 50]);
+
+    // A plugin interaction is assigned without finishing the modify interaction.
+    const plugin = { finish: vi.fn(), type: 'plugin' };
+    view.interaction = plugin;
+
+    menuItems(view)[0].click();
+
+    // The modify interaction is finished with its own feature.
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback.mock.calls[0][0].geometry.type).toBe('LineString');
+    expect(mapInteractions(view)).not.toContain(modify.interaction);
+
+    // The plugin interaction is not finished.
+    expect(plugin.finish).not.toHaveBeenCalled();
+    expect(view.interaction).toBe(plugin);
   });
 
   it('finishes the interaction on the escape key', async () => {
@@ -243,6 +294,40 @@ describe('mapview interactions modify', () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the finish method acts on its own interaction, not on the current mapview.interaction.
+  it('does not end the current interaction with a stale finish', async () => {
+    const view = await mapview();
+
+    const staleFinish = view.interaction.finish;
+
+    const Feature = new ol.Feature(new ol.geom.Point([0, 0]));
+
+    // The new modify interaction finishes the first interaction.
+    view.interactions.modify({ Feature, modifyend: vi.fn() });
+
+    const current = view.interaction;
+
+    staleFinish();
+
+    expect(view.interaction).toBe(current);
+    expect(mapInteractions(view)).toContain(current.interaction);
+    expect(mapLayers(view)).toContain(current.Layer);
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the interaction is only finished once and the finished interaction is deleted from the mapview.
+  it('calls the callback once if finished twice', async () => {
+    const callback = vi.fn();
+
+    const view = await mapview(null, { callback, modifyend: vi.fn() });
+
+    const { finish } = view.interaction;
+
+    finish();
+    finish();
+
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
   describe('deleteCondition', () => {
     it('removes a vertex of a line from the delete vertex menu', async () => {
       const view = await mapview();
@@ -264,6 +349,73 @@ describe('mapview interactions modify', () => {
       // The modifyend method is called for the save and cancel menu.
       expect(view.interaction.modifyend).toHaveBeenCalled();
       expect(view.interaction.vertices).toHaveLength(1);
+    });
+
+    // https://github.com/GEOLYTIX/xyz/pull/3180 review by AlexanderGeere: the delete vertex menu acts on its own interaction.
+    it('removes a vertex of its own interaction', async () => {
+      const callback = vi.fn();
+
+      // The default modifyend method is the modify context menu.
+      const view = await mapview(null, { callback });
+
+      const modify = view.interaction;
+
+      pointerClick(view, LINE[1]);
+
+      // A plugin interaction is assigned without finishing the modify interaction.
+      const plugin = { finish: vi.fn(), type: 'plugin' };
+      view.interaction = plugin;
+
+      menuItems(view)[0].click();
+
+      expect(modify.Feature.getGeometry().getCoordinates()).toEqual(
+        coordinates(view, [LINE[0], LINE[2]]),
+      );
+
+      // The context menu of the modify interaction saves its own feature.
+      expect(menuText(view)).toEqual([
+        mapp.dictionary.save,
+        mapp.dictionary.cancel,
+      ]);
+
+      menuItems(view)[0].click();
+
+      expect(callback).toHaveBeenCalledTimes(1);
+      expect(callback.mock.calls[0][0].geometry.coordinates).toHaveLength(2);
+      expect(plugin.finish).not.toHaveBeenCalled();
+      expect(view.interaction).toBe(plugin);
+    });
+
+    // https://github.com/GEOLYTIX/xyz/pull/3180 review by AlexanderGeere: the delete polygon part menu acts on its own interaction.
+    it('finishes its own interaction if the last part is deleted', async () => {
+      const callback = vi.fn();
+
+      const view = await mapview(
+        (view) => new ol.geom.MultiPolygon([[ring(view, [100, 100])]]),
+        { callback, modifyend: vi.fn() },
+      );
+
+      const modify = view.interaction;
+
+      modify.deleteCondition({
+        type: 'singleclick',
+        coordinate: view.Map.getCoordinateFromPixel([100, 100]),
+      });
+
+      // A plugin interaction is assigned without finishing the modify interaction.
+      const plugin = { finish: vi.fn(), type: 'plugin' };
+      view.interaction = plugin;
+
+      menuItems(view)
+        .find(
+          (li) => li.textContent.trim() === mapp.dictionary.delete_polygon_part,
+        )
+        .click();
+
+      expect(callback).toHaveBeenCalledWith(null);
+      expect(mapInteractions(view)).not.toContain(modify.interaction);
+      expect(plugin.finish).not.toHaveBeenCalled();
+      expect(view.interaction).toBe(plugin);
     });
 
     it('is only handled for a singleclick', async () => {

@@ -11,14 +11,14 @@ x-xyz-keys:
     formats: [tiles]
     required: { when: { layer.format: tiles } }
     description: Tile URL template, eg. with {z}/{x}/{y}; layer.params are appended as query string.
-  - { key: layer.source, type: string, default: OSM, formats: [tiles], description: Name of the Openlayers tile source class, eg. OSM or XYZ. }
+  - { key: layer.source, type: string, default: OSM, formats: [tiles], description: 'Name of the Openlayers tile source class, eg. OSM or XYZ.' }
   - { key: layer.projection, type: string, default: "EPSG:3857", formats: [tiles] }
-  - { key: layer.style.contextFilter, type: string, formats: [tiles], description: CSS filter applied to the tile canvas, eg. grayscale(100%). }
+  - { key: layer.style.contextFilter, type: string, formats: [tiles], description: 'CSS filter applied to the tile canvas, eg. grayscale(100%).' }
   - key: layer.accessToken
     type: string
     formats: [maplibre, mapboxStyle]
     description: Mapbox access token; maplibre only fetches style.URL when it is set.
-  - { key: layer.preserveDrawingBuffer, type: boolean, formats: [maplibre], description: Keeps the maplibre canvas readable, eg. for map screenshots. }
+  - { key: layer.preserveDrawingBuffer, type: boolean, formats: [maplibre], description: 'Keeps the maplibre canvas readable, eg. for map screenshots.' }
   - key: layer.style.URL
     type: string
     formats: [maplibre, mapboxStyle]
@@ -91,6 +91,10 @@ as `layerRoadmap`.[^google]
 
 - A `maplibre` layer with `style.URL` but no `accessToken` is skipped: the
   URL is never fetched.
+- `maplibre` needs WebGL. If the browser cannot create a WebGL context, eg.
+  with hardware acceleration disabled or in a remote desktop without a GPU,
+  the layer is skipped with a warning and the other layers still load. Use a
+  `tiles` basemap for clients without WebGL.[^maplibre]
 - `layer.style` of these formats holds no feature styles; see
   [layer style](style/index.md) for vector layers.
 

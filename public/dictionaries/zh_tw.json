@@ -71,6 +71,7 @@
   "location_remove": "刪除已選要素",
   "location_save": "保存更改並上傳至雲端",
   "location_save_changes": "保存對此位置的更改嗎？",
+  "location_edit_discard": "放棄對此位置幾何圖形的更改嗎？",
   "location_zoom": "地圖縮放至要素邊界",
   "locations": "地點",
   "login_email": "電子郵件",

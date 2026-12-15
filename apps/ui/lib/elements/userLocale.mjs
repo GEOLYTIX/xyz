@@ -40,7 +40,7 @@ export default function userLocale(params, mapview) {
     ${params.ulLocales}`;
 
   // Call the listLocales method to render the list of userlocales.
-  listLocales(params, mapview);
+  listLocales(params, mapview).catch(console.error);
 
   // Return the panel as content to be displayed.
   return params.panel;
@@ -57,23 +57,38 @@ The removeLocale method removes the userlocale from the mapview and calls the li
 async function removeLocale(params, mapview, locale_name) {
   params.panel.classList.add('disabled');
   mapview.locale.name = locale_name;
-  await mapp.utils.userLocale.remove(mapview.locale);
-  listLocales(params, mapview);
-  params.panel.classList.remove('disabled');
+  try {
+    await mapp.utils.userLocale.remove(mapview.locale);
+    await listLocales(params, mapview);
+  } catch (err) {
+    console.error(err);
+  } finally {
+    // The panel is enabled once the list is rendered, or if the transaction failed.
+    params.panel.classList.remove('disabled');
+  }
 }
 
 /**
 @function saveLocale
 @description
 The saveLocale method saves the userlocale to the mapview and calls the listLocales method to update the list of userlocales.
+The panel is enabled again when the userlocale could not be saved, and the error is logged.
 */
 async function saveLocale(params, mapview) {
   params.panel.classList.add('disabled');
   mapview.locale.name = encodeURIComponent(params.localeInput.value);
-  const response = await mapp.utils.userLocale.putLocale(mapview);
+  try {
+    const response = await mapp.utils.userLocale.putLocale(mapview);
 
-  if (response === mapview.locale.name) {
-    listLocales(params, mapview);
+    if (response !== mapview.locale.name) {
+      console.error(response);
+      return;
+    }
+
+    await listLocales(params, mapview);
+  } catch (err) {
+    console.error(err);
+  } finally {
     params.panel.classList.remove('disabled');
   }
 }

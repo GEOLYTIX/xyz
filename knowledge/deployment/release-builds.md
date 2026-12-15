@@ -65,7 +65,10 @@ push to `main`. For an untagged version it tests, builds the bundles with
 atomically, creates the GitHub release from `release-notes/<tag>.md`, and
 merges `main` into `patch` without the bundles. A run which created the
 release then publishes the knowledge portal from the tag. A push to `main` without the
-bundles, eg. a squash merge, is rebuilt even when the tag exists.[^release]
+bundles, eg. a squash merge, is rebuilt even when the tag exists. A rerun of a
+run which already pushed its `Build <tag>` commit skips the build, continues
+from that commit on `main`, and skips the `patch` sync when `patch` already
+contains it.[^release]
 The step-by-step release procedure is in [RELEASING.md](../../RELEASING.md).
 
 ## Turborepo cache
@@ -74,6 +77,13 @@ The `build` outputs of `apps/mapp/turbo.json` and `apps/ui/turbo.json` list
 the `public` files and `dist`, so Turborepo restores them from its cache when
 the sources are unchanged.[^turbo] Deleting `public/js/lib` and building
 again is safe. Add `--force` to skip the cache, eg. for a stale frontend.
+
+The root `turbo.json` lists the variables which change test results in the
+`env` of `test` and `test:coverage`, eg. `CLOUDINARY_URL` for the live
+[Cloudinary tests](../../TESTING.md#cloudinary-account). Turborepo hashes their
+values with the task, so a run with a variable set does not replay a cached
+run without it, which skipped the live tests. Add a variable which a test
+reads to that list.[^root-turbo]
 
 ## Debug and stamped builds
 
@@ -122,5 +132,6 @@ workflows.
 [^ui-vite]: apps/ui/vite.config.mjs `emptyOutDir: false`.
 [^release]: .github/workflows/release.yml.
 [^turbo]: apps/mapp/turbo.json and apps/ui/turbo.json; the root turbo.json lists no outputs.
+[^root-turbo]: turbo.json `test` and `test:coverage` `env`.
 [^version]: utils/version.js.
 [^cache]: apps/xyz/utils/cache-workspace.js.

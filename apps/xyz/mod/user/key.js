@@ -5,6 +5,7 @@ Exports the apiKey method for the /api/user/key route.
 
 @requires module:/user/acl
 @requires jsonwebtoken
+@requires module:/user/jwtClaims
 @requires module:/utils/processEnv
 
 @module /user/key
@@ -12,6 +13,7 @@ Exports the apiKey method for the /api/user/key route.
 
 import jwt from 'jsonwebtoken';
 import acl from './acl.js';
+import jwtClaims from './jwtClaims.js';
 
 /**
 @function apiKey
@@ -24,6 +26,8 @@ The requesting user must have an ACL record with the `api` field not being null.
 The newly generated API key does not expire but will overwrite any existing API key for the user in the ACL record.
 
 An API key can be revoked by setting the api field in the ACL record to null.
+
+The key is signed with the [jwtClaims]{@link module:/user/jwtClaims} and `typ: 'api'`, so a service verifying the key can tell it from a session cookie or a user token. Keys signed before the claims were added carry no `typ`, `iss` or `aud`, and remain valid until they are replaced.
 
 @param {Object} req HTTP request.
 @param {Object} res HTTP response.
@@ -74,7 +78,7 @@ export default async function apiKey(req, res) {
     api_user.authorization_provider = req.params.user.authorization_provider;
   }
 
-  const key = jwt.sign(api_user, xyzEnv.SECRET, {
+  const key = jwt.sign({ ...api_user, ...jwtClaims('api') }, xyzEnv.SECRET, {
     algorithm: xyzEnv.SECRET_ALGORITHM,
   });
 

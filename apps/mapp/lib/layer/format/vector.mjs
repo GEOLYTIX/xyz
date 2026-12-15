@@ -104,7 +104,7 @@ async function setSource(features) {
     this.Features = [];
     this.L.setSource(null);
     mapp.layer.featureFields.reset(this);
-    mapp.layer.featureFields.process(this);
+    void mapp.layer.featureFields.process(this);
     return;
   }
 

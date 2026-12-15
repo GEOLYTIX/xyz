@@ -69,6 +69,29 @@ export const FEATURE_HEADINGS = [
 const list = (value) =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
 
+/**
+Fields of an x-xyz-keys entry. An unknown field fails the entry, eg. the rest
+of an unquoted description after a comma, which YAML reads as another key.
+*/
+const ENTRY_FIELDS = [
+  'key',
+  'type',
+  'description',
+  'default',
+  'enum',
+  'examples',
+  'deprecated',
+  'formats',
+  'requires',
+  'required',
+  'pattern',
+  'minimum',
+  'maximum',
+  'open',
+  'ref',
+  'repeatable',
+];
+
 const rethrow = (error) => {
   throw error;
 };
@@ -106,6 +129,13 @@ function checkEntry(entry) {
     throw new Error(`${KEYS} entries must be mappings with key and type`);
   if (typeof entry.key !== 'string' || !KEY_PATH.test(entry.key))
     throw new Error(`${KEYS}: invalid key path ${JSON.stringify(entry.key)}`);
+  const unknown = Object.keys(entry).find(
+    (field) => !ENTRY_FIELDS.includes(field),
+  );
+  if (unknown !== undefined)
+    throw new Error(
+      `${KEYS}: ${entry.key} has unknown field ${JSON.stringify(unknown)}; check its spelling, or quote a description which contains a comma`,
+    );
   const types = list(entry.type);
   if (!types.length || !types.every((type) => KEY_TYPES.includes(type)))
     throw new Error(
@@ -194,20 +224,25 @@ const isScalar = (value) => scalarTypes(value).length > 0;
 
 /**
 Normalise a required field: true, or a mapping with `when` (sibling keys and
-the values which make the key required) and `or` (sibling keys which satisfy
-the requirement instead).
+the values which make the key required), `with` (sibling keys whose presence
+makes it required) and `or` (sibling keys which satisfy the requirement
+instead).
 */
 export function requiredRule(entry) {
   if (entry.required === undefined || entry.required === false) return;
-  if (entry.required === true) return { when: {}, or: [] };
-  return { when: entry.required.when ?? {}, or: list(entry.required.or) };
+  if (entry.required === true) return { when: {}, with: [], or: [] };
+  return {
+    when: entry.required.when ?? {},
+    with: list(entry.required.with),
+    or: list(entry.required.or),
+  };
 }
 
 const failure = (entry) => (message) => {
   throw new Error(`${KEYS}: ${entry.key} ${message}`);
 };
 
-/** Throw on a malformed pattern, minimum, maximum, open or required field. */
+/** Throw on a malformed pattern, minimum, maximum or required field. */
 function checkConstraints(entry, types) {
   const fail = failure(entry);
   if (entry.pattern !== undefined) {
@@ -225,10 +260,24 @@ function checkConstraints(entry, types) {
       fail(`${field} needs type number or integer`);
   }
   if (entry.minimum > entry.maximum) fail('minimum exceeds maximum');
+  checkObjectFields(entry, types);
+  checkRequired(entry);
+}
+
+/** Throw on a malformed open or repeatable field. */
+function checkObjectFields(entry, types) {
+  const fail = failure(entry);
   if (entry.open !== undefined && entry.open !== true)
     fail('open must be true');
   if (entry.open && !types.includes('object')) fail('open needs type object');
-  checkRequired(entry);
+  if (entry.repeatable !== undefined && entry.repeatable !== true)
+    fail('repeatable must be true');
+  // An array of the object form, eg. style.icon; a ref already has its items.
+  if (
+    entry.repeatable &&
+    (!types.includes('object') || !types.includes('array') || entry.ref)
+  )
+    fail('repeatable needs types object and array, without ref');
 }
 
 /** Throw on a malformed required field or one which names no sibling key. */
@@ -242,9 +291,9 @@ function checkRequired(entry) {
     typeof required !== 'object' ||
     Array.isArray(required) ||
     !keys.length ||
-    keys.some((key) => !['when', 'or'].includes(key))
+    keys.some((key) => !['when', 'with', 'or'].includes(key))
   )
-    fail('required must be true or a mapping with when and or');
+    fail('required must be true or a mapping with when, with and or');
   const rule = requiredRule(entry);
   if (
     typeof rule.when !== 'object' ||
@@ -253,7 +302,7 @@ function checkRequired(entry) {
   )
     fail('required.when must map keys to values');
   const parent = parentKey(entry.key);
-  const outside = [...Object.keys(rule.when), ...rule.or].find(
+  const outside = [...Object.keys(rule.when), ...rule.with, ...rule.or].find(
     (key) => typeof key !== 'string' || parentKey(key) !== parent,
   );
   if (outside !== undefined)
@@ -270,6 +319,7 @@ export const requirements = (metadata) =>
     const targets = [
       ...list(entry.requires),
       ...Object.keys(rule?.when ?? {}),
+      ...(rule?.with ?? []),
       ...(rule?.or ?? []),
     ];
     return targets.map((target) => [entry.key, target]);

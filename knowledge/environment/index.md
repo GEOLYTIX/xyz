@@ -1,6 +1,6 @@
 # Environment
 
-- [Workspace source and cache](workspace.md) - WORKSPACE and WORKSPACE_AGE configuration.
+- [Workspace source and cache](workspace.md) - WORKSPACE, WORKSPACE_AGE, PROVIDER_CONCURRENCY and PROVIDER_TIMEOUT configuration.
 - [TRUSTED_RETURN_HOSTS](trusted-return-hosts.md) - Origin allowlist for absolute redirects after login.
 - [Session token claims](jwt-claims.md) - JWT_TYPE, JWT_ISSUER and JWT_AUDIENCE.
 - [Telemetry](telemetry.md) - OTEL_* tracing configuration.

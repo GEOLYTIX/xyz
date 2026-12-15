@@ -422,24 +422,68 @@ describe('mapview interactions highlight', () => {
 
     view.popup({ content: document.createElement('div') });
 
-    view.interaction.finish();
+    const interaction = view.interaction;
 
-    expect(view.interaction.current).toBeUndefined();
+    interaction.finish();
+
+    expect(interaction.current).toBeUndefined();
     expect(view.layers.retail_points.highlight).toBeUndefined();
     expect(view.popup()).toBeFalsy();
     expect(callback).toHaveBeenCalledTimes(1);
 
+    // The finished interaction is deleted from the mapview.
+    expect(view.interaction).toBeUndefined();
+
     // The map events are no longer handled.
     pointerClick(view, pixel);
 
-    expect(view.interaction.current).toBeUndefined();
-    expect(view.interaction.getFeature).not.toHaveBeenCalled();
+    expect(interaction.current).toBeUndefined();
+    expect(interaction.getFeature).not.toHaveBeenCalled();
 
     const event = new Event('touchstart', { cancelable: true });
 
     target(view).dispatchEvent(event);
 
     expect(event.defaultPrevented).toBe(false);
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the finish method acts on its own interaction, not on the current mapview.interaction.
+  it('does not end the current interaction with a stale finish', async () => {
+    const view = await mapview();
+
+    const staleFinish = view.interaction.finish;
+
+    const callback = vi.fn();
+
+    // The new highlight interaction finishes the first interaction.
+    view.interactions.highlight({ getFeature: vi.fn(), callback });
+
+    const current = view.interaction;
+
+    const [{ pixel }] = clusters(view);
+
+    pointerEvent(view, 'pointermove', pixel);
+
+    staleFinish();
+
+    expect(view.interaction).toBe(current);
+    expect(current.current).toBeDefined();
+    expect(view.layers.retail_points.highlight).toBeDefined();
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3179: the interaction is only finished once.
+  it('calls the callback once if finished twice', async () => {
+    const callback = vi.fn();
+
+    const view = await mapview({ callback });
+
+    const { finish } = view.interaction;
+
+    finish();
+    finish();
+
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 
   describe('getFeature', () => {

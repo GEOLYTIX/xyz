@@ -37,6 +37,8 @@ sources:
     x-xyz-revision: 3fc379b7ada42dff57f19e9f28694868e5a17cac
   - id: formats
     resource: ../../../apps/mapp/lib/layer/format/_format.mjs
+  - id: decorate
+    resource: ../../../apps/mapp/lib/layer/decorate.mjs
   - id: vector
     resource: ../../../apps/mapp/lib/layer/format/vector.mjs
   - id: mvt
@@ -51,8 +53,8 @@ sources:
 ---
 # Layer formats
 
-`format` picks the format method which creates the Openlayers layer. A layer
-with an unknown format is skipped with a warning.[^formats]
+`format` picks the format method which creates the Openlayers layer.[^formats]
+The layer decorator skips a layer with an unknown format, with a warning.[^decorate]
 
 | `format` | Data | Requires |
 | --- | --- | --- |
@@ -125,7 +127,8 @@ A WKT point layer and a GeoJSON polygon layer, both from the devdb.
 }
 ```
 
-[^formats]: layer/format/_format.mjs and layer/decorate.mjs
+[^formats]: layer/format/_format.mjs
+[^decorate]: layer/decorate.mjs
 [^vector]: layer/format/vector.mjs vector and reload
 [^mvt]: layer/format/mvt.mjs
 [^mvt-template]: templates/mvt.js

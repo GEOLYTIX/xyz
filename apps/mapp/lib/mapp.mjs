@@ -61,7 +61,7 @@ globalThis.mapp = {
   Mapview,
   plugins,
   utils,
-  version: '5.1.0',
+  version: '5.1.1',
 };
 
 // The @geolytix/mapp package exports the mapp object as default export. The mapp global remains for the MAPP.UI library and the XYZ views.

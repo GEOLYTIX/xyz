@@ -3,6 +3,6 @@ export default `
   FROM (
     SELECT \${field} ->> '\${key}' as distinct_field 
     FROM \${table} 
-    WHERE true \${filter}
+    WHERE true \${filter} \${viewport}
   ) values
   ORDER BY distinct_field;`;

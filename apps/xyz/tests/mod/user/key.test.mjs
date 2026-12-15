@@ -13,6 +13,9 @@ describe('key:', async () => {
     ...globalThis.xyzEnv,
     SECRET: 'test-secret',
     SECRET_ALGORITHM: 'HS256',
+    JWT_TYPE: 'session',
+    JWT_ISSUER: 'xyz',
+    JWT_AUDIENCE: 'xyz,other-service',
   };
 
   const { default: apiKey } = await import('@geolytix/xyz-app/mod/user/key.js');
@@ -157,5 +160,26 @@ describe('key:', async () => {
     const token = jwt.decode(res._getData());
 
     expect(token.authorization_provider).toBe('openfga');
+  });
+
+  it('signs the api key with the api claims', async () => {
+    const { req, res } = createMocks({
+      params: {
+        user: user,
+      },
+    });
+
+    aclFn.mockImplementation(async () => {
+      return [user];
+    });
+
+    await apiKey(req, res);
+
+    const token = jwt.verify(res._getData(), 'test-secret');
+
+    expect(token.api).toBe(true);
+    expect(token.typ).toBe('api');
+    expect(token.iss).toBe('xyz');
+    expect(token.aud).toEqual(['xyz', 'other-service']);
   });
 });

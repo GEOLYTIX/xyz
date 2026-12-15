@@ -30,12 +30,14 @@ The fetched will resource body will be parsed as JSON if the URL ends in `.json`
 @param {req|string} req Request object or URL string.
 @property {object} [req.params] Request params.
 @property {string} params.url URL in request param.
+@param {Object} [options]
+@param {AbortSignal} [options.signal] Aborts the fetch request, eg. after the PROVIDER_TIMEOUT of a getSrc provider request.
 
 @returns {Promise<Object|Error>}
 */
 export default cloudfront_signer ? cloudfront : null;
 
-async function cloudfront(req) {
+async function cloudfront(req, options = {}) {
   try {
     const url = req.params?.url || req;
 
@@ -48,7 +50,7 @@ async function cloudfront(req) {
     const timestamp = Date.now();
 
     // Fetch will fail with an invalid domain.
-    const response = await fetch(signedURL);
+    const response = await fetch(signedURL, { signal: options.signal });
 
     logger(
       `${Date.now() - timestamp}: ${response.status} - ${url}`,

@@ -14,10 +14,10 @@ x-xyz-keys:
     description: Browser clustering distance in pixels; below 1 the cluster configuration is removed. Excludes resolution.
   - key: layer.cluster.resolution
     type: number
-    formats: [cluster]
+    formats: [wkt, geojson, cluster, vector]
     requires: [layer.geom, layer.srid]
     description: Database cluster grid size as a fraction of the tile width at the current zoom; must be greater than 0. Excludes distance.
-  - { key: layer.cluster.hexgrid, type: boolean, formats: [cluster], description: Clusters on a hexagon grid with the cluster_hex template. }
+  - { key: layer.cluster.hexgrid, type: boolean, formats: [wkt, geojson, cluster, vector], description: Clusters on a hexagon grid with the cluster_hex template. }
   - { key: layer.cluster.label, type: string }
 sources:
   - id: wiki
@@ -48,6 +48,9 @@ The MAPP library then sets `format` to `cluster`, `params.viewport` and
 
 - `resolution` must be a number greater than 0, and `srid` must not be
   `"4326"`.
+- Configure `resolution` and `hexgrid` on a `wkt`, `geojson` or `vector`
+  layer. The `cluster` format is set by the MAPP library in the browser, so
+  a composed workspace still has the configured format.
 - `label` names the field shown for a cluster.
 - Cluster icons and their scaling belong to the layer style.
 

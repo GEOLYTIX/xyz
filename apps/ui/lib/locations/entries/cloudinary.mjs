@@ -20,6 +20,19 @@ const types = {
 export default (entry) => types[entry.type](entry);
 
 /**
+@function resourceName
+
+@description
+Returns the name of a file or resource URL without its path and file extension. Only the trailing extension is removed, so a name with more dots, eg. `site.plan.jpg`, keeps them. The name of an uploaded image is its public_id, and the name of its secure_url is the public_id to destroy.
+
+@param {string} name A file name or resource URL.
+@returns {string} The name without path and extension.
+*/
+function resourceName(name) {
+  return name.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
+}
+
+/**
 @function image
 
 @description
@@ -39,7 +52,7 @@ function image(entry) {
       mapp.utils.html`<button
       title="${mapp.dictionary.delete}"
       class="notranslate material-symbols-outlined color-danger delete"
-      data-name=${entry.value.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '')}
+      data-name=${resourceName(entry.value)}
       data-src=${entry.value}
       onclick=${(e) => trash(e, entry, mapp.dictionary.remove_image_confirm)}>delete`;
 
@@ -86,7 +99,7 @@ function images(entry) {
       entry.edit &&
       mapp.utils.html`<button title="${mapp.dictionary.delete}"
       class="notranslate material-symbols-outlined color-danger delete"
-      data-name=${image.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '')}
+      data-name=${resourceName(image)}
       data-src=${image}
       onclick=${(e) => trash(e, entry, mapp.dictionary.remove_image_confirm)}>delete`;
 
@@ -138,11 +151,11 @@ function documents(entry) {
       mapp.utils.html`<button
       title="${mapp.dictionary.delete}"
       class="notranslate material-symbols-outlined color-danger delete"
-      data-name=${doc.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '')}
+      data-name=${resourceName(doc)}
       data-href=${doc}
       onclick=${(e) => trash(e, entry, mapp.dictionary.remove_document_confirm)}>delete`;
 
-    const title = doc.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '');
+    const title = resourceName(doc);
 
     docs.push(mapp.utils.html`<div class="link-with-img">
       <a target="_blank" href=${doc}>${title}</a>${trashBtn}`);
@@ -175,18 +188,15 @@ function documents(entry) {
 @description
 The upload event can be assigned to the onchange event of an input to upload the resource selected in the input element.
 
+The location view is locked until the resource has been uploaded and the location has been updated, or the upload has failed.
+
 @param {event} e The onchange event from the input element to select a resource.
 @param {Object} entry
 */
 async function upload(e, entry) {
-  const reader = new FileReader();
-
   const file = e.type === 'drop' ? e.dataTransfer?.files[0] : e.target.files[0];
 
   if (!file) return;
-
-  // Location view must disabled while uploading resource.
-  entry.location.view?.classList.add('disabled');
 
   const onload = {
     documents: docLoad,
@@ -194,24 +204,48 @@ async function upload(e, entry) {
     images: newImage,
   };
 
-  reader.onload = (e) => onload[entry.type](e, entry, file);
+  // Location view must be locked while uploading resource.
+  const release = entry.location.lock('cloudinary_upload');
 
-  reader.readAsDataURL(file);
+  try {
+    const reader = new FileReader();
+
+    const loaded = new Promise((resolve, reject) => {
+      reader.onload = resolve;
+      reader.onerror = reject;
+    });
+
+    reader.readAsDataURL(file);
+
+    await onload[entry.type](await loaded, entry, file);
+  } finally {
+    release();
+  }
 }
 
 /**
 @function newImage
+@async
 
 @description
-The method creates a new Image object with the event target result as source. The imgOnload method is assigned as image onload.
+The method creates a new Image object with the event target result as source. The imgOnload method is called once the image has loaded.
 
 @param {event} e
 @param {Object} entry
 */
-function newImage(e, entry, file) {
+async function newImage(e, entry, file) {
   const img = new Image();
-  img.onload = async () => imgOnload(entry, img, file);
+
+  const loaded = new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+
   img.src = e.target.result;
+
+  await loaded;
+
+  await imgOnload(entry, img, file);
 }
 
 /**
@@ -229,6 +263,7 @@ The updateLocation method is called to store the item reference to the location 
 @param {image} img The image element to upload.
 @param {object} entry
 @property {integer} [entry.max_size=1024] The default max_size applied to image size transformation.
+@property {boolean} [entry.suffix_date] The upload timestamp is appended to the public_id of the image unless suffix_date is false. An upload to an existing public_id overwrites the stored image, eg. camera captures which are all named image.jpg.
 */
 async function imgOnload(entry, img, file) {
   const canvas = document.createElement('canvas');
@@ -251,10 +286,8 @@ async function imgOnload(entry, img, file) {
   canvas.getContext('2d').drawImage(img, 0, 0, img.width, img.height);
 
   const public_id =
-    file.name.replace(/^.*\//, '').replace(/\.([\w-]{3})/, '') +
-    entry.suffix_date
-      ? `@${Date.now()}`
-      : '';
+    resourceName(file.name) +
+    (entry.suffix_date === false ? '' : `@${Date.now()}`);
 
   const signedUrl = await getSignedUrl(entry, { public_id });
 
@@ -272,7 +305,6 @@ async function imgOnload(entry, img, file) {
 
   if (!response.ok) {
     mapp.ui.elements.alert('Cloudinary Image upload failed!');
-    entry.location.view?.classList.remove('disabled');
     return;
   }
 
@@ -288,7 +320,7 @@ async function imgOnload(entry, img, file) {
       : [responseJson.secure_url];
   }
 
-  void updateLocation(entry);
+  await updateLocation(entry);
 }
 
 /**
@@ -322,7 +354,6 @@ async function docLoad(e, entry, file) {
 
   if (!response.ok) {
     mapp.ui.elements.alert('Cloudinary Document upload failed!');
-    entry.location.view?.classList.remove('disabled');
     return;
   }
 
@@ -333,7 +364,7 @@ async function docLoad(e, entry, file) {
     ? entry.value.concat([responseJson.secure_url])
     : [responseJson.secure_url];
 
-  void updateLocation(entry);
+  await updateLocation(entry);
 }
 
 /**
@@ -373,42 +404,44 @@ async function trash(e, entry, confirm_message) {
     entry.value = valueSet.size ? Array.from(valueSet) : null;
   }
 
-  void updateLocation(entry);
+  await updateLocation(entry);
 }
 
 /**
 @function updateLocation
 
 @description
-The method disables the location view before updating the location data and re-creating the cloudinary entry.type interface.
+The method locks the location view while updating the location data and re-creating the cloudinary entry.type interface.
 
 @param {Object} entry
 @property {HTMLElement} entry.node The location view element which holds the cloudinary interface elements.
 */
 async function updateLocation(entry) {
-  entry.location.view?.classList.add('disabled');
+  const release = entry.location.lock('cloudinary_update');
 
-  await mapp.utils.xhr({
-    body: JSON.stringify({ [entry.field]: entry.value }),
-    method: 'POST',
-    url:
-      `${entry.location.layer.mapview.host}/api/query?` +
-      mapp.utils.paramString({
-        id: entry.location.id,
-        layer: entry.location.layer.key,
-        locale: entry.location.layer.mapview.locale.key,
-        table: entry.location.table,
-        template: entry.location.updateTemplate,
-      }),
-  });
+  try {
+    await mapp.utils.xhr({
+      body: JSON.stringify({ [entry.field]: entry.value }),
+      method: 'POST',
+      url:
+        `${entry.location.layer.mapview.host}/api/query?` +
+        mapp.utils.paramString({
+          id: entry.location.id,
+          layer: entry.location.layer.key,
+          locale: entry.location.layer.mapview.locale.key,
+          table: entry.location.table,
+          template: entry.location.updateTemplate,
+        }),
+    });
 
-  // Render the type interface into the location view entry.node
-  entry.node.replaceChildren(
-    mapp.utils.html.node`<div class="label">${entry.title}`,
-    types[entry.type](entry),
-  );
-
-  entry.location.view?.classList.remove('disabled');
+    // Render the type interface into the location view entry.node
+    entry.node.replaceChildren(
+      mapp.utils.html.node`<div class="label">${entry.title}`,
+      types[entry.type](entry),
+    );
+  } finally {
+    release();
+  }
 }
 
 /**
@@ -423,7 +456,7 @@ Signs a parameterised request to upload or destroy a resource on cloudinary.
 @property {string} params.public_id
 @property {boolean} [params.destroy] The request is to detroy a stored resource.
 
-@returns {Promise<String>} signedURL
+@returns {Promise<String|undefined>} The signed URL, or undefined if the sign request failed.
 */
 async function getSignedUrl(entry, params) {
   const paramString = mapp.utils.paramString({
@@ -438,7 +471,7 @@ async function getSignedUrl(entry, params) {
 
   if (signedUrl instanceof Error) {
     console.error(signedUrl);
-    entry.location.view?.classList.remove('disabled');
+    return;
   }
 
   return signedUrl;

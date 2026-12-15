@@ -157,6 +157,17 @@ describe('ui/elements/slider', () => {
     expect(node.style.getPropertyValue('--a').trim()).toBe('40');
   });
 
+  it('positions the range input at a pending newValue', () => {
+    const config = params({ min: -100, max: 100, value: null, newValue: 0 });
+
+    const node = slider(config);
+
+    expect(rangeInput(node).value).toBe('0');
+    expect(textInput(node).value).toBe('0');
+    expect(node.style.getPropertyValue('--a').trim()).toBe('0');
+    expect(config.value).toBeNull();
+  });
+
   it('uses the data_id as group_id', () => {
     const node = slider(params({ data_id: 'opacity', min: 0, max: 1 }));
 

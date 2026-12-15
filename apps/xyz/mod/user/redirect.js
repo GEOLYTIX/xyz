@@ -19,7 +19,7 @@ import jwtClaims from './jwtClaims.js';
 @function redirect
 
 @description
-A user object from the acl module is performed with the lookup property flag in the provided user param.
+A user object from the acl module is performed with the lookup property flag in the provided user param. The lookup appends the login to the user's access_log.
 
 A user cookie is signed with the jsonwebtoken library and set on the response header.
 
@@ -42,12 +42,14 @@ export default async function redirect(req, res, user) {
       return res.status(405).send('ACL unavailable.');
     }
 
+    // The lookup records the login in the access_log, as a password login does in fromACL.
     const rows = await acl(
       `
-      SELECT email, admin, language, roles, blocked, approved, verified
-      FROM acl_schema.acl_table
-      WHERE lower(email) = lower($1);`,
-      [user.email],
+      UPDATE acl_schema.acl_table
+      SET access_log = array_append(access_log, $2)
+      WHERE lower(email) = lower($1)
+      RETURNING email, admin, language, roles, blocked, approved, verified;`,
+      [user.email, accessLogEntry(req)],
     );
 
     if (rows instanceof Error) {
@@ -112,13 +114,55 @@ export default async function redirect(req, res, user) {
   res.status(302).send();
 }
 
+/**
+@function accessLogEntry
+
+@description
+Returns the access_log entry for a login, the timestamp and the forwarded remote address in the format written by fromACL.
+
+@param {req} req HTTP request.
+
+@returns {string} The access_log entry.
+*/
+function accessLogEntry(req) {
+  const date = new Date().toISOString().replace(/\..*/, '');
+
+  const forwarded = req.headers?.['x-forwarded-for'];
+
+  const remote_address = /^[A-Za-z0-9.,_-\s]*$/.test(forwarded)
+    ? forwarded
+    : undefined;
+
+  return `${date}@${remote_address}`;
+}
+
+/**
+@function redirectLocation
+
+@description
+Returns the location to redirect to after a login.
+
+A browser drops tabs and newlines from a URL and reads a backslash as a slash, so `/\evil.example` and `/<tab>/evil.example` resolve to another origin. A target with a backslash or a control character is therefore refused.
+
+A relative target must start with `/` and resolve to the same origin as a placeholder base URL, which refuses `//evil.example` and `///evil.example`. An absolute target must have an origin listed in TRUSTED_RETURN_HOSTS. Any other target falls back to `DIR/`.
+
+@param {string} [redirect] The URI encoded redirect target.
+
+@returns {string} The redirect location.
+*/
 function redirectLocation(redirect) {
   if (!redirect) return `${xyzEnv.DIR}/`;
 
   try {
-    const location = decodeURIComponent(redirect).replaceAll(/[;\r\n]/g, '');
+    const location = decodeURIComponent(redirect).replaceAll(';', '');
 
-    if (location.startsWith('/') && !location.startsWith('//')) {
+    if (/[\\\u0000-\u001f\u007f]/.test(location)) {
+      return `${xyzEnv.DIR}/`;
+    }
+
+    const base = 'https://redirect.invalid';
+
+    if (location.startsWith('/') && new URL(location, base).origin === base) {
       return location;
     }
 

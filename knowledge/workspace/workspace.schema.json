@@ -85,10 +85,7 @@
               "boolean",
               "null"
             ],
-            "x-xyz-concept": "knowledge/workspace/templates.md",
-            "x-xyz-requires": [
-              "workspace.templates.*.src"
-            ]
+            "x-xyz-concept": "knowledge/workspace/templates.md"
           },
           "role": {
             "type": [
@@ -98,11 +95,15 @@
             "x-xyz-concept": "knowledge/workspace/templates.md"
           },
           "src": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "x-xyz-concept": "knowledge/workspace/templates.md"
+            "type": "string",
+            "x-xyz-concept": "knowledge/workspace/templates.md",
+            "x-xyz-required": {
+              "when": {
+                "workspace.templates.*.module": [
+                  true
+                ]
+              }
+            }
           },
           "statement_timeout": {
             "type": [
@@ -112,15 +113,24 @@
             "x-xyz-concept": "knowledge/workspace/templates.md"
           },
           "template": {
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "x-xyz-concept": "knowledge/workspace/templates.md"
+            "x-xyz-concept": "knowledge/workspace/templates.md",
+            "description": "SQL or HTML of a query or view template; in a layer or locale template, an object is an inline query template.",
+            "x-xyz-open": true
           }
         },
         "x-xyz-concept": "knowledge/workspace/templates.md",
-        "description": "A template; its content is a partial layer",
+        "description": "A template; its content is a partial layer, locale or query and not closed.",
         "x-xyz-open": true
       },
       "x-xyz-concept": "knowledge/workspace/templates.md"
@@ -219,6 +229,13 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/locales.md"
+        },
+        "exclude_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "extent": {
           "type": [
@@ -432,6 +449,13 @@
             }
           },
           "x-xyz-concept": "knowledge/workspace/locale/gazetteer.md"
+        },
+        "include_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "layer": {
           "anyOf": [
@@ -704,6 +728,9 @@
               },
               {
                 "$ref": "#/$defs/locale"
+              },
+              {
+                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/workspace/roles.md"
@@ -1014,7 +1041,10 @@
               "x-xyz-concept": "knowledge/workspace/layer/cluster.md",
               "description": "Clusters on a hexagon grid with the cluster_hex template.",
               "x-xyz-formats": [
-                "cluster"
+                "wkt",
+                "geojson",
+                "cluster",
+                "vector"
               ]
             },
             "label": {
@@ -1032,7 +1062,10 @@
               "x-xyz-concept": "knowledge/workspace/layer/cluster.md",
               "description": "Database cluster grid size as a fraction of the tile width at the current zoom; must be greater than 0. Excludes distance.",
               "x-xyz-formats": [
-                "cluster"
+                "wkt",
+                "geojson",
+                "cluster",
+                "vector"
               ],
               "x-xyz-requires": [
                 "layer.geom",
@@ -1047,6 +1080,15 @@
             "cluster",
             "vector"
           ]
+        },
+        "csv_upload": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/editing.md",
+          "description": "Insert config of a csv upload, eg. a plugin; permits sql_table_insert for its table and fields.",
+          "x-xyz-open": true
         },
         "dataviews": {
           "type": [
@@ -1094,6 +1136,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1117,6 +1182,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1138,6 +1226,15 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+            },
+            "defaults": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+              "description": "Column values stored in every new record; they override the defaults of the drawing key.",
+              "x-xyz-open": true
             },
             "dialog": {
               "anyOf": [
@@ -1168,6 +1265,14 @@
               ],
               "x-xyz-concept": "knowledge/workspace/layer/draw.md"
             },
+            "hideHelp": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+              "description": "Hides the help dialog of every drawing interaction."
+            },
             "line": {
               "anyOf": [
                 {
@@ -1176,6 +1281,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1199,6 +1327,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1222,6 +1373,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1245,6 +1419,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1275,6 +1472,29 @@
                 {
                   "type": "object",
                   "properties": {
+                    "default_fields": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "defaults": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md",
+                      "x-xyz-open": true
+                    },
+                    "hideHelp": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+                    },
                     "label": {
                       "type": [
                         "string",
@@ -1291,10 +1511,15 @@
               "x-xyz-concept": "knowledge/workspace/layer/draw.md"
             }
           },
-          "x-xyz-concept": "knowledge/workspace/layer/draw.md",
-          "x-xyz-requires": [
-            "layer.geom"
-          ]
+          "x-xyz-concept": "knowledge/workspace/layer/draw.md"
+        },
+        "exclude_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "Keys removed from the templates of the layer, unless a template has its own exclude_props."
         },
         "fade": {
           "type": [
@@ -1553,12 +1778,24 @@
           ],
           "x-xyz-required": true
         },
-        "geom": {
+        "gazetteer": {
           "type": [
-            "string",
+            "object",
             "null"
           ],
-          "x-xyz-concept": "knowledge/workspace/layer/data-source.md"
+          "x-xyz-concept": "knowledge/workspace/locale/gazetteer.md",
+          "description": "Adds a search input to the layer view; takes the locale.gazetteer keys and searches the layer by default.",
+          "x-xyz-open": true
+        },
+        "geom": {
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
+          "description": "The geometry column; new locations are written to it, so a layer with draw needs one.",
+          "x-xyz-required": {
+            "with": [
+              "layer.draw"
+            ]
+          }
         },
         "geoms": {
           "type": [
@@ -1605,6 +1842,14 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/display.md"
+        },
+        "include_props": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "Keys the templates of the layer contribute, unless a template has its own include_props."
         },
         "infoj": {
           "type": [
@@ -1760,7 +2005,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
-          "description": "Keeps the maplibre canvas readable",
+          "description": "Keeps the maplibre canvas readable, eg. for map screenshots.",
           "x-xyz-formats": [
             "maplibre"
           ]
@@ -1806,6 +2051,14 @@
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
           "x-xyz-open": true
         },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/roles.md",
+          "description": "Restricts the layer to users with the role, scoped within its locale role."
+        },
         "roles": {
           "type": [
             "object",
@@ -1818,6 +2071,9 @@
               },
               {
                 "$ref": "#/$defs/layer"
+              },
+              {
+                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/workspace/roles.md"
@@ -1830,7 +2086,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
-          "description": "Name of the Openlayers tile source class",
+          "description": "Name of the Openlayers tile source class, eg. OSM or XYZ.",
           "default": "OSM",
           "x-xyz-formats": [
             "tiles"
@@ -1949,7 +2205,7 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
-              "description": "CSS filter applied to the tile canvas",
+              "description": "CSS filter applied to the tile canvas, eg. grayscale(100%).",
               "x-xyz-formats": [
                 "tiles"
               ]
@@ -2161,7 +2417,7 @@
                       }
                     },
                     "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-                    "description": "Assigned to icon_scaling when selected; may also set scaleFactor",
+                    "description": "Assigned to icon_scaling when selected; may also set scaleFactor, max or cluster.",
                     "x-xyz-open": true
                   },
                   "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
@@ -2519,13 +2775,51 @@
               "type": "string"
             },
             {
-              "type": "object"
+              "type": "object",
+              "properties": {
+                "exclude_props": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "include_props": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                },
+                "src": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/templates.md"
+                }
+              }
             },
             {
               "type": "null"
             }
           ],
           "x-xyz-concept": "knowledge/workspace/templates.md",
+          "description": "A template key, or an inline template object merged under the layer.",
           "x-xyz-open": true
         },
         "templates": {
@@ -2533,6 +2827,49 @@
             "array",
             "null"
           ],
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "exclude_props": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "include_props": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "role": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  },
+                  "src": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/templates.md"
+                  }
+                }
+              }
+            ],
+            "x-xyz-concept": "knowledge/workspace/templates.md",
+            "description": "A template key, or an inline template object merged in order.",
+            "x-xyz-open": true
+          },
           "x-xyz-concept": "knowledge/workspace/templates.md"
         },
         "toggleLocationViewEdits": {
@@ -2758,7 +3095,7 @@
                     "null"
                   ],
                   "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-                  "description": "Fill of the dot"
+                  "description": "Fill of the dot, target, triangle, square, diamond and semiCircle symbols."
                 },
                 "layers": {
                   "type": [
@@ -2773,7 +3110,7 @@
                     "x-xyz-concept": "knowledge/workspace/layer/style/icons.md"
                   },
                   "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-                  "description": "Inner rings of the dot-like symbols"
+                  "description": "Inner rings of the dot-like symbols, a map of size fractions (0 to 1) to colours."
                 },
                 "letter": {
                   "type": [
@@ -2883,14 +3220,183 @@
               }
             },
             {
-              "type": "array"
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "anchor": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Icon anchor as [x, y] fractions of the icon size.",
+                    "default": [
+                      0.5,
+                      0.5
+                    ]
+                  },
+                  "color": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Marker colour of the markerLetter symbol."
+                  },
+                  "colorDot": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Dot colour of the markerColor symbol."
+                  },
+                  "colorMarker": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Marker colour of the markerColor symbol."
+                  },
+                  "fillColor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Fill of the dot, target, triangle, square, diamond and semiCircle symbols."
+                  },
+                  "layers": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/icons.md"
+                    },
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Inner rings of the dot-like symbols, a map of size fractions (0 to 1) to colours."
+                  },
+                  "letter": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Text in the markerLetter symbol."
+                  },
+                  "scale": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "default": 1
+                  },
+                  "strokeColor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Ring colour of the circle symbol.",
+                    "default": "#333"
+                  },
+                  "strokeWidth": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Ring width of the circle symbol.",
+                    "minimum": 0,
+                    "default": 1
+                  },
+                  "substitute": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/icons.md"
+                    },
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Map of strings in the SVG template to their replacements."
+                  },
+                  "svg": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "deprecated": true,
+                    "x-xyz-deprecated": "style.icon.url"
+                  },
+                  "template": {
+                    "type": "string",
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Key of a locale.svgTemplates entry drawn by the template type.",
+                    "x-xyz-required": {
+                      "when": {
+                        "style.icon.type": "template"
+                      }
+                    }
+                  },
+                  "type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "The mapp.utils.svgSymbols method drawn when the icon has no url. Plugins add values to the registry; see plugins/extension-points.md.",
+                    "examples": [
+                      "dot",
+                      "target",
+                      "triangle",
+                      "square",
+                      "diamond",
+                      "semiCircle",
+                      "markerLetter",
+                      "markerColor",
+                      "circle",
+                      "template"
+                    ],
+                    "default": "dot"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Image or SVG URL; takes precedence over type."
+                  }
+                }
+              }
             },
             {
               "type": "null"
             }
           ],
           "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
-          "description": "An icon"
+          "description": "An icon, or an array of icons drawn on top of each other."
         },
         "lineDash": {
           "type": [
@@ -3019,6 +3525,14 @@
                 "description": "Shorthand for style.icon; the parser moves it into the category style.",
                 "x-xyz-open": true
               },
+              "keys": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                "description": "The values a category stands for in the legend filter; toggling the category off excludes all of them; features still match value."
+              },
               "label": {
                 "anyOf": [
                   {
@@ -3117,6 +3631,14 @@
               "theme.field"
             ]
           }
+        },
+        "filterOnly": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/layer/style/themes.md",
+          "description": "A category toggled off in the legend only hides its features instead of filtering the layer; graduated and distributed legends set it."
         },
         "graduated_breaks": {
           "type": [
@@ -3393,21 +3915,21 @@
                     "boolean",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md"
                 },
                 "delete_label": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md"
                 },
                 "draw": {
                   "type": [
                     "object",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md",
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
                   "x-xyz-open": true
                 },
                 "dynamic": {
@@ -3445,14 +3967,15 @@
                     "boolean",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
+                  "description": "Replaced by the modify button element; the button is shown for every editable entry with a value."
                 },
                 "modify_label": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md"
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md"
                 },
                 "options": {
                   "type": [
@@ -3502,10 +4025,13 @@
                       "type": "boolean"
                     },
                     {
+                      "type": "string"
+                    },
+                    {
                       "type": "null"
                     }
                   ],
-                  "x-xyz-concept": "knowledge/workspace/location/editing.md",
+                  "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
                   "x-xyz-open": true
                 },
                 "step": {
@@ -3643,7 +4169,7 @@
                     "null"
                   ],
                   "x-xyz-concept": "knowledge/workspace/layer/filter-entries.md",
-                  "description": "A like filter matches anywhere in the value"
+                  "description": "A like filter matches anywhere in the value, not only at the start."
                 },
                 "max": {
                   "type": [
@@ -3707,7 +4233,7 @@
                     "null"
                   ],
                   "x-xyz-concept": "knowledge/workspace/layer/filter-entries.md",
-                  "description": "Slider step; 1 for integer"
+                  "description": "Slider step; 1 for integer, 0.01 for numeric."
                 },
                 "suffix": {
                   "type": [
@@ -3778,6 +4304,14 @@
             "entry.group"
           ]
         },
+        "hideHelp": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/geometry-editing.md",
+          "description": "Hides the help dialog of the geometry modify interaction."
+        },
         "hideLayer": {
           "type": [
             "boolean",
@@ -3839,14 +4373,13 @@
           "x-xyz-concept": "knowledge/workspace/location/infoj.md"
         },
         "jsonb_key": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": "string",
           "x-xyz-concept": "knowledge/workspace/location/infoj.md",
-          "x-xyz-requires": [
-            "entry.jsonb_field"
-          ]
+          "x-xyz-required": {
+            "with": [
+              "entry.jsonb_field"
+            ]
+          }
         },
         "key": {
           "anyOf": [
@@ -3882,7 +4415,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
-          "description": "Upper bound of numeric and integer entries"
+          "description": "Upper bound of numeric and integer entries, for editing and the range filter."
         },
         "max_size": {
           "type": [
@@ -3897,7 +4430,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
-          "description": "Lower bound of numeric and integer entries"
+          "description": "Lower bound of numeric and integer entries, for editing and the range filter."
         },
         "nullValue": {
           "anyOf": [
@@ -4000,6 +4533,9 @@
               },
               {
                 "$ref": "#/$defs/entry"
+              },
+              {
+                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/workspace/roles.md"
@@ -4061,7 +4597,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
-          "description": "Step of the range filter of numeric and integer entries; editing uses edit.step."
+          "description": "Step of the range filter of numeric and integer entries, and the edit step unless edit.step is set."
         },
         "style": {
           "anyOf": [
@@ -4082,6 +4618,14 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-display.md"
+        },
+        "suffix_date": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+          "description": "An image upload appends @<timestamp> to its public_id unless suffix_date is false; without the suffix, uploads with the same file name overwrite each other."
         },
         "tab_style": {
           "type": [
@@ -4106,11 +4650,19 @@
           "x-xyz-open": true
         },
         "template": {
-          "type": [
-            "boolean",
-            "null"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+          "description": "Take the field expression from the workspace template named like the field."
         },
         "title": {
           "type": [

@@ -13,6 +13,7 @@ A user_sessions{} object is declared in the module to store user sessions.
 @module /user/auth
 */
 
+import { createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import acl from './acl.js';
 import fromACL from './fromACL.js';
@@ -51,7 +52,8 @@ export default async function auth(req, res) {
   if (acl === null) return null;
 
   if (req.headers.authorization) {
-    const user = await fromACL(req);
+    // Header requests authenticate every request and are not logins.
+    const user = await fromACL(req, { authorization: true });
     if (user instanceof Error) {
       res.status(401).send(user.message);
       return;
@@ -119,9 +121,11 @@ An API key can be provided as a request parameter token.
 
 API key access does not have admin rights.
 
-Every request will validate the API key against the key stored in the ACL.
+Every request from an API key user is checked against the ACL, whether the key is sent as a request param or as the cookie. The key is refused while the account is blocked, unverified or unapproved.
 
-API keys do not expire. But changing the key in the ACL will immediately invalidate the key on successive checks.
+API keys do not expire. But changing the key in the ACL, or setting it to null, will immediately invalidate the key on successive checks.
+
+A request with an API key param is given a cookie signed for the key. The cookie carries the `api_key` digest of the key and expires after `xyzEnv.COOKIE_TTL` seconds. The cookie is refused once its digest no longer matches the stored key, so changing or revoking the key also invalidates every cookie issued for it.
 
 @param {req} req HTTP request.
 @param {res} res HTTP response.
@@ -132,42 +136,15 @@ API keys do not expire. But changing the key in the ACL will immediately invalid
 @returns {Promise<Object|Error>} Method resolves to either a user object or Error
 */
 async function checkParamToken(req, res, user) {
-  // A parameter token is required to be checked.
-  if (!req.params.token) return;
-
-  // The user object has an API key.
+  // The user object has an API key. The ACL is checked whether the key is a request param or a cookie.
   if (user.api) {
-    // Retrieve stored API key from ACL.
-    const rows = await acl(
-      `
-      SELECT api, blocked
-      FROM acl_schema.acl_table
-      WHERE lower(email) = lower($1);`,
-      [user.email],
-    );
+    const err = await checkApiKey(req, user);
 
-    // The request for the stored API key has failed.
-    if (rows instanceof Error) {
-      return new Error('ACL not available.');
-    }
-
-    // The user does not exist.
-    if (rows.length === 0) {
-      return new Error('User not found.');
-    }
-
-    if (rows.blocked) {
-      // The user is blocked.
-      return new Error('Account is blocked.');
-      return;
-    }
-
-    if (rows[0].api !== req.params.token) {
-      // API keys do not expire.
-      // The stored key must match the request param token.
-      return new Error('API Key mismatch.');
-    }
+    if (err) return err;
   }
+
+  // A parameter token is required for a token user and its cookie.
+  if (!req.params.token) return;
 
   // Token access must not have admin rights.
   delete user.admin;
@@ -178,16 +155,128 @@ async function checkParamToken(req, res, user) {
 
   // Check whether the token matches cookie.
   if (req.cookies?.[xyzEnv.TITLE] !== req.params.token) {
-    // Create and assign a new cookie for the user.
-    const cookie = jwt.sign({ ...user, ...jwtClaims() }, xyzEnv.SECRET, {
-      algorithm: xyzEnv.SECRET_ALGORITHM,
-    });
-
-    res.setHeader(
-      'Set-Cookie',
-      `${xyzEnv.TITLE}=${cookie}; Max-Age=${(user.exp && user.exp - user.iat) || xyzEnv.COOKIE_TTL}; ${xyzEnv.COOKIE_PROPS}`,
-    );
+    setTokenCookie(req, res, user);
   }
+}
+
+/**
+@function checkApiKey
+@async
+
+@description
+Checks the ACL account of an API key user. The key is refused while the account is blocked, unverified or unapproved, or once the stored key has been revoked or changed.
+
+A cookie which was signed for an API key request is not the stored key. Its `api_key` digest must match the digest of the stored key.
+
+@param {req} req HTTP request.
+@param {Object} user The user object decoded from the token.
+@property {string} user.email The account email.
+@property {string} [user.api_key] The key digest of a cookie signed for an API key request.
+
+@returns {Promise<Error|undefined>} Resolves to an Error if the key is refused.
+*/
+async function checkApiKey(req, user) {
+  // Retrieve stored API key from ACL.
+  const rows = await acl(
+    `
+    SELECT api, blocked, verified, approved
+    FROM acl_schema.acl_table
+    WHERE lower(email) = lower($1);`,
+    [user.email],
+  );
+
+  // The request for the stored API key has failed.
+  if (rows instanceof Error) {
+    return new Error('ACL not available.');
+  }
+
+  // The user does not exist.
+  if (rows.length === 0) {
+    return new Error('User not found.');
+  }
+
+  const [aclUser] = rows;
+
+  if (aclUser.blocked) {
+    return new Error('Account is blocked.');
+  }
+
+  // The same account checks as for issuing a key in user/key.js.
+  if (!aclUser.verified || !aclUser.approved) {
+    return new Error('Account is not verified or approved.');
+  }
+
+  // The key has been revoked.
+  if (!aclUser.api) {
+    return new Error('API Key mismatch.');
+  }
+
+  // A cookie which was signed for an API key request is not the stored key.
+  const keyCookie = !req.params.token && user.from_token;
+
+  // The cookie must have been issued for the stored key.
+  if (keyCookie) {
+    if (user.api_key !== keyDigest(aclUser.api)) {
+      return new Error('API Key mismatch.');
+    }
+    return;
+  }
+
+  // API keys do not expire.
+  // The stored key must match the request param token, or a key sent as the cookie.
+  if (aclUser.api !== (req.params.token || req.cookies?.[xyzEnv.TITLE])) {
+    return new Error('API Key mismatch.');
+  }
+}
+
+/**
+@function setTokenCookie
+
+@description
+Signs a cookie for a request param token user and assigns it to the response.
+
+A token without expiry, eg. an API key, must not issue a cookie without expiry. The cookie then expires after `xyzEnv.COOKIE_TTL` seconds from now. The cookie for an API key carries the `api_key` digest of the key, so changing or revoking the key invalidates the cookie.
+
+@param {req} req HTTP request.
+@param {res} res HTTP response.
+@param {Object} user The token user.
+*/
+function setTokenCookie(req, res, user) {
+  const payload = { ...user, ...jwtClaims() };
+
+  const options = { algorithm: xyzEnv.SECRET_ALGORITHM };
+
+  // The iat of the token is dropped to sign the cookie expiry from now.
+  if (!user.exp) {
+    delete payload.iat;
+    options.expiresIn = xyzEnv.COOKIE_TTL;
+  }
+
+  // Bind the cookie to the API key.
+  if (user.api) {
+    payload.api_key = keyDigest(req.params.token);
+  }
+
+  // Create and assign a new cookie for the user.
+  const cookie = jwt.sign(payload, xyzEnv.SECRET, options);
+
+  res.setHeader(
+    'Set-Cookie',
+    `${xyzEnv.TITLE}=${cookie}; Max-Age=${(user.exp && user.exp - user.iat) || xyzEnv.COOKIE_TTL}; ${xyzEnv.COOKIE_PROPS}`,
+  );
+}
+
+/**
+@function keyDigest
+
+@description
+Returns the SHA-256 digest of an API key. The digest is signed into the cookie issued for an API key request to bind the cookie to the key. The digest does not reveal the key.
+
+@param {string} key API key.
+@returns {string} base64url digest.
+*/
+function keyDigest(key) {
+  return createHash('sha256').update(key).digest('base64url');
 }
 
 /**
@@ -202,6 +291,8 @@ A user must have a session key which is either stored in the user_sessions objec
 Validated session keys are stored in the user_sessions object to prevent excessive requests to the ACL for the same user from the same process.
 
 The session key will be updated on login, eg. on a different device. This will invalidate the existing session key on devices previously logged in.
+
+An error is returned if the ACL lookup finds no record for the user, so the cookie is cleared with a 401 response. The lookup is skipped for a session stored in the user_sessions object, so removing a user from the ACL does not end a session this process has already validated.
 
 @param {req} req HTTP request.
 @param {user} user User object.
@@ -245,6 +336,11 @@ async function checkSession(req, res, user) {
     // The request for the stored session has failed.
     if (rows instanceof Error) {
       return new Error('Failed to validate ACL for user session.');
+    }
+
+    // The user has been removed from the ACL.
+    if (rows.length === 0) {
+      return new Error('User not found.');
     }
 
     if (user.session !== rows[0].session) {

@@ -154,6 +154,33 @@ describe('cookie:', async () => {
     expect(status).toEqual(500);
   });
 
+  it.each([
+    ['an API key', { api: true }],
+    ['the cookie issued for an API key', { api: true, from_token: true }],
+  ])('does not renew %s as a session cookie', async (_, claims) => {
+    const secret = crypto.randomUUID();
+
+    globalThis.xyzEnv.SECRET = secret;
+
+    aclFn.mockClear();
+
+    const { req, res } = createMocks({
+      cookies: {
+        TEST: jwt.sign(
+          { email: 'test@geolytix.co.uk', roles: [], ...claims },
+          secret,
+        ),
+      },
+      params: {},
+    });
+
+    await cookie(req, res);
+
+    expect(res.statusCode).toEqual(401);
+    expect(res.getHeader('Set-Cookie')).toMatch(/^TEST=null; Max-Age=0;/);
+    expect(aclFn).not.toHaveBeenCalled();
+  });
+
   it('blocked user', async () => {
     const user = {
       email: 'test@geolytix.co.uk',

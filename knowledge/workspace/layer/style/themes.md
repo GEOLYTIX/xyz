@@ -30,6 +30,7 @@ x-xyz-keys:
   - { key: theme.legend.nowrap, type: boolean }
   - { key: theme.legend.classList, type: string, description: Set by the ui from layout and nowrap; a configured value is replaced. }
   - { key: theme.legend.showEmptyCat, type: boolean, description: Show categories without features in a count distribution legend. }
+  - { key: theme.filterOnly, type: boolean, description: A category toggled off in the legend only hides its features instead of filtering the layer; graduated and distributed legends set it. }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -89,6 +90,12 @@ the legend; the ui derives `legend.classList` from them.[^legendUtils]
 distribution legend. A jenks distribution formats its category labels with
 the `legend` object as numeric formatter params, so it may carry formatter
 keys too.
+
+Clicking a category in the legend toggles it off and nulls its style. By
+default this also adds the category `value`, or its `keys` array, to an
+`ni` filter on its field and reloads the layer. With `filterOnly` the layer is not filtered or
+reloaded; the features of the category are only hidden. Graduated and
+distributed legends always set `filterOnly`.[^legendUtils]
 
 # Examples
 

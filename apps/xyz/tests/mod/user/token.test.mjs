@@ -74,6 +74,29 @@ describe('token:', async () => {
     expect(!user.admin).toBeTruthy();
   });
 
+  // The token is signed with the current claims and its own typ, replacing the claims inherited from the session cookie.
+  it('signs the token with the token claims', async () => {
+    const { req, res } = createMocks({
+      params: {
+        user: {
+          email: 'test@geolytix.co.uk',
+          roles: [],
+          typ: 'session',
+          iss: 'previous-issuer',
+          aud: ['previous-audience'],
+        },
+      },
+    });
+
+    await userToken(req, res);
+
+    const decoded = jwt.verify(res._getData(), xyzEnv.SECRET);
+
+    expect(decoded.typ).toBe('token');
+    expect(decoded.iss).toBe('xyz');
+    expect(decoded.aud).toEqual(['xyz']);
+  });
+
   // The /user/auth module should return the token user object without admin flag but with the from_token flag.
   it('token auth', async () => {
     const { req, res } = createMocks({

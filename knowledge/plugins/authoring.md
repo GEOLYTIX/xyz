@@ -126,6 +126,9 @@ for, eg. `v5.0.0/`, so a workspace pins the version its deployment runs.
 - A URL with a query string, eg. `plugin.js?v=2`, is not loaded.
 - A plugin URL runs in every user's browser; list only sources the
   deployment controls.
+- A plugin which handles map clicks or changes a location finishes the
+  current interaction and locks the location view; see
+  [map interactions and locations](interactions.md).
 
 [^mapview]: mapview/_mapview.mjs mapviewPromise and executePlugin
 [^layer]: layer/decorate.mjs

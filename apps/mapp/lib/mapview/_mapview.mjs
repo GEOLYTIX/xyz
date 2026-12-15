@@ -26,6 +26,7 @@ import getBounds from './getBounds.mjs';
 
 import infotip from './infotip.mjs';
 import _draw from './interactions/draw.mjs';
+import _finish from './interactions/finish.mjs';
 import _highlight from './interactions/highlight.mjs';
 import _modify from './interactions/modify.mjs';
 import snap from './interactions/snap.mjs';
@@ -78,6 +79,9 @@ export default function decorate(mapview) {
     infotip,
     interactions: {
       draw: _draw.bind(mapview),
+      // Finishes the current interaction, eg. before a plugin assigns its own interaction.
+      // The retry function is called if the user must confirm to cancel a location interaction with changes.
+      finish: (retry) => _finish(mapview, retry),
       highlight: _highlight.bind(mapview),
       modify: _modify.bind(mapview),
       snap,

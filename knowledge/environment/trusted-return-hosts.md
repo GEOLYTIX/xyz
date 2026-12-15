@@ -20,7 +20,11 @@ in `user.redirect` (eg. a SAML RelayState) or in the `<TITLE>_redirect` cookie.
 The cookie is set by the login view from a `return_to` query parameter, or by the
 request authentication middleware from the originally requested path.
 
-- A relative path which starts with a single `/` is always accepted.
+- A relative path which starts with a single `/` and stays on the same
+  origin is accepted. `//host` and `///host` are refused.
+- A target with a backslash or a control character, eg. a tab, is refused.
+  Browsers drop tabs from a URL and read a backslash as a slash, so
+  `/\evil.example` would leave the site.
 - An absolute URL is accepted only when its origin is listed in
   `TRUSTED_RETURN_HOSTS`. Any other target, and any target which fails to
   decode, falls back to `DIR/`.

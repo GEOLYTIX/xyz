@@ -136,11 +136,46 @@ describe('ui/elements/userLocale', () => {
     expect(params.panel.classList).not.toContain('disabled');
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3097: the disabled class is only removed if the putLocale response is the locale name. The panel stays disabled if the locale could not be saved.
-  it.fails('enables the panel if the locale could not be saved', async () => {
-    const { putLocale } = mockUserLocale();
+  it('keeps the panel disabled until the list is rendered after a remove', async () => {
+    const { list } = mockUserLocale([{ key: 'grocery', name: 'Old' }]);
 
-    putLocale.mockResolvedValue(new Error('QuotaExceededError'));
+    const params = {};
+
+    userLocale(params, mapview());
+
+    await vi.waitFor(() => expect(links(params.panel)).toHaveLength(1));
+
+    let resolveList;
+    list.mockReturnValue(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+
+    params.ulLocales.querySelector('li button').click();
+
+    await vi.waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+
+    expect(params.panel.classList).toContain('disabled');
+
+    resolveList([]);
+
+    await vi.waitFor(() =>
+      expect(params.panel.classList).not.toContain('disabled'),
+    );
+    expect(links(params.panel)).toHaveLength(0);
+  });
+
+  it('enables the panel if the locale could not be saved', async () => {
+    const { list, putLocale } = mockUserLocale();
+
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const err = new Error('QuotaExceededError');
+
+    putLocale.mockResolvedValue(err);
 
     const params = {};
 
@@ -148,11 +183,77 @@ describe('ui/elements/userLocale', () => {
 
     params.panel.querySelector('button').click();
 
-    await vi.waitFor(() => expect(putLocale).toHaveResolved());
-
-    await vi.waitFor(
-      () => expect(params.panel.classList).not.toContain('disabled'),
-      { timeout: 200 },
+    await vi.waitFor(() =>
+      expect(params.panel.classList).not.toContain('disabled'),
     );
+
+    expect(consoleError).toHaveBeenCalledWith(err);
+    // The list is not rendered again after a failed save.
+    expect(list).toHaveBeenCalledOnce();
+  });
+
+  it('enables the panel if the list fails after a save or remove', async () => {
+    const { list } = mockUserLocale([{ key: 'grocery', name: 'Old' }]);
+
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const params = {};
+
+    userLocale(params, mapview());
+
+    await vi.waitFor(() => expect(links(params.panel)).toHaveLength(1));
+
+    const err = new Error('getAll failed');
+
+    list.mockRejectedValue(err);
+
+    // Save
+    params.panel.querySelector('button').click();
+
+    expect(params.panel.classList).toContain('disabled');
+
+    await vi.waitFor(() =>
+      expect(params.panel.classList).not.toContain('disabled'),
+    );
+
+    // Remove
+    params.ulLocales.querySelector('li button').click();
+
+    expect(params.panel.classList).toContain('disabled');
+
+    await vi.waitFor(() =>
+      expect(params.panel.classList).not.toContain('disabled'),
+    );
+
+    expect(consoleError).toHaveBeenCalledTimes(2);
+    expect(consoleError).toHaveBeenCalledWith(err);
+  });
+
+  it('enables the panel if the remove fails', async () => {
+    const { remove } = mockUserLocale([{ key: 'grocery', name: 'Old' }]);
+
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const err = new Error('delete failed');
+
+    remove.mockRejectedValue(err);
+
+    const params = {};
+
+    userLocale(params, mapview());
+
+    await vi.waitFor(() => expect(links(params.panel)).toHaveLength(1));
+
+    params.ulLocales.querySelector('li button').click();
+
+    await vi.waitFor(() =>
+      expect(params.panel.classList).not.toContain('disabled'),
+    );
+
+    expect(consoleError).toHaveBeenCalledWith(err);
   });
 });
