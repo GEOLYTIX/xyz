@@ -203,14 +203,14 @@ describe('sqlFilter', () => {
     );
   });
 
-  it('returns a SQL string filter with the allowSQLString option', () => {
+  it('returns a SQL string filter in parentheses with the allowSQLString option', () => {
     expect(
       sqlfilter(
-        '"category" = \'city\'',
+        '"category" = \'city\' OR "category" = \'town\'',
         { params: { SQL: [] } },
         { allowSQLString: true },
       ),
-    ).toEqual('"category" = \'city\'');
+    ).toEqual('("category" = \'city\' OR "category" = \'town\')');
   });
 
   it('should return undefined for invalid field name', () => {

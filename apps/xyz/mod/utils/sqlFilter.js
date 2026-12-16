@@ -80,12 +80,12 @@ function addValues(val, type) {
 @description
 The sqlfilter method is used to convert the filter object into a SQL query string.
 If the filter is an array, the filter will be conditional OR.
-A string filter is a raw SQL condition and will only be returned as is with the allowSQLString option. The option must only be set for a filter defined in the workspace, eg. the layer.filter.default. A filter from the request must never be a string.
+A string filter is a raw SQL condition and will only be returned with the allowSQLString option. The condition is returned in parentheses, so that an OR in the string can not bypass other conditions of the query, eg. the location id. The option must only be set for a filter defined in the workspace, eg. the layer.filter.default. A filter from the request must never be a string.
 
 @param {Object|Array|string} filter
 @param {req} req HTTP request.
 @param {Object} [options]
-@property {boolean} [options.allowSQLString] Return a string filter as is.
+@property {boolean} [options.allowSQLString] Return a string filter in parentheses.
 @returns {string} SQL query string
 */
 export default sqlfilter;
@@ -101,7 +101,7 @@ function sqlfilter(filter, req, options = {}) {
   SQLparams = req.params.SQL;
 
   if (typeof filter === 'string') {
-    if (options.allowSQLString === true) return filter;
+    if (options.allowSQLString === true) return `(${filter})`;
 
     throw new TypeError('A SQL string filter is not allowed.');
   }

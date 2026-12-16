@@ -1038,6 +1038,43 @@ describe('Query: location write authorization', () => {
     });
   });
 
+  // The scratch_sql_filter layer has a SQL string default filter with an OR condition. The id condition must apply to both sides of the OR.
+  describe('a SQL string default filter with an OR condition', () => {
+    it('returns only the row with the id', async () => {
+      const id = await newRow('or get');
+      await newRow('or get other');
+
+      const res = await write('location_get', 'scratch_sql_filter', { id });
+
+      expect(res.data).toEqual({ id: Number(id), name: 'or get' });
+    });
+
+    it('updates only the row with the id', async () => {
+      const id = await newRow('or update');
+      const other = await newRow('or update other');
+
+      await write(
+        'location_update',
+        'scratch_sql_filter',
+        { id },
+        { name: 'or updated' },
+      );
+
+      expect((await row(id)).name).toBe('or updated');
+      expect((await row(other)).name).toBe('or update other');
+    });
+
+    it('deletes only the row with the id', async () => {
+      const id = await newRow('or delete');
+      const other = await newRow('or delete other');
+
+      await write('location_delete', 'scratch_sql_filter', { id });
+
+      expect((await request({ template: 'scratch_row', id })).status).toBe(202);
+      expect((await row(other)).name).toBe('or delete other');
+    });
+  });
+
   describe('locations_delete', () => {
     it('returns 403 on a layer without deleteLocation', async () => {
       const id = await newRow('bulk keep');

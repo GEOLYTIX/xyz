@@ -264,6 +264,15 @@
           { "field": "size" }
         ]
       },
+      "scratch_sql_filter": {
+        "table": "example.scratch_location",
+        "qID": "id",
+        "geom": "geom",
+        "srid": 4326,
+        "filter": { "default": "category = 'shared' OR category = 'public'" },
+        "deleteLocation": true,
+        "infoj": [{ "field": "name", "edit": true }]
+      },
       "scratch_edit": {
         "table": "example.scratch_location",
         "qID": "id",

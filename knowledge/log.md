@@ -5,6 +5,8 @@
 - [Location infoj](workspace/location/infoj.md): a `fieldfx` references the
   location id as `%{id}`. In `location_get`, `$1` is always the id, also on a
   layer with a default filter (#3222).
+- [Layer filter](workspace/layer/filter.md): a SQL string `default` is inserted
+  in parentheses, so an `OR` in the string can't bypass the location id.
 
 ## 2026-12-09
 
