@@ -12,10 +12,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { conceptAt, deprecatedFindings } from './compose.mjs';
+import { conceptAt, deprecatedFindings, keyPattern } from './compose.mjs';
 import { buildSchema } from './schema.mjs';
 import {
   checkWorkspace,
+  findingGroups,
   formatReport,
   keyChanges,
   roleUsers,
@@ -111,6 +112,45 @@ describe('conceptAt:', () => {
   });
 });
 
+describe('keyPattern:', () => {
+  it('replaces the names of map entries, and keeps undocumented keys', () => {
+    const pattern = (...keys) => keyPattern(STRICT, ['layer', ...keys]);
+    expect(pattern('style', 'themes', 'Pop: 2020', 'bogus')).toBe(
+      'layer.style.themes.*.bogus',
+    );
+    expect(pattern('infoj', '[]', 'field')).toBe('layer.infoj[].field');
+    expect(pattern('declutter', 'a')).toBe('layer.declutter.a');
+  });
+});
+
+describe('findingGroups:', () => {
+  it('groups by key and message, errors first, then by count', () => {
+    const { add, list } = findingGroups();
+    const found = (severity, key, path) => ({
+      severity,
+      rule: 'undocumented',
+      key,
+      path,
+      message: 'm',
+      concept: null,
+    });
+    add([found('warning', 'layer.w', 'w'), found('error', 'layer.b', 'b')]);
+    for (let i = 0; i < 7; i++) add([found('error', 'layer.a', `a${i}`)]);
+    const group = { rule: 'undocumented', message: 'm', concept: null };
+    expect(list()).toEqual([
+      {
+        ...group,
+        severity: 'error',
+        key: 'layer.a',
+        count: 7,
+        paths: ['a0', 'a1', 'a2', 'a3', 'a4'],
+      },
+      { ...group, severity: 'error', key: 'layer.b', count: 1, paths: ['b'] },
+      { ...group, severity: 'warning', key: 'layer.w', count: 1, paths: ['w'] },
+    ]);
+  });
+});
+
 describe('deprecatedFindings:', () => {
   it('finds deprecated keys with their successor', () => {
     expect(
@@ -122,6 +162,7 @@ describe('deprecatedFindings:', () => {
     ).toEqual([
       {
         path: 'layer.style.default.icon[0].svg',
+        keys: ['layer', 'style', 'default', 'icon', '[]', 'svg'],
         replacement: 'style.icon.url',
         concept: 'knowledge/workspace/layer/style/icons.md',
       },
@@ -142,40 +183,51 @@ describe('checkWorkspace:', () => {
     expect(report.findings).toEqual([
       {
         severity: 'error',
-        rule: 'source',
-        path: 'source',
-        message: `${REMOTE}: ${OFFLINE}`,
+        rule: 'compose',
+        key: 'layer',
+        message: `not composed: ${OFFLINE}`,
         concept: null,
+        count: 2,
+        paths: ['locales.uk.layers.remote', 'locales.uk,london.layers.remote'],
       },
-      ...['uk', 'uk,london'].flatMap((locale) => [
-        {
-          severity: 'warning',
-          rule: 'deprecated',
-          path: `locales.${locale}.svg_templates`,
-          message: 'deprecated; use locale.svgTemplates',
-          concept: view,
-        },
-        {
-          severity: 'error',
-          rule: 'compose',
-          path: `locales.${locale}.layers.remote`,
-          message: `not composed: ${OFFLINE}`,
-          concept: null,
-        },
-        {
-          severity: 'warning',
-          rule: 'deprecated',
-          path: `locales.${locale}.layers.retail_points.style.default.icon.svg`,
-          message: 'deprecated; use style.icon.url',
-          concept: icons,
-        },
-      ]),
       {
         severity: 'error',
         rule: 'undocumented',
-        path: 'locales.admin.layers.countries.declutter',
+        key: 'layer.declutter',
         message: 'not allowed; no concept documents it',
         concept: null,
+        count: 1,
+        paths: ['locales.admin.layers.countries.declutter'],
+      },
+      {
+        severity: 'error',
+        rule: 'source',
+        key: 'source',
+        message: `${REMOTE}: ${OFFLINE}`,
+        concept: null,
+        count: 1,
+        paths: ['source'],
+      },
+      {
+        severity: 'warning',
+        rule: 'deprecated',
+        key: 'layer.style.default.icon.svg',
+        message: 'deprecated; use style.icon.url',
+        concept: icons,
+        count: 2,
+        paths: ['uk', 'uk,london'].map(
+          (locale) =>
+            `locales.${locale}.layers.retail_points.style.default.icon.svg`,
+        ),
+      },
+      {
+        severity: 'warning',
+        rule: 'deprecated',
+        key: 'locale.svg_templates',
+        message: 'deprecated; use locale.svgTemplates',
+        concept: view,
+        count: 2,
+        paths: ['locales.uk.svg_templates', 'locales.uk,london.svg_templates'],
       },
     ]);
     expect(report.scopes).toEqual([
@@ -292,7 +344,9 @@ describe('checkWorkspace:', () => {
       {
         severity: 'error',
         rule: 'xyz',
-        path: 'locales.uk',
+        key: 'locale',
+        count: 1,
+        paths: ['locales.uk'],
         message: expect.stringMatching(/^module template not imported/),
         concept: null,
       },
@@ -314,12 +368,14 @@ describe('checkWorkspace:', () => {
     expect(findings).toEqual([
       expect.objectContaining({
         rule: 'undocumented',
-        path: `${path}.Pop: 2020.bogus`,
+        key: 'layer.style.themes.*.bogus',
+        paths: [`${path}.Pop: 2020.bogus`],
         message: 'not allowed; no concept documents it',
       }),
       expect.objectContaining({
         rule: 'schema',
-        path: `${path}.v1.2.type`,
+        key: 'layer.style.themes.*.type',
+        paths: [`${path}.v1.2.type`],
         concept: 'knowledge/workspace/layer/style/themes.md',
       }),
     ]);
@@ -343,7 +399,7 @@ describe('checkWorkspace:', () => {
         }),
         expect.objectContaining({
           rule: 'compose',
-          path: 'locales.uk.layers.countries',
+          paths: expect.arrayContaining(['locales.uk.layers.countries']),
         }),
       ]),
     );
@@ -359,9 +415,10 @@ describe('checkWorkspace:', () => {
         schema: STRICT,
       }),
     );
-    expect(text).toContain('4 errors');
+    expect(text).toContain('3 errors in 4 places');
     expect(text).toContain(
-      `locales.uk.layers.retail_points.style.default.icon.svg: deprecated; use style.icon.url [deprecated] (knowledge/workspace/layer/style/icons.md)`,
+      `  layer.style.default.icon.svg: deprecated; use style.icon.url [deprecated] (knowledge/workspace/layer/style/icons.md)
+      2 places, eg. locales.uk.layers.retail_points.style.default.icon.svg`,
     );
     expect(text).toContain('Template scopes: *, admin, analyst, editor');
     expect(text).toContain('Not reached by these users');
@@ -414,7 +471,7 @@ describe('workspace:check command:', () => {
     const report = JSON.parse(result.stdout);
     expect(Object.keys(report.roles)).toEqual(['anonymous', 'europe']);
     expect(report.findings.filter((f) => f.severity === 'error')).toHaveLength(
-      4,
+      3,
     );
   });
 });

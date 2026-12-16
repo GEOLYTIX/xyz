@@ -32,10 +32,11 @@ pnpm workspace:check workspace.json --env local.env --roles europe,analyst+europ
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, parseEnv } from 'node:util';
+import { isDeepStrictEqual, parseArgs, parseEnv } from 'node:util';
 import {
-  composedFindings,
   composeWorkspace,
+  localeFindings,
+  sourceFindings,
   stripComposed,
 } from './compose.mjs';
 import { buildSchema } from './schema.mjs';
@@ -103,6 +104,8 @@ it, as added (+), removed (-) and changed (~) entries, sorted by path.
 @returns {Array<string>} Changes, eg. ['+ filter.default.continent.in[0]'].
 */
 export function keyChanges(base, other) {
+  // Most layers are the same for every user.
+  if (isDeepStrictEqual(base, other)) return [];
   const a = leaves(base);
   const b = leaves(other);
   const changes = [];
@@ -122,8 +125,46 @@ const localeKeys = (locale) => {
   return rest;
 };
 
+/** The most paths a grouped finding lists. */
+const EXAMPLES = 5;
+
 /**
-@function roleReport
+@function findingGroups
+
+@description
+Group findings by their severity, rule, key and message. A layer template is
+composed into many locales and a theme has many categories, so one key of a
+template can be found in thousands of places.
+
+@returns {Object} { add, list } where add takes findings and list returns the
+groups { severity, rule, key, message, concept, count, paths }: errors first,
+then by count. paths holds the first places as examples.
+*/
+export function findingGroups() {
+  const groups = new Map();
+  const add = (findings) => {
+    for (const { path, ...finding } of findings) {
+      const { severity, rule, key, message } = finding;
+      const id = JSON.stringify([severity, rule, key, message]);
+      if (!groups.has(id)) groups.set(id, { ...finding, count: 0, paths: [] });
+      const group = groups.get(id);
+      group.count++;
+      if (group.paths.length < EXAMPLES) group.paths.push(path);
+    }
+  };
+  const list = () =>
+    [...groups.values()].sort(
+      (a, b) =>
+        a.severity.localeCompare(b.severity) ||
+        b.count - a.count ||
+        a.key.localeCompare(b.key) ||
+        a.message.localeCompare(b.message),
+    );
+  return { add, list };
+}
+
+/**
+@function roleReporter
 
 @description
 What each user gets: the locales and layers composed for them, and for each
@@ -132,51 +173,56 @@ Locales a user may not access are left out, as the XYZ API returns none of
 their nested locales either. The report is sorted, so a diff between two runs
 shows a change of access.
 
-@param {Object} users The users of composeWorkspace, by label.
-@returns {Object} { [user]: { [locale]: { keys, layers: { [layer]: keys } } } }
-where keys lists the changes against anonymous, or is true for a locale or
-layer which anonymous users do not get.
+Anonymous must be the first user visited for a locale. Only the anonymous
+composition of the current locale is kept, to compare the other users with.
+
+@param {Array<string>} labels The users, in the order of the report.
+@returns {Object} { visit, report } where visit takes a composed locale and the
+label of its user, and report returns
+{ [user]: { [locale]: { keys, layers: { [layer]: keys } } } } where keys lists
+the changes against anonymous, or is true for a locale or layer which anonymous
+users do not get.
 */
-export function roleReport(users) {
-  const index = (locales) =>
-    Object.fromEntries(
-      (locales ?? [])
-        .filter((item) => !item.error)
-        .map((item) => [
-          item.key,
-          {
-            locale: item.locale,
-            layers: Object.fromEntries(
-              item.layers.map((layer) => [layer.key, layer]),
-            ),
-          },
-        ]),
-    );
-  const anonymous = index(users[ANONYMOUS]);
-  const report = {};
-  for (const [label, locales] of Object.entries(users)) {
-    report[label] = {};
-    const composed = index(locales);
-    for (const key of Object.keys(composed).sort()) {
-      const { locale, layers } = composed[key];
-      const base = anonymous[key];
-      const entry = {
-        keys: base
-          ? keyChanges(localeKeys(base.locale), localeKeys(locale))
-          : true,
-        layers: {},
+export function roleReporter(labels) {
+  const users = Object.fromEntries(labels.map((label) => [label, {}]));
+  let base = {};
+  const visit = (item, label) => {
+    if (label === ANONYMOUS)
+      base = {
+        key: item.key,
+        error: item.error,
+        locale: item.locale && localeKeys(item.locale),
+        layers: new Map(
+          item.layers?.map((layer) => [layer.key, stripComposed(layer)]),
+        ),
       };
-      for (const layerKey of Object.keys(layers).sort())
-        entry.layers[layerKey] = base?.layers[layerKey]
-          ? keyChanges(
-              stripComposed(base.layers[layerKey]),
-              stripComposed(layers[layerKey]),
-            )
+    if (item.error) return;
+    const open = base.key === item.key && !base.error;
+    const layers = {};
+    for (const layer of [...item.layers].sort((a, b) =>
+      a.key < b.key ? -1 : 1,
+    ))
+      layers[layer.key] =
+        open && base.layers.has(layer.key)
+          ? keyChanges(base.layers.get(layer.key), stripComposed(layer))
           : true;
-      report[label][key] = entry;
-    }
-  }
-  return report;
+    users[label][item.key] = {
+      keys: open ? keyChanges(base.locale, localeKeys(item.locale)) : true,
+      layers,
+    };
+  };
+  const report = () =>
+    Object.fromEntries(
+      Object.entries(users).map(([label, locales]) => [
+        label,
+        Object.fromEntries(
+          Object.keys(locales)
+            .sort()
+            .map((key) => [key, locales[key]]),
+        ),
+      ]),
+    );
+  return { visit, report };
 }
 
 /**
@@ -188,23 +234,23 @@ report gets, eg. a layer gated by the role leeds in a locale with the role uk,
 which needs a user with both roles. The layers of an unreached locale are not
 listed.
 
-@param {Array<Object>} locales The admin composition of composeWorkspace.
-@param {Object} report The result of roleReport.
+@param {Array<Object>} locales The admin's locales as { key, layers }, with
+the keys of their layers.
+@param {Object} report The report of roleReporter.
 @returns {Array<string>} Sorted paths, eg. ['locales.uk.layers.sites'].
 */
 export function unreached(locales, report) {
   const users = Object.values(report);
   const paths = [];
-  for (const { key, error, layers } of locales) {
-    if (error) continue;
+  for (const { key, layers } of locales) {
     const entries = users.map((user) => user[key]).filter(Boolean);
     if (!entries.length) {
       paths.push(`locales.${key}`);
       continue;
     }
     for (const layer of layers)
-      if (!entries.some((entry) => Object.hasOwn(entry.layers, layer.key)))
-        paths.push(`locales.${key}.layers.${layer.key}`);
+      if (!entries.some((entry) => Object.hasOwn(entry.layers, layer)))
+        paths.push(`locales.${key}.layers.${layer}`);
   }
   return paths.sort();
 }
@@ -228,21 +274,37 @@ the admin composition, which merges every role, against the strict schema.
 export async function checkWorkspace({ file, cwd, env, roles, schema }) {
   schema ??= buildSchema(ROOT, { strict: true });
   const workspace = resolve(cwd, file);
-  // The template scopes, and so the roles, are only known once composed.
-  const scoped = await composeWorkspace({ file: workspace, cwd, env });
-  const composed = await composeWorkspace({
+  const groups = findingGroups();
+  const locales = [];
+  let reporter = roleReporter([]);
+  const { err, scopes } = await composeWorkspace({
     file: workspace,
     cwd,
     env,
-    users: roleUsers(scoped.scopes, roles),
+    visitAdmin: (item) => {
+      groups.add(localeFindings(schema, item));
+      if (!item.error)
+        locales.push({
+          key: item.key,
+          layers: item.layers.map((layer) => layer.key),
+        });
+    },
+    // The template scopes, and so the roles, are only known once composed.
+    users: (templateScopes) => {
+      const users = roleUsers(templateScopes, roles);
+      reporter = roleReporter(Object.keys(users));
+      return users;
+    },
+    visitUser: (item, label) => reporter.visit(item, label),
   });
-  const report = roleReport(composed.users);
+  groups.add(sourceFindings(err));
+  const report = reporter.report();
   return {
     workspace,
-    findings: composedFindings(schema, composed),
-    scopes: composed.scopes,
+    findings: groups.list(),
+    scopes,
     roles: report,
-    unreached: unreached(composed.locales, report),
+    unreached: unreached(locales, report),
   };
 }
 
@@ -264,12 +326,14 @@ function userLines(locales) {
   return lines.length ? lines : ['    no locales'];
 }
 
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
 /**
 @function formatReport
 
 @description
-The report of checkWorkspace as text: errors and warnings with the concept
-which owns each key, the template scopes, the role report, and what no
+The report of checkWorkspace as text: the grouped errors and warnings with an
+example and the concept which owns each key, the template scopes, the role report, and what no
 reported user gets.
 
 @param {Object} report The result of checkWorkspace.
@@ -279,14 +343,17 @@ export function formatReport(report) {
   const lines = [`Workspace ${report.workspace}`];
   for (const severity of ['error', 'warning']) {
     const found = report.findings.filter((f) => f.severity === severity);
+    const places = found.reduce((sum, { count }) => sum + count, 0);
     lines.push(
       '',
-      `${found.length} ${severity}${found.length === 1 ? '' : 's'}`,
+      `${plural(found.length, severity)} in ${plural(places, 'place')}`,
     );
-    for (const finding of found)
+    for (const { key, message, rule, concept, count, paths } of found) {
       lines.push(
-        `  ${finding.path}: ${finding.message} [${finding.rule}]${finding.concept ? ` (${finding.concept})` : ''}`,
+        `  ${key}: ${message} [${rule}]${concept ? ` (${concept})` : ''}`,
+        `      ${count > 1 ? `${count} places, eg. ` : ''}${paths[0]}`,
       );
+    }
   }
   lines.push('', `Template scopes: ${report.scopes.join(', ') || 'none'}`);
   lines.push('', 'Roles (keys changed against anonymous):');

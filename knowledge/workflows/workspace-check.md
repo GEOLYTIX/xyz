@@ -60,8 +60,10 @@ the import, so no deployment code runs, and reports such a merge as an error.
 
 ## Findings
 
-Each finding has a `severity`, `rule`, `path`, `message`, and the `concept`
-which owns the key, if any:
+Findings are grouped by `key`, in which the name of a map entry is `*`, eg.
+`layer.style.themes.*.type`, since a template repeats a key in many locales. A
+group has a `severity`, `rule`, `key`, `message`, the `concept` which owns the
+key, if any, the `count` of places, and up to five `paths` as examples:
 
 | Rule | Severity | Meaning |
 | --- | --- | --- |
@@ -75,8 +77,7 @@ which owns the key, if any:
 | `format` | warning | The key is only read for other layer formats. |
 
 The schema checks the admin composition, which merges the role objects of
-every role. A nested locale repeats the findings of its parent's layers under
-its own path. The command exits with 1 if there is an error.
+every role. The command exits with 1 if there is an error.
 
 ## Template scopes and roles
 
@@ -114,8 +115,7 @@ do not get it. Add `"*": true` to keep it open.
 
 # Examples
 
-The fixture has a client and a templates folder, mapped by `deployment.env`.
-The output is shortened:
+Shortened output for the fixture, whose folders `deployment.env` maps:
 
 ```bash
 pnpm workspace:check utils/knowledge/fixtures/deployment/client/workspace.json \
@@ -123,11 +123,11 @@ pnpm workspace:check utils/knowledge/fixtures/deployment/client/workspace.json \
 ```
 
 ```text
-4 errors
-  locales.admin.layers.countries.declutter: not allowed; no concept documents it [undocumented]
+3 errors in 4 places
+  layer.declutter: not allowed; no concept documents it [undocumented]
+      locales.admin.layers.countries.declutter
   …
-4 warnings
-  locales.uk.layers.retail_points.style.default.icon.svg: deprecated; use style.icon.url [deprecated] (knowledge/workspace/layer/style/icons.md)
+2 warnings in 4 places
   …
 Template scopes: *, admin, analyst, editor, europe, scotland, scotland.glasgow, …
 Roles (keys changed against anonymous):

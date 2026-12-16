@@ -139,33 +139,55 @@ async function withWorkspace(file, cwd, compose, env) {
 @async
 
 @description
-Compose a locale and each of its layers, as the workspace API's getLocale
-with layers does, but keep the error of a layer which fails to compose. The
-nested locales of a locale are composed recursively. A locale which the user
-may not access is recorded with its error, and its nested locales are not
-composed, as the XYZ API returns none of them.
+Compose a locale and each of its layers for a user, as the workspace API's
+getLocale with layers does, but keep the error of a layer which fails to
+compose. A locale which the user may not access has only its error.
 
 @param {Array<string>} keys The locale key, and the keys of its parents.
-@param {Array<Object>} result The composed locales, which this appends to.
 @param {Object} [user] The requesting user; undefined is anonymous.
+@returns {Promise<Object>} { key, locale, layers, missing } or { key, error }.
 */
-async function composeLocale(keys, result, user) {
+async function composeLocale(keys, user) {
   const { getLayer, getLocale } = await xyzModules();
+  const key = keys.join(',');
   const locale = await getLocale({ locale: [...keys], user });
-  if (locale instanceof Error) {
-    result.push({ key: keys.join(','), error: locale.message });
-    return;
-  }
+  if (locale instanceof Error) return { key, error: locale.message };
   const layers = [];
   const missing = [];
-  for (const key of Object.keys(locale.layers ?? {})) {
-    const layer = await getLayer({ layer: key, user }, locale);
-    if (layer instanceof Error) missing.push({ key, error: layer.message });
+  for (const layerKey of Object.keys(locale.layers ?? {})) {
+    const layer = await getLayer({ layer: layerKey, user }, locale);
+    if (layer instanceof Error)
+      missing.push({ key: layerKey, error: layer.message });
     else layers.push(layer);
   }
-  result.push({ key: keys.join(','), locale, layers, missing });
-  for (const nested of Array.isArray(locale.locales) ? locale.locales : [])
-    await composeLocale([...keys, nested], result, user);
+  return { key, locale, layers, missing };
+}
+
+/**
+@function visitLocale
+@async
+
+@description
+Compose a locale for each user, then its nested locales for the users who get
+the locale, as the XYZ API returns no nested locales of a locale a user may
+not access. Each composition is passed to the visitor and not kept, as the
+layers of a large deployment do not fit in memory for every locale and user.
+
+@param {Array<string>} keys The locale key, and the keys of its parents.
+@param {Array<Array>} users The users as [label, user].
+@param {Function} visit Called with each composed locale and the user's label.
+*/
+async function visitLocale(keys, users, visit) {
+  const nested = new Map();
+  for (const [label, user] of users) {
+    const item = await composeLocale(keys, user);
+    visit(item, label);
+    const locales = item.locale?.locales;
+    for (const key of Array.isArray(locales) ? new Set(locales) : [])
+      nested.set(key, [...(nested.get(key) ?? []), [label, user]]);
+  }
+  for (const [key, nestedUsers] of nested)
+    await visitLocale([...keys, key], nestedUsers, visit);
 }
 
 /**
@@ -174,41 +196,50 @@ async function composeLocale(keys, result, user) {
 
 @description
 Compose a file workspace offline as an admin, which merges the role objects
-of every role, and again for each of the users given. The template scopes
-are recorded by the admin composition.
+of every role, and then for other users. The template scopes are recorded by
+the admin composition, so the users may depend on them. The compositions are
+visited, not returned: first each locale for the admin, then each locale for
+every user in their order, before the next locale.
 
 @param {Object} params
 @property {string} params.file The workspace file, relative to cwd or absolute.
 @property {string} params.cwd The directory file: sources resolve from, the XYZ_CWD.
 @property {Object} [params.env] Environment keys; only SRC_* and LEGACY_ROLES are used.
-@property {Object<string,Object>} [params.users] Users by label, eg.
-{ anonymous: undefined, europe: { roles: ['europe'] } }.
-@returns {Promise<Object>} { locales, err, scopes, users } where each locale
-has its composed locale and layers, and the layers which failed with their
-error; err lists the sources which could not be loaded; scopes are the
-template scopes; users holds the composed locales of each user by label.
+@property {Function} [params.users] Returns the users by label for the template
+scopes, eg. { anonymous: undefined, europe: { roles: ['europe'] } }.
+@property {Function} params.visitAdmin Called with each locale of the admin:
+{ key, locale, layers, missing } where missing lists the layers which failed
+with their error, or { key, error }.
+@property {Function} [params.visitUser] Called with each locale of a user, and
+the label of the user.
+@returns {Promise<Object>} { err, scopes } where err lists the sources which
+could not be loaded, and scopes the template scopes.
 */
-export function composeWorkspace({ file, cwd, env, users = {} }) {
+export function composeWorkspace({
+  file,
+  cwd,
+  env,
+  users,
+  visitAdmin,
+  visitUser,
+}) {
   return withWorkspace(
     file,
     cwd,
     async () => {
       const { cacheSources, scopesArray, workspaceCache } = await xyzModules();
       const workspace = await workspaceCache(true);
-      if (workspace.error)
-        return { locales: [], err: [workspace.message], scopes: [], users: {} };
+      if (workspace.error) return { err: [workspace.message], scopes: [] };
       const err = await cacheSources(workspace);
-      const locales = [];
-      for (const key of Object.keys(workspace.locales))
-        await composeLocale([key], locales, ADMIN);
+      const keys = Object.keys(workspace.locales);
+      for (const key of keys)
+        await visitLocale([key], [['admin', ADMIN]], visitAdmin);
       const scopes = scopesArray(workspace.scopes);
-      const composedUsers = {};
-      for (const [label, user] of Object.entries(users)) {
-        composedUsers[label] = [];
-        for (const key of Object.keys(workspace.locales))
-          await composeLocale([key], composedUsers[label], user);
+      if (users) {
+        const entries = Object.entries(users(scopes));
+        for (const key of keys) await visitLocale([key], entries, visitUser);
       }
-      return { locales, err, scopes, users: composedUsers };
+      return { err, scopes };
     },
     env,
   );
@@ -219,14 +250,21 @@ export function composeWorkspace({ file, cwd, env, users = {} }) {
 @async
 
 @description
-Compose a file workspace offline as an admin.
+Compose a file workspace offline as an admin, and keep every composed locale.
+Use composeWorkspace for a large deployment.
 
 @param {string} file The workspace file, relative to cwd or absolute.
 @param {string} cwd The directory file: sources resolve from, the XYZ_CWD.
 @returns {Promise<Object>} { locales, err, scopes }, see composeWorkspace.
 */
-export function composeFile(file, cwd) {
-  return composeWorkspace({ file, cwd });
+export async function composeFile(file, cwd) {
+  const locales = [];
+  const { err, scopes } = await composeWorkspace({
+    file,
+    cwd,
+    visitAdmin: (item) => locales.push(item),
+  });
+  return { locales, err, scopes };
 }
 
 /** A composed locale or layer without the keys composition adds. */
@@ -363,6 +401,30 @@ export function conceptAt(schema, path) {
 }
 
 /**
+@function keyPattern
+
+@description
+The documented form of a key path, in which the name of a map entry is *, eg.
+layer.style.themes.*.type, so the same key of every entry has one pattern. The
+first key no schema declares is kept, and so are the keys below it.
+
+@param {Object} schema A schema from buildSchema.
+@param {Array<string>} keys The keys from a definition, with [] for an item.
+@returns {string} The pattern, eg. layer.infoj[].field.
+*/
+export function keyPattern(schema, [def, ...keys]) {
+  let nodes = schemaNodes(schema, schema.$defs?.[def]);
+  let pattern = def;
+  for (const key of keys) {
+    const declares = nodes.some((node) => node.properties?.[key]);
+    nodes = childNodes(schema, nodes, key);
+    if (key === '[]') pattern += '[]';
+    else pattern += `.${declares || !nodes.length ? key : '*'}`;
+  }
+  return pattern;
+}
+
+/**
 @function deprecatedFindings
 
 @description
@@ -372,14 +434,16 @@ where the concept names one.
 @param {Object} schema A schema from buildSchema.
 @param {Object} value A composed locale or layer.
 @param {string} def The definition of the value, eg. layer.
-@returns {Array<Object>} { path, replacement, concept } with paths from def.
+@returns {Array<Object>} { path, keys, replacement, concept } with paths from def.
 */
 export function deprecatedFindings(schema, value, def) {
   const found = [];
-  const visit = (nodes, current, path) => {
+  const visit = (nodes, current, path, keys) => {
     if (Array.isArray(current)) {
       const items = childNodes(schema, nodes, '[]');
-      current.forEach((item, index) => visit(items, item, `${path}[${index}]`));
+      current.forEach((item, index) =>
+        visit(items, item, `${path}[${index}]`, [...keys, '[]']),
+      );
       return;
     }
     if (current === null || typeof current !== 'object') return;
@@ -390,13 +454,14 @@ export function deprecatedFindings(schema, value, def) {
       if (deprecated)
         found.push({
           path: `${path}.${key}`,
+          keys: [...keys, key],
           replacement: deprecated['x-xyz-deprecated'] ?? null,
           concept: deprecated['x-xyz-concept'] ?? null,
         });
-      visit(properties, child, `${path}.${key}`);
+      visit(properties, child, `${path}.${key}`, [...keys, key]);
     }
   };
-  visit(schemaNodes(schema, schema.$defs?.[def]), value, def);
+  visit(schemaNodes(schema, schema.$defs?.[def]), value, def, [def]);
   return found;
 }
 
@@ -420,6 +485,7 @@ function schemaFinding(schema, def, label, { path, keys, message }) {
     severity: 'error',
     rule,
     path: `${label}${path.slice(def.length)}`,
+    key: keyPattern(schema, keys),
     message,
     concept:
       rule === 'undocumented'
@@ -435,41 +501,31 @@ const unmapped = (message) => {
 };
 
 /**
-@function composedFindings
+@function sourceFindings
 
 @description
-Validate a composed workspace against the strict schema: each layer with
-all requirements of a layer, and each locale without its layers. A layer
-which fails to compose, a locale which fails, and err entries are errors;
-warn entries, keys limited to other formats than the layer's, and deprecated
-keys are warnings.
+The sources which could not be loaded as errors.
 
-@param {Object} schema The strict schema from buildSchema.
-@param {Object} composed The result of composeWorkspace.
-@returns {Array<Object>} Findings { severity, rule, path, message, concept },
-with paths such as locales.uk.layers.OSM.format, in composition order.
+@param {Array<string>} err The err of composeWorkspace.
+@returns {Array<Object>} Findings, see localeFindings.
 */
-export function composedFindings(schema, composed) {
-  const findings = composed.err.map((error) =>
+export const sourceFindings = (err) =>
+  err.map((error) =>
     finding('error', 'source', 'source', `${error}${unmapped(error)}`),
   );
-  for (const item of composed.locales)
-    findings.push(...localeFindings(schema, item));
-  // A layer shared by nested locales reports a finding once per locale.
-  const seen = new Set();
-  return findings.filter(({ severity, path, message }) => {
-    const id = `${severity} ${path}: ${message}`;
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
-}
 
 /** A finding, with the concept which owns its key if known. */
-const finding = (severity, rule, path, message, concept = null) => ({
+const finding = (
   severity,
   rule,
   path,
+  message,
+  { key = path, concept = null } = {},
+) => ({
+  severity,
+  rule,
+  path,
+  key,
   message,
   concept,
 });
@@ -482,22 +538,32 @@ const deprecatedWarnings = (schema, value, def, label) =>
       'deprecated',
       `${label}${found.path.slice(def.length)}`,
       deprecatedMessage(found),
-      found.concept,
+      { key: keyPattern(schema, found.keys), concept: found.concept },
     ),
   );
 
-/** The findings of a composed locale, its layers, and its err and warn entries. */
-function localeFindings(schema, item) {
+/**
+@function localeFindings
+
+@description
+Validate a composed locale against the strict schema: each layer with all
+requirements of a layer, and the locale without its layers. A layer which
+fails to compose, a locale which fails, and err entries are errors; warn
+entries, keys limited to other formats than the layer's, and deprecated keys
+are warnings. A finding which repeats at its path is listed once.
+
+@param {Object} schema The strict schema from buildSchema.
+@param {Object} item A composed locale of composeWorkspace.
+@returns {Array<Object>} Findings { severity, rule, path, key, message, concept }
+with a path such as locales.uk.layers.OSM.format, and its key layer.format.
+*/
+export function localeFindings(schema, item) {
   const label = `locales.${item.key}`;
-  if (item.error)
-    return [
-      finding(
-        'error',
-        'compose',
-        label,
-        `${item.error}${unmapped(item.error)}`,
-      ),
-    ];
+  const failed = (path, key, error, prefix = '') =>
+    finding('error', 'compose', path, `${prefix}${error}${unmapped(error)}`, {
+      key,
+    });
+  if (item.error) return [failed(label, 'locale', item.error)];
   const { layers, ...locale } = stripComposed(item.locale);
   const findings = [
     ...validateWorkspace(schema, locale, 'locale').details.map((detail) =>
@@ -505,23 +571,21 @@ function localeFindings(schema, item) {
     ),
     ...deprecatedWarnings(schema, locale, 'locale', label),
     ...item.missing.map(({ key, error }) =>
-      finding(
-        'error',
-        'compose',
-        `${label}.layers.${key}`,
-        `not composed: ${error}${unmapped(error)}`,
-      ),
+      failed(`${label}.layers.${key}`, 'layer', error, 'not composed: '),
+    ),
+    ...item.layers.flatMap((layer) =>
+      layerFindings(schema, layer, `${label}.layers.${layer.key}`),
     ),
   ];
-  for (const layer of item.layers)
-    findings.push(
-      ...layerFindings(schema, layer, `${label}.layers.${layer.key}`),
-    );
   for (const error of entries(item, 'err'))
-    findings.push(finding('error', 'xyz', label, error));
+    findings.push(finding('error', 'xyz', label, error, { key: 'locale' }));
   for (const warning of entries(item, 'warn'))
-    findings.push(finding('warning', 'xyz', label, warning));
-  return findings;
+    findings.push(finding('warning', 'xyz', label, warning, { key: 'locale' }));
+  const seen = new Set();
+  return findings.filter(({ severity, path, message }) => {
+    const id = `${severity} ${path}: ${message}`;
+    return !seen.has(id) && seen.add(id);
+  });
 }
 
 /** The findings of a composed layer: schema errors, formats and deprecated keys. */
@@ -540,7 +604,7 @@ function layerFindings(schema, layer, path) {
         'format',
         `${path}.${key}`,
         message.slice(at + 2),
-        conceptAt(schema, `layer.${key}`),
+        { key: `layer.${key}`, concept: conceptAt(schema, `layer.${key}`) },
       );
     }),
     ...deprecatedWarnings(schema, stripped, 'layer', path),
@@ -555,16 +619,20 @@ const deprecatedMessage = ({ replacement }) =>
 @function validateComposed
 
 @description
-The findings of composedFindings as messages, eg.
+The findings of a composed workspace as messages, eg.
 locales.uk.layers.OSM.format: expected string, got integer.
 
 @param {Object} schema The strict schema from buildSchema.
-@param {Object} composed The result of composeFile or composeWorkspace.
+@param {Object} composed The result of composeFile.
 @returns {Object} { errors, warnings }
 */
 export function validateComposed(schema, composed) {
+  const findings = [
+    ...sourceFindings(composed.err),
+    ...composed.locales.flatMap((item) => localeFindings(schema, item)),
+  ];
   const messages = (severity) =>
-    composedFindings(schema, composed)
+    findings
       .filter((finding) => finding.severity === severity)
       .map(({ path, message }) => `${path}: ${message}`);
   return { errors: messages('error'), warnings: messages('warning') };
