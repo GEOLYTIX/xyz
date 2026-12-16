@@ -7,7 +7,7 @@ The layer filter is applied to the query. The qID identifies the record, but the
 
 A location which does not pass the layer.filter.default is not returned. The query responds without rows, as for an id which does not exist. A new location whose values do not pass the default filter is inserted by location_new but can not be returned by location_get.
 
-A fieldfx or field template should reference the location id as %{id}. Existing workspaces use the positional placeholder $1, which was always the id before the layer filter was applied to the query. The filter values are now substituted before the id, so $1 would be a filter value. $1 is therefore replaced with %{id}. Other positional placeholders are not supported.
+The template is defined with the reserve_id flag. The query module assigns the id as the first SQL param, before the layer filter values, so $1 is always the location id. Existing workspaces use $1 in a fieldfx or field template. New expressions should reference the id as %{id}. Other positional placeholders are not supported.
 
 @module /workspace/templates/location_get
 */
@@ -17,15 +17,12 @@ export default (_) => {
 
   if (_.infojMap) {
     for (const [key, value] of _.infojMap.entries()) {
-      // The position of the id in the SQL params depends on the layer filter.
-      const expression = String(value).replaceAll(/\$1(?!\d)/g, '%{id}');
-
-      fields.push(`(${expression}) as ${key}`);
+      fields.push(`(${value}) as ${key}`);
     }
   }
 
   return `
     SELECT ${fields.join()}
     FROM ${_.table}
-    WHERE ${_.layer.qID} = %{id} \${filter}`;
+    WHERE ${_.layer.qID} = $1 \${filter}`;
 };

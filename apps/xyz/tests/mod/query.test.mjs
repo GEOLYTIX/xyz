@@ -204,7 +204,50 @@ describe('Query: layer queries', () => {
         lookup: 'Berlin',
         lookup_id: 'Berlin',
         lookup_template: 'Berlin',
+        // A repeated $1 must be the same param for the DISTINCT expression.
+        id_repeated: 3,
+        // A $1 which is not a placeholder must not be changed.
+        literal: '$1',
+        identifier: 5,
       },
+    });
+  });
+
+  it('applies the request filter after the id', async () => {
+    const params = {
+      template: 'location_get',
+      layer: 'lookup_gte',
+      table: 'example.locations',
+      id: '3',
+      fields: 'lookup',
+    };
+
+    const match = await request({
+      ...params,
+      filter: JSON.stringify({ category: { match: 'city' } }),
+    });
+
+    expect(match.data).toEqual({ id: 3, lookup: 'Berlin' });
+
+    const noMatch = await request({
+      ...params,
+      filter: JSON.stringify({ category: { match: 'office' } }),
+    });
+
+    expect(noMatch.status).toBe(202);
+  });
+
+  it('returns 400 for a location_get request without an id', async () => {
+    const res = await request({
+      template: 'location_get',
+      layer: 'lookup_gte',
+      table: 'example.locations',
+      fields: 'lookup',
+    });
+
+    expect(res).toEqual({
+      status: 400,
+      data: 'location_get has missing params: id',
     });
   });
 

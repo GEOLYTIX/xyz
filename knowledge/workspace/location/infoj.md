@@ -66,7 +66,7 @@ see [extension points](../../plugins/extension-points.md).[^entries]
   eg. `"fieldfx": "ARRAY[ST_X(geom),ST_Y(geom)]"`. It is written into the SQL,
   so it must only come from the workspace. Reference the location id as
   `%{id}`, eg. `"fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = %{id}"`.
-  `$1` is read as the id for existing workspaces; don't use other positional
+  `$1` is also the id, for existing workspaces; don't use other positional
   placeholders, whose values depend on the layer filter.[^get]
 - With `template: true`, a workspace template named like the `field` supplies
   the expression.[^query] A string counts as `true`; it does not name

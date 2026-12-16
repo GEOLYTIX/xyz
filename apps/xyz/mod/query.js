@@ -296,6 +296,9 @@ async function layerQuery(req, res) {
     }
   }
 
+  // The id must be assigned before any filter values are added to the SQL params.
+  reserveId(req);
+
   // Defined in the layer a default filter cannot be altered by the request.
   // The workspace layer.filter.default may be a SQL string.
   const filterDefault = req.params.layer.filter?.default
@@ -372,6 +375,30 @@ async function layerQuery(req, res) {
   if (res.finished) return;
 
   await infojMap(req, res);
+}
+
+/**
+@function reserveId
+
+@description
+The id param is assigned as the first SQL param for a template with the reserve_id flag, eg. location_get. The id must be assigned before the filter values, so that $1 is the id in the query template and in the infoj expressions of the layer.
+
+A workspace template which replaces a core template does not have the flag unless it is set in the workspace.
+
+@param {req} req HTTP request.
+@property {object} req.params The request params.
+@property {string} [params.id] The location id.
+@property {array} params.missing Missing params in req.params.
+@property {array} params.SQL Substitute parameter for SQL query.
+*/
+function reserveId(req) {
+  const template = req.params.workspace.templates[req.params.template];
+
+  if (!template?.reserve_id) return;
+
+  if (req.params.id === undefined) req.params.missing.push('id');
+
+  req.params.SQL.push(req.params.id);
 }
 
 /**

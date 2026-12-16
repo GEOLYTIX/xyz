@@ -170,7 +170,16 @@
             "field": "lookup_id",
             "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = %{id}"
           },
-          { "field": "lookup_template", "template": true }
+          { "field": "lookup_template", "template": true },
+          {
+            "field": "id_repeated",
+            "fieldfx": "SELECT DISTINCT $1::int ORDER BY $1::int"
+          },
+          { "field": "literal", "fieldfx": "'$1'" },
+          {
+            "field": "identifier",
+            "fieldfx": "SELECT s.price$1 FROM (SELECT 5 AS price$1) s"
+          }
         ]
       },
       "lookup_ni": {
@@ -188,7 +197,16 @@
             "field": "lookup_id",
             "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = %{id}"
           },
-          { "field": "lookup_template", "template": true }
+          { "field": "lookup_template", "template": true },
+          {
+            "field": "id_repeated",
+            "fieldfx": "SELECT DISTINCT $1::int ORDER BY $1::int"
+          },
+          { "field": "literal", "fieldfx": "'$1'" },
+          {
+            "field": "identifier",
+            "fieldfx": "SELECT s.price$1 FROM (SELECT 5 AS price$1) s"
+          }
         ]
       },
       "lookup_gte": {
@@ -206,7 +224,16 @@
             "field": "lookup_id",
             "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = %{id}"
           },
-          { "field": "lookup_template", "template": true }
+          { "field": "lookup_template", "template": true },
+          {
+            "field": "id_repeated",
+            "fieldfx": "SELECT DISTINCT $1::int ORDER BY $1::int"
+          },
+          { "field": "literal", "fieldfx": "'$1'" },
+          {
+            "field": "identifier",
+            "fieldfx": "SELECT s.price$1 FROM (SELECT 5 AS price$1) s"
+          }
         ]
       },
       "offline": {
