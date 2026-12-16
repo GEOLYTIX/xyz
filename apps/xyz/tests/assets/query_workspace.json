@@ -117,6 +117,9 @@
     "scratch_row": {
       "template": "SELECT id, name, category, size, props, meta, ST_AsText(geom) AS geom FROM example.scratch_location WHERE id = %{id}::int"
     },
+    "lookup_template": {
+      "template": "SELECT a.name FROM example.locations a WHERE a.id = $1"
+    },
     "template_layer": {
       "table": "example.locations",
       "qID": "id",
@@ -151,6 +154,59 @@
         "infoj": [
           { "field": "name" },
           { "field": "distinct_values", "template": "distinct_values" }
+        ]
+      },
+      "lookup": {
+        "table": "example.locations",
+        "qID": "id",
+        "geom": "geom",
+        "srid": 4326,
+        "infoj": [
+          {
+            "field": "lookup",
+            "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = $1"
+          },
+          {
+            "field": "lookup_id",
+            "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = %{id}"
+          },
+          { "field": "lookup_template", "template": true }
+        ]
+      },
+      "lookup_ni": {
+        "table": "example.locations",
+        "qID": "id",
+        "geom": "geom",
+        "srid": 4326,
+        "filter": { "default": { "category": { "ni": ["office"] } } },
+        "infoj": [
+          {
+            "field": "lookup",
+            "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = $1"
+          },
+          {
+            "field": "lookup_id",
+            "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = %{id}"
+          },
+          { "field": "lookup_template", "template": true }
+        ]
+      },
+      "lookup_gte": {
+        "table": "example.locations",
+        "qID": "id",
+        "geom": "geom",
+        "srid": 4326,
+        "filter": { "default": { "id": { "gte": 2 } } },
+        "infoj": [
+          {
+            "field": "lookup",
+            "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = $1"
+          },
+          {
+            "field": "lookup_id",
+            "fieldfx": "SELECT a.name FROM example.locations a WHERE a.id = %{id}"
+          },
+          { "field": "lookup_template", "template": true }
         ]
       },
       "offline": {

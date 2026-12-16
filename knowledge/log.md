@@ -1,5 +1,11 @@
 # Knowledge changes
 
+## 2026-12-16
+
+- [Location infoj](workspace/location/infoj.md): a `fieldfx` references the
+  location id as `%{id}`. `location_get` reads `$1` as the id, also on a layer
+  with a default filter (#3222).
+
 ## 2026-12-09
 
 - [Map interactions and locations](plugins/interactions.md) is split from

@@ -184,6 +184,30 @@ describe('Query: layer queries', () => {
     expect(res.data).toEqual({ id: 2, name: 'Paris' });
   });
 
+  // The filter values are substituted before the id. A numeric filter value as id would return another record without an error.
+  it.each([
+    ['without a default filter', 'lookup'],
+    ['with an array default filter', 'lookup_ni'],
+    ['with a numeric default filter', 'lookup_gte'],
+  ])('substitutes the id in infoj expressions %s', async (_, layer) => {
+    const res = await request({
+      template: 'location_get',
+      layer,
+      table: 'example.locations',
+      id: '3',
+    });
+
+    expect(res).toEqual({
+      status: 200,
+      data: {
+        id: 3,
+        lookup: 'Berlin',
+        lookup_id: 'Berlin',
+        lookup_template: 'Berlin',
+      },
+    });
+  });
+
   it('loads a layer from the layer_template param', async () => {
     const res = await request({
       template: 'location_get',
