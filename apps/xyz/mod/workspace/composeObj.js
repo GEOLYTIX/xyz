@@ -190,7 +190,7 @@ async function mergeTemplateIntoObj(
 }
 
 /** Properties of a template which authorize its scope and are never filtered. */
-const AUTHORIZATION_PROPS = ['role', 'roles'];
+const AUTHORIZATION_PROPS = new Set(['role', 'roles']);
 
 /** Properties of a template which an include_props array always keeps. The nested templates are filtered when they are merged. */
 const INCLUDED_PROPS = [...AUTHORIZATION_PROPS, 'templates'];
@@ -220,7 +220,7 @@ function filterTemplateProperties(template, obj) {
 
   if (Array.isArray(template.exclude_props)) {
     for (const prop of template.exclude_props) {
-      if (AUTHORIZATION_PROPS.includes(prop)) continue;
+      if (AUTHORIZATION_PROPS.has(prop)) continue;
       delete template[prop];
     }
   }
