@@ -210,7 +210,7 @@ describe('sqlFilter', () => {
         { params: { SQL: [] } },
         { allowSQLString: true },
       ),
-    ).toEqual('("category" = \'city\' OR "category" = \'town\')');
+    ).toEqual('("category" = \'city\' OR "category" = \'town\'\n)');
   });
 
   it('should return undefined for invalid field name', () => {

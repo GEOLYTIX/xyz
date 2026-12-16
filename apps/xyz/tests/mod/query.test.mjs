@@ -213,6 +213,35 @@ describe('Query: layer queries', () => {
     });
   });
 
+  // The string filter value compared with a text id would return a count of 0 without an error.
+  it('substitutes a text id with a default filter inherited from the locale', async () => {
+    const params = {
+      template: 'location_get',
+      locale: 'inherited_filter',
+      layer: 'text_id',
+      table: 'example.locations',
+    };
+
+    expect(await request({ ...params, id: 'Berlin' })).toEqual({
+      status: 200,
+      data: { name: 'Berlin', lookup: 1, lookup_id: 1 },
+    });
+
+    // The Geolytix location is excluded by the inherited filter.
+    expect((await request({ ...params, id: 'Geolytix' })).status).toBe(202);
+  });
+
+  it('ignores the reserve_id flag of a workspace template', async () => {
+    const res = await request({
+      template: 'workspace_reserve_id',
+      layer: 'cities',
+      id: '2',
+    });
+
+    // The first param is the value of the default filter.
+    expect(res.data).toEqual({ name: 'Paris', param: 'city' });
+  });
+
   it('applies the request filter after the id', async () => {
     const params = {
       template: 'location_get',
@@ -1011,6 +1040,31 @@ describe('Query: location write authorization', () => {
     });
   });
 
+  describe('location_get with a wildcard param', () => {
+    it('replaces the wildcard in the id and in %{id}', async () => {
+      await newRow('wild%card');
+
+      const res = await write('location_get', 'scratch_text_id', {
+        id: 'wild*card',
+        wildcard: '*',
+      });
+
+      expect(res).toEqual({
+        status: 200,
+        data: { name: 'wild%card', param: 'wild%card', param_id: 'wild%card' },
+      });
+    });
+
+    it('returns 400 for an id which is not a string', async () => {
+      const res = await write('location_get', 'scratch_readonly', {
+        id: 1,
+        wildcard: '*',
+      });
+
+      expect(res.status).toBe(400);
+    });
+  });
+
   describe('location_delete', () => {
     it('deletes a row on a layer with deleteLocation', async () => {
       const id = await newRow('delete me');
@@ -1073,6 +1127,21 @@ describe('Query: location write authorization', () => {
       expect((await request({ template: 'scratch_row', id })).status).toBe(202);
       expect((await row(other)).name).toBe('or delete other');
     });
+  });
+
+  it('applies a SQL string default filter which ends in a comment', async () => {
+    const id = await newRow('comment get');
+    const hidden = await privateRow('comment hidden');
+
+    const res = await write('location_get', 'scratch_sql_comment', { id });
+
+    expect(res.data).toEqual({ id: Number(id), name: 'comment get' });
+
+    const excluded = await write('location_get', 'scratch_sql_comment', {
+      id: hidden,
+    });
+
+    expect(excluded.status).toBe(202);
   });
 
   describe('locations_delete', () => {

@@ -383,7 +383,9 @@ async function layerQuery(req, res) {
 @description
 The id param is assigned as the first SQL param for a template with the reserve_id flag, eg. location_get. The id must be assigned before the filter values, so that $1 is the id in the query template and in the infoj expressions of the layer.
 
-A workspace template which replaces a core template does not have the flag unless it is set in the workspace.
+The flag is only supported for core templates, which have a render method in the workspace cache. It is ignored if set on a workspace template, whose source may not be loaded yet and which may not have a ${filter}. A workspace template which replaces location_get must reference the id as %{id}.
+
+The id is normalized in the same way as an %{id} param. An error is added to the SQL params and returned by the getQueryFromTemplate method.
 
 @param {req} req HTTP request.
 @property {object} req.params The request params.
@@ -394,11 +396,18 @@ A workspace template which replaces a core template does not have the flag unles
 function reserveId(req) {
   const template = req.params.workspace.templates[req.params.template];
 
-  if (!template?.reserve_id) return;
+  if (!template?.reserve_id || typeof template.render !== 'function') return;
 
-  if (req.params.id === undefined) req.params.missing.push('id');
+  if (req.params.id === undefined) {
+    req.params.missing.push('id');
+    return;
+  }
 
-  req.params.SQL.push(req.params.id);
+  try {
+    req.params.SQL.push(normalizeValue(req, 'id', req.params.id));
+  } catch (err) {
+    req.params.SQL.push(err);
+  }
 }
 
 /**
@@ -822,6 +831,28 @@ function replaceValueParams(req, matched) {
     req.params.missing.push(param);
   }
 
+  // Push value from request params object into params array.
+  req.params.SQL.push(normalizeValue(req, param, val));
+
+  return `$${Array.from(req.params.SQL).length}`;
+}
+
+/**
+@function normalizeValue
+
+@description
+The method prepares a request param value to be substituted in the database. The wildcard character is replaced with %, and a JSON array or object string is parsed.
+
+The method throws if a wildcard param is provided for a value which is not a string.
+
+@param {req} req HTTP request.
+@param {string} param The param key.
+@param {*} val The param value.
+@property {object} req.params Request params.
+@property {string} [params.wildcard] Character to be replaced with %.
+@returns {*} The value to be substituted.
+*/
+function normalizeValue(req, param, val) {
   if (req.params.wildcard) {
     val = val.replaceAll(req.params.wildcard, '%');
   }
@@ -835,10 +866,7 @@ function replaceValueParams(req, matched) {
     console.error(err);
   }
 
-  // Push value from request params object into params array.
-  req.params.SQL.push(val);
-
-  return `$${Array.from(req.params.SQL).length}`;
+  return val;
 }
 
 /**

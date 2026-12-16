@@ -101,7 +101,8 @@ function sqlfilter(filter, req, options = {}) {
   SQLparams = req.params.SQL;
 
   if (typeof filter === 'string') {
-    if (options.allowSQLString === true) return `(${filter})`;
+    // The closing parenthesis is on a new line as the string may end in a -- comment.
+    if (options.allowSQLString === true) return `(${filter}\n)`;
 
     throw new TypeError('A SQL string filter is not allowed.');
   }

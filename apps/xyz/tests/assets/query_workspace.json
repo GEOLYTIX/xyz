@@ -120,6 +120,11 @@
     "lookup_template": {
       "template": "SELECT a.name FROM example.locations a WHERE a.id = $1"
     },
+    "workspace_reserve_id": {
+      "template": "SELECT name, $1::text AS param FROM example.locations WHERE id = %{id} ${filter}",
+      "layer": true,
+      "reserve_id": true
+    },
     "template_layer": {
       "table": "example.locations",
       "qID": "id",
@@ -273,6 +278,25 @@
         "deleteLocation": true,
         "infoj": [{ "field": "name", "edit": true }]
       },
+      "scratch_sql_comment": {
+        "table": "example.scratch_location",
+        "qID": "id",
+        "geom": "geom",
+        "srid": 4326,
+        "filter": { "default": "category = 'public' -- public only" },
+        "infoj": [{ "field": "name" }]
+      },
+      "scratch_text_id": {
+        "table": "example.scratch_location",
+        "qID": "name",
+        "geom": "geom",
+        "srid": 4326,
+        "filter": { "default": { "category": { "match": "public" } } },
+        "infoj": [
+          { "field": "param", "fieldfx": "$1::text" },
+          { "field": "param_id", "fieldfx": "%{id}::text" }
+        ]
+      },
       "scratch_edit": {
         "table": "example.scratch_location",
         "qID": "id",
@@ -326,5 +350,29 @@
       }
     }
   },
-  "locales": {}
+  "locales": {
+    "inherited_filter": {
+      "layer": {
+        "filter": { "default": { "category": { "match": "city" } } }
+      },
+      "layers": {
+        "text_id": {
+          "table": "example.locations",
+          "qID": "name",
+          "geom": "geom",
+          "srid": 4326,
+          "infoj": [
+            {
+              "field": "lookup",
+              "fieldfx": "SELECT count(*)::int FROM example.locations a WHERE a.name = $1"
+            },
+            {
+              "field": "lookup_id",
+              "fieldfx": "SELECT count(*)::int FROM example.locations a WHERE a.name = %{id}"
+            }
+          ]
+        }
+      }
+    }
+  }
 }
