@@ -4,6 +4,7 @@
     "base_locale": { "src": "${CLIENT}/locales/base.json" },
     "london": { "src": "${CLIENT}/locales/london.json" },
     "retail_points": { "src": "${CLIENT}/layers/retail_points.json" },
+    "glasgow": { "src": "${CLIENT}/locales/glasgow.json" },
     "countries": { "src": "${TEMPLATES}/layers/countries.json" },
     "store_count": { "src": "${CLIENT}/queries/store_count.sql" },
     "store_module": {
@@ -35,6 +36,18 @@
       "roles": { "admin": true },
       "layers": {
         "countries": { "template": "countries", "declutter": true }
+      }
+    },
+    "scotland": {
+      "name": "Scotland",
+      "role": "scotland",
+      "locales": ["glasgow"],
+      "layers": {
+        "countries": { "template": "countries" },
+        "countries_edit": {
+          "template": "countries",
+          "roles": { "editor": true }
+        }
       }
     }
   }

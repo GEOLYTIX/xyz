@@ -498,6 +498,7 @@ describe('workspace schema:', () => {
         [{ type: 'dot', custom: 1 }],
       ])
         expect(result({ icon: value, marker: value })).toEqual({
+          details: [],
           errors: [],
           undocumented: [],
         });

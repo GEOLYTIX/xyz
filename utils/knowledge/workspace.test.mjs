@@ -1,14 +1,23 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { parseEnv } from 'node:util';
+import { afterEach, describe, expect, it } from 'vitest';
 import { conceptAt, deprecatedFindings } from './compose.mjs';
 import { buildSchema } from './schema.mjs';
 import {
   checkWorkspace,
   formatReport,
   keyChanges,
-  parseEnv,
   roleUsers,
 } from './workspace.mjs';
 
@@ -25,36 +34,45 @@ const ENV = parseEnv(readFileSync(`${FIXTURE}deployment.env`, 'utf8'));
 const REMOTE = 'https://example.invalid/layers/remote.json';
 const OFFLINE = `remote source not fetched offline: ${REMOTE}`;
 
-describe('parseEnv:', () => {
-  it('reads keys, quoted values and comments', () => {
-    expect(
-      parseEnv(
-        [
-          '# comment',
-          'SRC_A=file:./a',
-          'export SRC_B = "file:./b # not a comment"',
-          "SRC_C='c'",
-          'SRC_D=file:./d # comment',
-          '',
-          'not a line',
-        ].join('\r\n'),
-      ),
-    ).toEqual({
-      SRC_A: 'file:./a',
-      SRC_B: 'file:./b # not a comment',
-      SRC_C: 'c',
-      SRC_D: 'file:./d',
-    });
-  });
+const dirs = [];
+
+afterEach(() => {
+  for (const dir of dirs.splice(0))
+    rmSync(dir, { recursive: true, force: true });
 });
 
+/** Check a workspace written to a temporary folder, with more files by name. */
+async function check(workspace, { files = {}, ...options } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'xyz-workspace-'));
+  dirs.push(dir);
+  for (const [name, text] of Object.entries(files))
+    writeFileSync(join(dir, name), text);
+  writeFileSync(join(dir, 'workspace.json'), JSON.stringify(workspace));
+  return checkWorkspace({
+    file: 'workspace.json',
+    cwd: dir,
+    schema: STRICT,
+    ...options,
+  });
+}
+
+/** A layer which meets the strict requirements. */
+const LAYER = {
+  format: 'wkt',
+  table: 'public.points',
+  geom: 'geom',
+  qID: 'id',
+  srid: '4326',
+};
+
 describe('roleUsers:', () => {
-  it('reports anonymous and each role the scopes name', () => {
-    expect(roleUsers(['*', 'uk', 'uk.leeds', 'europe'])).toEqual({
+  it('reports anonymous, each scope and each role the scopes name', () => {
+    expect(roleUsers(['*', 'uk', 'uk.*', 'uk.leeds', 'europe'])).toEqual({
       anonymous: undefined,
       europe: { roles: ['europe'] },
       leeds: { roles: ['leeds'] },
       uk: { roles: ['uk'] },
+      'uk.leeds': { roles: ['uk.leeds'] },
     });
   });
 
@@ -160,7 +178,21 @@ describe('checkWorkspace:', () => {
         concept: null,
       },
     ]);
-    expect(report.scopes).toEqual(['*', 'admin', 'analyst', 'europe']);
+    expect(report.scopes).toEqual([
+      '*',
+      'admin',
+      'analyst',
+      'editor',
+      'europe',
+      'scotland',
+      'scotland.glasgow',
+      'scotland.glasgow.editor',
+    ]);
+    // The layer needs the scope of its locale and the plain role editor.
+    expect(report.unreached).toEqual([
+      'locales.scotland,glasgow.layers.countries_edit',
+      'locales.scotland.layers.countries_edit',
+    ]);
   });
 
   it('reports what anonymous users and each role get', async () => {
@@ -170,6 +202,15 @@ describe('checkWorkspace:', () => {
       env: ENV,
       schema: STRICT,
     });
+    const scotland = { keys: true, layers: { countries: true } };
+    // The nested locale is only granted by the joined scope.
+    const glasgow = {
+      scotland,
+      'scotland,glasgow': {
+        keys: true,
+        layers: { countries: true, glasgow_countries: true },
+      },
+    };
     const uk = (layers) => ({
       uk: { keys: [], layers },
       'uk,london': { keys: [], layers },
@@ -187,7 +228,101 @@ describe('checkWorkspace:', () => {
       }),
       // A layer with a role object is gated by that role.
       europe: uk({ countries: true, retail_points: [] }),
+      editor: uk({ retail_points: [] }),
+      glasgow: uk({ retail_points: [] }),
+      scotland: { ...uk({ retail_points: [] }), scotland },
+      'scotland.glasgow': { ...uk({ retail_points: [] }), ...glasgow },
+      'scotland.glasgow.editor': { ...uk({ retail_points: [] }), ...glasgow },
     });
+    // Sorted, not in the order of the workspace.
+    expect(Object.keys(roles.admin)).toEqual(['admin', 'uk', 'uk,london']);
+  });
+
+  it('reaches a layer with a user who has its scope and role', async () => {
+    const { unreached } = await checkWorkspace({
+      file: WORKSPACE,
+      cwd: FIXTURE,
+      env: ENV,
+      roles: ['scotland.glasgow+editor'],
+      schema: STRICT,
+    });
+    expect(unreached).toEqual([
+      'locales.admin',
+      'locales.uk,london.layers.countries',
+      'locales.uk.layers.countries',
+    ]);
+  });
+
+  it('grants a nested scope by its separate roles with LEGACY_ROLES', async () => {
+    const options = {
+      file: WORKSPACE,
+      cwd: FIXTURE,
+      roles: ['scotland+glasgow'],
+      schema: STRICT,
+    };
+    const locales = async (env) =>
+      Object.keys(
+        (await checkWorkspace({ ...options, env })).roles['scotland+glasgow'],
+      );
+    expect(await locales(ENV)).not.toContain('scotland,glasgow');
+    expect(await locales({ ...ENV, LEGACY_ROLES: 'true' })).toContain(
+      'scotland,glasgow',
+    );
+  });
+
+  it('does not run a module template which a layer merges', async () => {
+    globalThis.moduleRan = false;
+    const { findings } = await check(
+      {
+        dbs: 'DEVDB',
+        templates: { m: { src: 'file:./m.js', module: true } },
+        locales: {
+          uk: { name: 'UK', layers: { a: { ...LAYER, templates: ['m'] } } },
+        },
+      },
+      {
+        files: {
+          'm.js': 'globalThis.moduleRan = true; export default () => "";',
+        },
+      },
+    );
+    expect(globalThis.moduleRan).toBe(false);
+    delete globalThis.moduleRan;
+    expect(findings).toEqual([
+      {
+        severity: 'error',
+        rule: 'xyz',
+        path: 'locales.uk',
+        message: expect.stringMatching(/^module template not imported/),
+        concept: null,
+      },
+    ]);
+  });
+
+  it('finds the rule and concept of keys which contain a colon or dot', async () => {
+    const themes = {
+      'Pop: 2020': { type: 'basic', bogus: 1 },
+      'v1.2': { type: 5 },
+    };
+    const { findings } = await check({
+      dbs: 'DEVDB',
+      locales: {
+        uk: { name: 'UK', layers: { a: { ...LAYER, style: { themes } } } },
+      },
+    });
+    const path = 'locales.uk.layers.a.style.themes';
+    expect(findings).toEqual([
+      expect.objectContaining({
+        rule: 'undocumented',
+        path: `${path}.Pop: 2020.bogus`,
+        message: 'not allowed; no concept documents it',
+      }),
+      expect.objectContaining({
+        rule: 'schema',
+        path: `${path}.v1.2.type`,
+        concept: 'knowledge/workspace/layer/style/themes.md',
+      }),
+    ]);
   });
 
   it('names the SRC_* key of a source which is not mapped', async () => {
@@ -228,12 +363,34 @@ describe('checkWorkspace:', () => {
     expect(text).toContain(
       `locales.uk.layers.retail_points.style.default.icon.svg: deprecated; use style.icon.url [deprecated] (knowledge/workspace/layer/style/icons.md)`,
     );
-    expect(text).toContain('Template scopes: *, admin, analyst, europe');
+    expect(text).toContain('Template scopes: *, admin, analyst, editor');
+    expect(text).toContain('Not reached by these users');
+    expect(text).toContain('  locales.scotland\n');
     expect(text).toContain('      countries (not anonymous)');
   });
 });
 
 describe('workspace:check command:', () => {
+  it('runs from a checkout behind a link', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xyz-workspace-'));
+    const link = join(dir, 'xyz');
+    // A junction needs no privileges on Windows; other platforms ignore it.
+    symlinkSync(ROOT, link, 'junction');
+    try {
+      const result = spawnSync(
+        process.execPath,
+        [join(link, 'utils/knowledge/workspace.mjs')],
+        { encoding: 'utf8' },
+      );
+      expect(result.stderr).toMatch(/^Usage: /);
+      expect(result.status).toBe(2);
+    } finally {
+      // Only the link is removed, not the checkout it leads to.
+      unlinkSync(link);
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it('prints JSON and exits with 1 on errors', () => {
     const result = spawnSync(
       process.execPath,

@@ -12,8 +12,9 @@ Deployment workspaces reference their sources as ${NAME}, eg.
 ${TEMPLATES}/layers/countries.json, which the XYZ API resolves with the
 SRC_NAME environment variable. The env file maps each SRC_* key to a local
 checkout with a file: path relative to the XYZ_CWD, which is the folder of
-the env file unless --cwd is given. Other keys of the env file are ignored,
-and no remote source is fetched.
+the env file unless --cwd is given. LEGACY_ROLES is read too, as it changes
+which scopes a role grants. Other keys of the env file are ignored, no remote
+source is fetched, and no module template is imported.
 
 Run it from an XYZ checkout of the release the deployment runs, so the
 composition is the one that release serves. Paths are relative to the
@@ -28,10 +29,10 @@ pnpm workspace:check workspace.json --env local.env --roles europe,analyst+europ
 
 @module /utils/knowledge/workspace
 */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, parseEnv } from 'node:util';
 import {
   composedFindings,
   composeWorkspace,
@@ -45,38 +46,15 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const ANONYMOUS = 'anonymous';
 
 /**
-@function parseEnv
-
-@description
-Parse an env file: KEY=VALUE lines, with comments, blank lines, an optional
-export prefix and quoted values.
-
-@param {string} text The content of the env file.
-@returns {Object} The keys and values.
-*/
-export function parseEnv(text) {
-  const env = {};
-  for (const line of text.split(/\r?\n/)) {
-    const match =
-      /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
-    if (!match || line.trimStart().startsWith('#')) continue;
-    let value = match[2];
-    const quoted = /^(['"])(.*)\1$/.exec(value);
-    if (quoted) value = quoted[2];
-    else value = value.replace(/\s+#.*$/, '');
-    env[match[1]] = value;
-  }
-  return env;
-}
-
-/**
 @function roleUsers
 
 @description
-The users of the role report. Without a list, anonymous and one user for each
-role which the template scopes name, eg. the scope uk.leeds names the roles uk
-and leeds. A listed user is a role, or roles joined with +, eg. europe+analyst.
-The wildcard role * is granted to every user and is not a user of its own.
+The users of the role report. Without a list, anonymous, one user for each
+template scope, and one for each role a scope names, eg. uk.leeds, uk and leeds
+for the scope uk.leeds. A nested scope is only granted by the joined role, while
+a roles object is gated by the plain role. A listed user is a role, or roles
+joined with +, eg. europe+analyst. The wildcard role * is granted to every user,
+so neither it nor a scope which contains it is a user of its own.
 
 @param {Array<string>} scopes The template scopes of the workspace.
 @param {Array<string>} [roles] The users to report, eg. ['europe', 'a+b'].
@@ -85,8 +63,8 @@ The wildcard role * is granted to every user and is not a user of its own.
 export function roleUsers(scopes, roles) {
   const labels =
     roles ??
-    [...new Set(scopes.flatMap((scope) => scope.split('.')))]
-      .filter((role) => role && role !== '*')
+    [...new Set(scopes.flatMap((scope) => [scope, ...scope.split('.')]))]
+      .filter((role) => role && !role.split('.').includes('*'))
       .sort((a, b) => a.localeCompare(b));
   const users = { [ANONYMOUS]: undefined };
   for (const label of labels)
@@ -178,7 +156,9 @@ export function roleReport(users) {
   const report = {};
   for (const [label, locales] of Object.entries(users)) {
     report[label] = {};
-    for (const [key, { locale, layers }] of Object.entries(index(locales))) {
+    const composed = index(locales);
+    for (const key of Object.keys(composed).sort()) {
+      const { locale, layers } = composed[key];
       const base = anonymous[key];
       const entry = {
         keys: base
@@ -200,6 +180,36 @@ export function roleReport(users) {
 }
 
 /**
+@function unreached
+
+@description
+The locales and layers of the admin composition which no user of the role
+report gets, eg. a layer gated by the role leeds in a locale with the role uk,
+which needs a user with both roles. The layers of an unreached locale are not
+listed.
+
+@param {Array<Object>} locales The admin composition of composeWorkspace.
+@param {Object} report The result of roleReport.
+@returns {Array<string>} Sorted paths, eg. ['locales.uk.layers.sites'].
+*/
+export function unreached(locales, report) {
+  const users = Object.values(report);
+  const paths = [];
+  for (const { key, error, layers } of locales) {
+    if (error) continue;
+    const entries = users.map((user) => user[key]).filter(Boolean);
+    if (!entries.length) {
+      paths.push(`locales.${key}`);
+      continue;
+    }
+    for (const layer of layers)
+      if (!entries.some((entry) => Object.hasOwn(entry.layers, layer.key)))
+        paths.push(`locales.${key}.layers.${layer.key}`);
+  }
+  return paths.sort();
+}
+
+/**
 @function checkWorkspace
 @async
 
@@ -210,10 +220,10 @@ the admin composition, which merges every role, against the strict schema.
 @param {Object} params
 @property {string} params.file The workspace file.
 @property {string} params.cwd The XYZ_CWD which file: sources resolve from.
-@property {Object} [params.env] The environment; only SRC_* keys are used.
+@property {Object} [params.env] The environment; only SRC_* and LEGACY_ROLES are used.
 @property {Array<string>} [params.roles] The users of the role report, see roleUsers.
 @property {Object} [params.schema] The strict schema; built from this checkout by default.
-@returns {Promise<Object>} { workspace, findings, scopes, roles }
+@returns {Promise<Object>} { workspace, findings, scopes, roles, unreached }
 */
 export async function checkWorkspace({ file, cwd, env, roles, schema }) {
   schema ??= buildSchema(ROOT, { strict: true });
@@ -226,11 +236,13 @@ export async function checkWorkspace({ file, cwd, env, roles, schema }) {
     env,
     users: roleUsers(scoped.scopes, roles),
   });
+  const report = roleReport(composed.users);
   return {
     workspace,
     findings: composedFindings(schema, composed),
     scopes: composed.scopes,
-    roles: roleReport(composed.users),
+    roles: report,
+    unreached: unreached(composed.locales, report),
   };
 }
 
@@ -257,7 +269,8 @@ function userLines(locales) {
 
 @description
 The report of checkWorkspace as text: errors and warnings with the concept
-which owns each key, the template scopes, and the role report.
+which owns each key, the template scopes, the role report, and what no
+reported user gets.
 
 @param {Object} report The result of checkWorkspace.
 @returns {string}
@@ -279,6 +292,12 @@ export function formatReport(report) {
   lines.push('', 'Roles (keys changed against anonymous):');
   for (const [user, locales] of Object.entries(report.roles))
     lines.push(`  ${user}`, ...userLines(locales));
+  if (report.unreached.length)
+    lines.push(
+      '',
+      'Not reached by these users; add a user with --roles, eg. a+b:',
+      ...report.unreached.map((path) => `  ${path}`),
+    );
   return lines.join('\n');
 }
 
@@ -323,6 +342,7 @@ async function main() {
 
 if (
   process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  realpathSync(resolve(process.argv[1])) ===
+    realpathSync(fileURLToPath(import.meta.url))
 )
   await main();

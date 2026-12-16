@@ -447,27 +447,34 @@ const pointerSegment = (key) => key.replace(/~/g, '~0').replace(/\//g, '~1');
 
 /**
 Every node of a value by its JSON Pointer, with its readable path, eg.
-locale.layers.a.infoj[0], its position in document order and the pointer of
-its parent.
+locale.layers.a.infoj[0], the keys of the path with [] for an array item, its
+position in document order and the pointer of its parent.
 */
 function instanceNodes(value, label) {
   const nodes = new Map();
-  const visit = (node, pointer, path, parent) => {
-    nodes.set(pointer, { node, path, index: nodes.size, parent });
+  const visit = (node, pointer, path, keys, parent) => {
+    nodes.set(pointer, { node, path, keys, index: nodes.size, parent });
     // By index, so that a hole in an array, which Ajv reports, has a node.
     if (Array.isArray(node))
       for (let index = 0; index < node.length; index++)
-        visit(node[index], `${pointer}/${index}`, `${path}[${index}]`, pointer);
+        visit(
+          node[index],
+          `${pointer}/${index}`,
+          `${path}[${index}]`,
+          [...keys, '[]'],
+          pointer,
+        );
     else if (jsonType(node) === 'object')
       for (const [key, child] of Object.entries(node))
         visit(
           child,
           `${pointer}/${pointerSegment(key)}`,
           path ? `${path}.${key}` : key,
+          [...keys, key],
           pointer,
         );
   };
-  visit(value, '', label, undefined);
+  visit(value, '', label, label ? [label] : [], undefined);
   return nodes;
 }
 
@@ -604,8 +611,9 @@ function keywordMessages(state) {
 /**
 The messages of the Ajv errors of a value, and of the keys of closed objects
 which no concept documents, in document order with a missing key before the
-errors of its object's keys. Returns the messages, and whether a requirement
-was exempt below a template.
+errors of its object's keys. Returns the messages, the same as details with
+their path, keys and message apart, and whether a requirement was exempt below
+a template.
 */
 function errorMessages(ajvErrors, nodes, merging, closed) {
   const messages = [];
@@ -616,10 +624,11 @@ function errorMessages(ajvErrors, nodes, merging, closed) {
     dropped: new Set(),
     exempt: false,
     add(pointer, missing, text) {
-      const { path, index } = nodes.get(pointer);
+      const { path, keys, index } = nodes.get(pointer);
       messages.push({
         index,
         missing,
+        detail: { path, keys, message: text },
         text: `${missing ? path || 'workspace' : path}: ${text}`,
       });
     },
@@ -632,8 +641,12 @@ function errorMessages(ajvErrors, nodes, merging, closed) {
   messages.sort(
     (a, b) => a.index - b.index || Number(b.missing) - Number(a.missing),
   );
+  const unique = new Map();
+  for (const { text, detail } of messages)
+    if (!unique.has(text)) unique.set(text, detail);
   return {
-    errors: [...new Set(messages.map((message) => message.text))],
+    errors: [...unique.keys()],
+    details: [...unique.values()],
     exempt: state.exempt,
   };
 }
@@ -738,8 +751,10 @@ function schemaValidator(schema) {
 /**
 Validate a workspace, or a locale or layer with the def name, against the
 schema. Ajv decides whether the value is valid; its errors become readable
-messages, and a walk adds the keys no concept documents. Returns the errors
-and the undocumented key paths, both in document order. A requirement of an
+messages, and a walk adds the keys no concept documents. Returns the errors,
+their details { path, keys, message }, and the undocumented key paths, all in
+document order. A key may contain a dot or colon, so a reader of an error takes
+its details rather than splitting the text. A requirement of an
 object below a layer or locale which merges a template is not reported,
 since the template may supply the key.
 */
@@ -762,17 +777,22 @@ export function validateWorkspace(schema, value, def) {
     pointers
       .map((pointer) => nodes.get(pointer))
       .sort((a, b) => a.index - b.index);
-  const { errors, exempt } = errorMessages(
+  const { errors, details, exempt } = errorMessages(
     ajv.errors,
     nodes,
     context.merging,
     context.closed,
   );
   // An error which the messages do not cover is still reported.
-  if (!ajv.valid && !errors.length && !exempt)
-    errors.push(`${def ?? 'workspace'}: ${ajv.errors[0]?.message}`);
+  if (!ajv.valid && !errors.length && !exempt) {
+    const path = def ?? 'workspace';
+    const message = String(ajv.errors[0]?.message);
+    errors.push(`${path}: ${message}`);
+    details.push({ path, keys: def ? [def] : [], message });
+  }
   return {
     errors,
+    details,
     undocumented: byIndex(context.undocumented).map((node) => node.path),
   };
 }

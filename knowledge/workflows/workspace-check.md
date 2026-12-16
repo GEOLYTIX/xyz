@@ -18,6 +18,8 @@ sources:
     resource: ../../apps/xyz/mod/workspace/composeObj.js
   - id: template
     resource: ../../apps/xyz/mod/workspace/getTemplate.js
+  - id: scopes
+    resource: ../../apps/xyz/mod/workspace/scopes.js
   - resource: https://github.com/GEOLYTIX/xyz/issues/3204
 ---
 # Deployment workspace check
@@ -44,16 +46,17 @@ The XYZ API replaces `${NAME}` in a `src` with the `SRC_NAME` environment
 variable.[^envreplace] The env file maps each `SRC_*` key to a local folder
 with a `file:` path, eg. `SRC_TEMPLATES=file:./templates`. `file:` paths
 resolve from the XYZ_CWD,[^file] which is the folder of the env file, or
-`--cwd`. Only `SRC_*` keys are read; `DBS_*`, `SIGN_*` and other keys are
-ignored, so the same env file can serve a local XYZ server.
+`--cwd`. `LEGACY_ROLES` is read too, since it changes which scopes a user's
+roles grant;[^scopes] set it as the deployment does. `DBS_*`, `SIGN_*` and
+other keys are ignored, so the same env file can serve a local XYZ server.
 
 No remote source is fetched. An `https:` or signed source is reported as a
 `source` error, and each layer or locale which needs it as a `compose`
 error. A `${NAME}` without a `SRC_NAME` key names the key to set.
 
-A `module` query template is checked for its source only. The XYZ API imports
-a module when the query is requested,[^template] and the check does not run
-deployment code.
+Only the source of a `module` query template is checked. The XYZ API imports it
+when a query requests it or an object merges it.[^template] The check rejects
+the import, so no deployment code runs, and reports such a merge as an error.
 
 ## Findings
 
@@ -82,10 +85,17 @@ workspace `scopes` method returns them. The role report composes the
 workspace again for anonymous users and for each user, and lists the locales
 and layers each gets.[^compose] For a locale or layer which anonymous users
 also get, it lists the keys the roles add (`+`), remove (`-`) or change
-(`~`); `(not anonymous)` marks one only the roles get. Without `--roles`, the
-users are each role the scopes name. `--roles europe,analyst+europe` reports
-a user with the role `europe` and one with both roles. The report is sorted,
+(`~`); `(not anonymous)` marks one only the roles get. The report is sorted,
 so a diff between two runs shows a change of access.
+
+Without `--roles`, the users are each scope, and each role the scopes name,
+eg. `uk.leeds`, `uk` and `leeds`. A nested scope is only granted by the joined
+role `uk.leeds`,[^scopes] while a `roles` object is gated by the plain role.
+`--roles europe,analyst+europe` reports a user with the role `europe` and one
+with both roles instead. The report then lists the locales and layers which none of these users get
+(`unreached` in the JSON), eg. a layer with `roles: { editor: true }` in a
+locale with `role: scotland`, which needs `--roles scotland+editor`. Keys which
+only a combination of roles adds to a layer others get are not listed.
 
 The fixture shows the rule of [roles](../workspace/roles.md) which the report
 makes visible: a layer with a role object, eg.
@@ -104,9 +114,8 @@ do not get it. Add `"*": true` to keep it open.
 
 # Examples
 
-The fixture is shaped like a deployment repository: a client folder with its
-workspace, layers, locales and queries, and a shared templates folder, mapped
-by `deployment.env`.
+The fixture has a client and a templates folder, mapped by `deployment.env`.
+The output is shortened:
 
 ```bash
 pnpm workspace:check utils/knowledge/fixtures/deployment/client/workspace.json \
@@ -115,31 +124,26 @@ pnpm workspace:check utils/knowledge/fixtures/deployment/client/workspace.json \
 
 ```text
 4 errors
-  source: https://example.invalid/layers/remote.json: remote source not fetched offline: … [source]
-  locales.uk.layers.remote: not composed: remote source not fetched offline: … [compose]
-  locales.uk,london.layers.remote: not composed: remote source not fetched offline: … [compose]
   locales.admin.layers.countries.declutter: not allowed; no concept documents it [undocumented]
-
+  …
 4 warnings
-  locales.uk.svg_templates: deprecated; use locale.svgTemplates [deprecated] (knowledge/workspace/locale/view.md)
   locales.uk.layers.retail_points.style.default.icon.svg: deprecated; use style.icon.url [deprecated] (knowledge/workspace/layer/style/icons.md)
   …
-
-Template scopes: *, admin, analyst, europe
-
+Template scopes: *, admin, analyst, editor, europe, scotland, scotland.glasgow, …
 Roles (keys changed against anonymous):
-  anonymous
-    uk
-      retail_points
-    …
+  …
   europe
     uk
       countries (not anonymous)
       retail_points
     …
+Not reached by these users; add a user with --roles, eg. a+b:
+  locales.admin
+  …
 ```
 
 [^envreplace]: utils/envReplace.js
 [^file]: provider/file.js
 [^compose]: workspace/composeObj.js rolesTemplates
 [^template]: workspace/getTemplate.js moduleTemplate
+[^scopes]: workspace/scopes.js checkScope

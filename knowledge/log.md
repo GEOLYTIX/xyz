@@ -7,7 +7,9 @@
   sources mapped to local folders. It validates the composed locales and
   layers against the strict schema, with the concept of each key and its
   deprecated keys, and reports the template scopes and what anonymous users
-  and each role get. [Knowledge checks](workflows/checks.md) link it.
+  and each role get, and what none of them reach.
+  [Knowledge checks](workflows/checks.md) link it, and note that a deprecated
+  key is a warning after composition.
 
 ## 2026-12-09
 

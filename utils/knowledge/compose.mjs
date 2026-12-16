@@ -13,12 +13,15 @@ admin user (roles: true), so the role objects of every role are merged.
 
 Composition is offline: fetch rejects while it runs, so a remote source, eg.
 an https: template or a SIGN_* or cloudfront: source, is not requested and
-is reported as an err entry.
+is reported as an err entry. The XYZ API imports a module template from a data:
+URL when an object merges it or a query requests it; such an import also
+rejects, so no code of the workspace runs.
 
 The XYZ modules read the workspace from xyzEnv.WORKSPACE and file sources
 relative to xyzEnv.XYZ_CWD. Each composition runs with an xyzEnv of only
-these keys and the SRC_* keys it is given, not the caller's, so a developer's
-CUSTOM_TEMPLATES or SIGN_* keys are not loaded. A SRC_* key maps the
+these keys and the SRC_* and LEGACY_ROLES keys it is given, not the caller's,
+so a developer's CUSTOM_TEMPLATES or SIGN_* keys are not loaded. LEGACY_ROLES
+changes which scopes a user's roles grant. A SRC_* key maps the
 ${NAME} of a deployment source, eg. ${TEMPLATES}, to a local checkout with a
 file: path relative to XYZ_CWD. The environment and fetch are restored
 afterwards; compositions run one at a time.
@@ -37,6 +40,7 @@ or with some roles, which getLocale and getLayer gate as the XYZ API does.
 @module /utils/knowledge/compose
 */
 import { existsSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { relative, resolve, sep } from 'node:path';
 import { GENERATED, writeExamples } from './examples.mjs';
 import { validateWorkspace } from './schema.mjs';
@@ -77,15 +81,26 @@ export const COMPOSED_KEYS = [
 /** The admin user of an offline composition, which merges every role. */
 export const ADMIN = { roles: true };
 
-/** The SRC_* keys of an environment, the only keys a composition takes. */
-export const sourceKeys = (env = {}) =>
+/** The SRC_* and LEGACY_ROLES keys of an environment, the only ones a composition takes. */
+export const compositionKeys = (env = {}) =>
   Object.fromEntries(
-    Object.entries(env).filter(([key]) => /^SRC_[A-Za-z0-9_]+$/.test(key)),
+    Object.entries(env).filter(([key]) =>
+      /^(SRC_[A-Za-z0-9_]+|LEGACY_ROLES)$/.test(key),
+    ),
   );
 
 /** The fetch of an offline composition, which requests no remote source. */
 export async function offlineFetch(url) {
   throw new Error(`remote source not fetched offline: ${url}`);
+}
+
+/** Resolve a module import, but reject a data: URL, the import of a module template. */
+function offlineResolve(specifier, context, nextResolve) {
+  if (specifier.startsWith('data:'))
+    throw new Error(
+      'module template not imported: it is only supported as a query template',
+    );
+  return nextResolve(specifier, context);
 }
 
 /**
@@ -99,8 +114,9 @@ async function withWorkspace(file, cwd, compose, env) {
   const { error, log } = console;
   console.error = console.log = () => {};
   globalThis.fetch = offlineFetch;
+  const hooks = registerHooks({ resolve: offlineResolve });
   globalThis.xyzEnv = {
-    ...sourceKeys(env),
+    ...compositionKeys(env),
     // The file provider takes a path relative to XYZ_CWD.
     WORKSPACE: `file:./${relative(cwd, resolve(cwd, file)).split(sep).join('/')}`,
     // The workspace is cached once per composition, as a server caches it,
@@ -113,6 +129,7 @@ async function withWorkspace(file, cwd, compose, env) {
   } finally {
     globalThis.xyzEnv = previous;
     globalThis.fetch = fetch;
+    hooks.deregister();
     Object.assign(console, { error, log });
   }
 }
@@ -163,7 +180,7 @@ are recorded by the admin composition.
 @param {Object} params
 @property {string} params.file The workspace file, relative to cwd or absolute.
 @property {string} params.cwd The directory file: sources resolve from, the XYZ_CWD.
-@property {Object} [params.env] Environment keys; only SRC_* keys are used.
+@property {Object} [params.env] Environment keys; only SRC_* and LEGACY_ROLES are used.
 @property {Object<string,Object>} [params.users] Users by label, eg.
 { anonymous: undefined, europe: { roles: ['europe'] } }.
 @returns {Promise<Object>} { locales, err, scopes, users } where each locale
@@ -323,14 +340,18 @@ x-xyz-concept annotations of the schema. A map entry or array item without
 its own concept takes the concept of its parent key.
 
 @param {Object} schema A schema from buildSchema.
-@param {string} path A key path from a definition, eg. layer.infoj[2].field.
+@param {string|Array<string>} path A key path from a definition, eg.
+layer.infoj[2].field, or its keys, eg. ['layer', 'infoj', '[]', 'field'], which
+may contain dots.
 @returns {string|null} The concept path, or null if no concept documents it.
 */
 export function conceptAt(schema, path) {
-  const [def, ...keys] = path
-    .replace(/\[\d*\]/g, '.[]')
-    .split('.')
-    .filter(Boolean);
+  const [def, ...keys] = Array.isArray(path)
+    ? path
+    : path
+        .replace(/\[\d*\]/g, '.[]')
+        .split('.')
+        .filter(Boolean);
   let nodes = schemaNodes(schema, schema.$defs?.[def]);
   let concept = conceptOf(nodes) ?? null;
   for (const key of keys) {
@@ -388,25 +409,22 @@ const messageRule = (message) =>
       : 'schema';
 
 /**
-A finding from a validateWorkspace error of a locale or layer, with its path
-in the composed workspace and the concept of the key. A missing key takes the
-concept of the first key it names.
+A finding from the detail of a validateWorkspace error of a locale or layer,
+with its path in the composed workspace and the concept of the key. A missing
+key takes the concept of the first key it names.
 */
-function schemaFinding(schema, def, label, error) {
-  const at = error.indexOf(': ');
-  const path = error.slice(0, at);
-  const message = error.slice(at + 2);
+function schemaFinding(schema, def, label, { path, keys, message }) {
   const rule = messageRule(message);
   const missing = rule === 'required' && /^missing (\S+)/.exec(message)[1];
   return {
     severity: 'error',
     rule,
-    path: path.replace(new RegExp(`^${def}`), label),
+    path: `${label}${path.slice(def.length)}`,
     message,
     concept:
       rule === 'undocumented'
         ? null
-        : conceptAt(schema, missing ? `${path}.${missing}` : path),
+        : conceptAt(schema, missing ? [...keys, missing] : keys),
   };
 }
 
@@ -462,7 +480,7 @@ const deprecatedWarnings = (schema, value, def, label) =>
     finding(
       'warning',
       'deprecated',
-      found.path.replace(new RegExp(`^${def}`), label),
+      `${label}${found.path.slice(def.length)}`,
       deprecatedMessage(found),
       found.concept,
     ),
@@ -482,8 +500,8 @@ function localeFindings(schema, item) {
     ];
   const { layers, ...locale } = stripComposed(item.locale);
   const findings = [
-    ...validateWorkspace(schema, locale, 'locale').errors.map((error) =>
-      schemaFinding(schema, 'locale', label, error),
+    ...validateWorkspace(schema, locale, 'locale').details.map((detail) =>
+      schemaFinding(schema, 'locale', label, detail),
     ),
     ...deprecatedWarnings(schema, locale, 'locale', label),
     ...item.missing.map(({ key, error }) =>
@@ -510,8 +528,8 @@ function localeFindings(schema, item) {
 function layerFindings(schema, layer, path) {
   const stripped = stripComposed(layer);
   return [
-    ...validateWorkspace(schema, stripped, 'layer').errors.map((error) =>
-      schemaFinding(schema, 'layer', path, error),
+    ...validateWorkspace(schema, stripped, 'layer').details.map((detail) =>
+      schemaFinding(schema, 'layer', path, detail),
     ),
     // Formats are advisory: a key on another format is ignored, not fatal.
     ...formatFindings(schema, layer).map((message) => {
