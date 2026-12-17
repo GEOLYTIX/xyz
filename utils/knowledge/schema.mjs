@@ -86,6 +86,19 @@ const PARTIAL_KEYS = [
   'entry.roles.*',
 ];
 
+/**
+Keys which an object does not take from the root its selector refers to, see
+typedKeys. Composition reads them by the place of the object: the role objects
+of an entry merge into the entry, and an entry merges no template.
+*/
+const OWN_KEYS = new Set([
+  'exclude_props',
+  'include_props',
+  'roles',
+  'template',
+  'templates',
+]);
+
 /** The name of the partial definition of a root. */
 const partialDef = (name) => `${name}-partial`;
 
@@ -351,6 +364,7 @@ export function buildSchema(root, { strict = false } = {}) {
       allOf: requiredRules(roots[name]),
     };
   }
+  for (const name of names) typedKeys(name, roots[name], $defs, partials);
   const workspace = nodeSchema(roots.workspace, { strict, partials });
   if (partials.has('layer')) {
     $defs['locale-layers'] = localeLayers();
@@ -366,6 +380,94 @@ export function buildSchema(root, { strict = false } = {}) {
     ...workspace,
     $defs,
   };
+}
+
+/**
+@function typedKeys
+
+@description
+An object whose selector key has refs also has the keys of another root for
+some of its values, eg. an entry of type layer those of a layer. Where both
+roots document a key, the definition of the other root applies, since the
+object becomes one, eg. the filter of a layer entry is a layer filter. The
+shared keys move from the properties of the root into the last else of an
+if/then/else chain, so the two definitions never both apply. The requirements
+of the other root are not added: a layer entry takes the keys it lacks from
+the locale layer.
+
+@param {string} root The name of the root, eg. entry.
+@param {Object} node The key tree of the root.
+@param {Object} $defs The definitions, which are modified.
+@param {Set} partials The roots with a partial definition.
+*/
+function typedKeys(root, node, $defs, partials) {
+  const keysDef = (name) => $defs[partials.has(name) ? partialDef(name) : name];
+  for (const [selector, { entry }] of Object.entries(node.children)) {
+    if (!entry?.refs) continue;
+    const def = keysDef(root);
+    const refs = [...new Set(Object.values(entry.refs))];
+    // Keys are referenced, not copied, to keep the committed schemas small.
+    const references = (name, keys) =>
+      Object.fromEntries(
+        keys.map((key) => [key, { $ref: `#/$defs/${name}/properties/${key}` }]),
+      );
+    const taken = Object.fromEntries(
+      refs.map((ref) => {
+        const name = partials.has(ref) ? partialDef(ref) : ref;
+        const keys = Object.keys($defs[name].properties).filter(
+          (key) => key !== selector && !OWN_KEYS.has(key),
+        );
+        return [ref, references(name, keys)];
+      }),
+    );
+    const shared = Object.fromEntries(
+      Object.entries(def.properties).filter(([key]) =>
+        refs.some((ref) => Object.hasOwn(taken[ref], key)),
+      ),
+    );
+    for (const key of Object.keys(shared)) delete def.properties[key];
+    const sharedDef = `${root}-shared`;
+    $defs[sharedDef] = {
+      description: `The keys of a ${root} which it shares with ${refs.join(' or ')}, for a ${root} whose ${selector} is neither.`,
+      properties: shared,
+    };
+    let chain = { $ref: `#/$defs/${sharedDef}` };
+    for (const ref of refs.reverse()) {
+      const name = `${root}-${ref}`;
+      $defs[name] = {
+        description: `The keys of a ${ref}, and those it shares with a ${root}, for a ${root} whose ${selector} is a ${ref}.`,
+        properties: {
+          ...references(sharedDef, Object.keys(shared)),
+          ...taken[ref],
+        },
+      };
+      const values = Object.keys(entry.refs).filter(
+        (value) => entry.refs[value] === ref,
+      );
+      chain = {
+        if: {
+          properties: { [selector]: { enum: values } },
+          required: [selector],
+        },
+        then: { $ref: `#/$defs/${name}` },
+        else: chain,
+      };
+    }
+    def.allOf = [...(def.allOf ?? []), chain];
+  }
+}
+
+/** The properties which the typedKeys chain of a definition adds for a value. */
+function typedProperties(def, value, defs) {
+  let rule = def.allOf?.find((option) => option.else);
+  if (!rule) return {};
+  while (rule.if) {
+    const [selector, { enum: values }] = Object.entries(rule.if.properties)[0];
+    if (values.includes(value?.[selector]))
+      return defs[rule.then.$ref.split('/').pop()].properties;
+    rule = rule.else;
+  }
+  return defs[rule.$ref.split('/').pop()].properties;
 }
 
 /**
@@ -644,11 +746,15 @@ const BOTH = Symbol('both');
 /**
 Merge a reference with its definition. As in JSON Schema, a key which both
 declare must match both, eg. the icon of a theme category is a style icon.
+The value selects the keys of a definition with refs, see typedKeys.
 */
-function resolveRef(schema, defs) {
+function resolveRef(schema, defs, value) {
   const def = defs[schema.$ref.split('/').pop()];
   const { $ref, ...rest } = schema;
-  const properties = { ...def.properties };
+  const properties = {
+    ...def.properties,
+    ...typedProperties(def, value, defs),
+  };
   for (const [key, property] of Object.entries(rest.properties ?? {}))
     properties[key] = Object.hasOwn(properties, key)
       ? { [BOTH]: [properties[key], property] }
@@ -669,6 +775,10 @@ function walkKeys(schema, value, pointer, context, open = false) {
   if (schema[BOTH]) {
     for (const option of schema[BOTH])
       walkKeys(option, value, pointer, context, open);
+  } else if (schema.$ref?.includes('/properties/')) {
+    // A key of another root, see typedKeys.
+    const [, , def, , key] = schema.$ref.split('/');
+    walkKeys(context.defs[def].properties[key], value, pointer, context, open);
   } else if (schema.$ref) {
     // A layer or locale, or its partial definition, which merges a template.
     const root = schema.$ref
@@ -685,7 +795,13 @@ function walkKeys(schema, value, pointer, context, open = false) {
       )
     )
       context.merging.add(pointer);
-    walkKeys(resolveRef(schema, context.defs), value, pointer, context, open);
+    walkKeys(
+      resolveRef(schema, context.defs, value),
+      value,
+      pointer,
+      context,
+      open,
+    );
   } else if (schema.anyOf) {
     const branch = schema.anyOf.find((option) =>
       typeMatches(option.type ?? 'object', value),

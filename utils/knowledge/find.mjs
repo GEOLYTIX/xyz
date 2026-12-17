@@ -4,6 +4,7 @@ concept for a workspace key, environment variable or source module without
 reading bodies.
 
   pnpm knowledge:find layer.filter.default
+  pnpm knowledge:find locationHeader       # the last names of a key
   pnpm knowledge:find CORS_ORIGINS
   pnpm knowledge:find apps/xyz/mod/utils/sqlFilter.js
   pnpm knowledge:find filter        # title, description and tag words
@@ -44,6 +45,10 @@ const keyMatch = (query, key) =>
   typeof key === 'string' &&
   (key === query || key.startsWith(`${query}.`) || query.startsWith(`${key}.`));
 
+/** A query without a root matches the last names of a key, eg. legendScale. */
+const nameMatch = (query, key) =>
+  typeof key === 'string' && key.replace(/\[\]$/, '').endsWith(`.${query}`);
+
 /** The reasons why a concept's metadata matches the query. */
 function metadataMatches(metadata, file, root, query) {
   const keys = Array.isArray(metadata[KEYS]) ? metadata[KEYS] : [];
@@ -52,7 +57,9 @@ function metadataMatches(metadata, file, root, query) {
     : [];
   return [
     ...keys
-      .filter((entry) => keyMatch(query, entry?.key))
+      .filter(
+        (entry) => keyMatch(query, entry?.key) || nameMatch(query, entry?.key),
+      )
       .map((entry) => `key ${JSON.stringify(entry)}`),
     ...variables
       .filter((variable) => variableMatch(query, variable))
@@ -98,14 +105,15 @@ export function findConcepts(root, term) {
         title: metadata.title,
         description: metadata.description,
         status: metadata.status,
+        owner: [metadata[KEYS]].flat().some((entry) => entry?.key === query),
         matches,
       });
   }
-  // Exact metadata matches before text matches.
+  // The owner of the key first, and metadata matches before text matches.
+  const rank = (result) =>
+    result.owner ? 0 : result.matches[0] === 'text' ? 2 : 1;
   return results.sort(
-    (a, b) =>
-      (a.matches[0] === 'text') - (b.matches[0] === 'text') ||
-      a.path.localeCompare(b.path),
+    (a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path),
   );
 }
 
