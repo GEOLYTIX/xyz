@@ -37,26 +37,9 @@ The response must be parsed by the mapp.utils.sharedThemes() method before the l
 export default function sharedThemes(locale) {
   if (!Array.isArray(locale.layers)) return locale;
 
-  // The themes with the same categories keyed by the JSON string of the categories.
-  const usage = new Map();
-
-  for (const theme of locale.layers.flatMap(layerThemes)) {
-    for (const key of CATEGORY_KEYS) {
-      if (!theme[key] || typeof theme[key] !== 'object') continue;
-
-      const json = JSON.stringify(theme[key]);
-
-      if (json.length < MIN_LENGTH) continue;
-
-      if (!usage.has(json)) usage.set(json, []);
-
-      usage.get(json).push({ key, theme });
-    }
-  }
-
   const shared = [];
 
-  for (const themes of usage.values()) {
+  for (const themes of categoryThemes(locale.layers).values()) {
     if (themes.length < 2) continue;
 
     shared.push(themes[0].theme[themes[0].key]);
@@ -70,6 +53,36 @@ export default function sharedThemes(locale) {
   if (shared.length) locale.sharedThemes = shared;
 
   return locale;
+}
+
+/**
+@function categoryThemes
+
+@description
+Collects the themes of all layers by their categories.
+
+@param {Array} layers The composed layers.
+@returns {Map} Arrays of themes, with the key of their category property, by the JSON string of the categories.
+*/
+function categoryThemes(layers) {
+  const usage = new Map();
+
+  const entries = layers
+    .flatMap(layerThemes)
+    .flatMap((theme) => CATEGORY_KEYS.map((key) => ({ key, theme })))
+    .filter(({ key, theme }) => theme[key] && typeof theme[key] === 'object');
+
+  for (const entry of entries) {
+    const json = JSON.stringify(entry.theme[entry.key]);
+
+    if (json.length < MIN_LENGTH) continue;
+
+    if (!usage.has(json)) usage.set(json, []);
+
+    usage.get(json).push(entry);
+  }
+
+  return usage;
 }
 
 /**
