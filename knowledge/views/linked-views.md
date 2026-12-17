@@ -5,6 +5,26 @@ description: How layers and locations link to a report view with the location's 
 resource: ../../apps/ui/lib/elements/reportLink.mjs
 tags: [views, report, location, ui, guide]
 status: draft
+x-xyz-keys:
+  - { key: entry.report, type: object }
+  - { key: entry.report.template, type: string, description: The view template of the report. }
+  - { key: entry.report.label, type: string }
+  - { key: entry.report.dialog, type: boolean }
+  - { key: entry.params, type: object, open: true, description: URL params added to the link of a report. }
+  - { key: entry.icon, type: string, description: 'Material Symbol of a link; defaults to description for a report.' }
+  - { key: entry.icon_name, type: string, deprecated: entry.icon, description: Not read. }
+  - { key: entry.link_class, type: string, description: CSS classes added to a link. }
+  - { key: entry.data_id, type: string, default: report-link, description: The data-id attribute of a link. }
+  - { key: entry.dialog, type: boolean, description: 'Open a link in an iframe dialog, on mobile too; overrides report.dialog.' }
+  - { key: layer.reports, type: object }
+  - { key: layer.reports.*, type: [object, boolean], open: true, description: 'A link with the keys of a link entry, and template for report.template; a boolean is skipped.' }
+  - { key: layer.reports.*.template, type: string }
+  - { key: layer.reports.*.label, type: string, description: Defaults to the key of the report. }
+  - { key: layer.reports.*.params, type: object, open: true }
+  - { key: layer.reports.drawer, type: boolean }
+  - { key: layer.reports.popout, type: boolean }
+  - { key: layer.reports.classList, type: string }
+  - { key: layer.reports.dialog, type: [boolean, object], open: true }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Application-Views/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -52,7 +72,8 @@ The link opens
 `${DIR}/view?template=site_report&locale=…&layer=…&id=…&lat=…&lng=…&z=…`
 in a new tab. `id` is only set for a location. A `params` object adds more
 URL params. `report.dialog: true` opens the view in an iframe dialog
-instead, except on mobile. `type: report` is a legacy alias of `link`; see
+instead, except on mobile; `dialog` on the entry does so on mobile too. `icon`
+and `link_class` style the link. `type: report` is a legacy alias of `link`; see
 [entry types](../workspace/location/entry-types.md). `layer.reports.drawer:
 false` shows the layer's links without a drawer.[^panel]
 

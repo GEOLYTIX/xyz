@@ -14,6 +14,7 @@ x-xyz-keys:
   - key: entry.type
     type: string
     default: text
+    refs: { layer: layer, mvt_clone: layer, vector_layer: layer, dataview: dataview }
     examples: [boolean, dataview, date, datetime, defaults, documents, geometry, html, image, images, integer, json, key, layer, link, mvt_clone, numeric, pills, pin, ping, query_button, report, tab, text, textarea, time, title, vector_layer]
     description: The entry method of the ui entries registry. Aliases datetime, html, integer, image, images, documents and report; mvt_clone and vector_layer are deprecated for layer, defaults does nothing. Plugins add values to the registry; see plugins/extension-points.md.
   - { key: entry.field, type: string }

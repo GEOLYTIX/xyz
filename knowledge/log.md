@@ -1,5 +1,39 @@
 # Knowledge changes
 
+## 2026-12-17
+
+- Workspace keys found in deployment workspaces are documented
+  ([#3205](https://github.com/GEOLYTIX/xyz/issues/3205)):
+  - [Entry types](workspace/location/entry-types.md): a `layer` entry has the
+    keys of a layer and a `dataview` entry those of a dataview, with the new
+    `refs` field of `entry.type`; `round`, and `locale` and `options` of a
+    date. `formatterParams` holds `locale` and `options`; number format
+    options directly in it are not read.
+  - [Entry display](workspace/location/entry-display.md): `locationHeader`.
+  - [Report views](views/linked-views.md) owns the keys of report links and
+    `layer.reports`. A link reads `icon`, not `icon_name`.
+  - [Point icons](workspace/layer/style/icons.md): `legendScale` and
+    `legendAnchor`. [Icon scaling](workspace/layer/style/icon-scaling.md) is
+    split from it.
+  - [Query templates](workspace/query-templates.md) is split from
+    [templates](workspace/templates.md), with `value_only`, `reduce` and
+    `nonblocking`.
+  - [Language](views/language.md): `keyvalue_dictionary` of a locale or layer.
+  - [Layer drawing](workspace/layer/draw.md): the units and radius of a circle.
+    [Extension points](plugins/extension-points.md) adds the
+    `mapp.ui.elements.drawing` registry.
+  - [Layer features](workspace/layer/features.md): `featureLocation`.
+    [Layer display](workspace/layer/display.md): `viewConfig.drawer` and the
+    legacy `drawer`, `popout`, `zoomBtn` and `classList`.
+- [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
+  required by the strict schema, also in a `dataview` entry. Selecting it by a
+  `table` or `chart` object is a legacy fallback; the objects hold the options
+  which the plugins document.
+- The schemas accept flags in `layer.dataviews`, a `theme.cat` array,
+  `strokeColor: false`, an `icon_scaling.icon` object and an
+  `icon_scaling.clusterScale` number.
+- `pnpm knowledge:find` finds a key by its last name, eg. `legendScale`.
+
 ## 2026-12-09
 
 - [Map interactions and locations](plugins/interactions.md) is split from

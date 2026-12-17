@@ -29,7 +29,7 @@ x-xyz-keys:
   - { key: layer.style.opacitySlider, type: boolean, description: Adds an opacity slider to the style panel. }
   - { key: style.fillColor, type: string }
   - { key: style.fillOpacity, type: number, minimum: 0, maximum: 1 }
-  - { key: style.strokeColor, type: string }
+  - { key: style.strokeColor, type: [string, boolean], description: 'false draws no stroke, eg. to override the default style.' }
   - { key: style.strokeWidth, type: number, default: 1, minimum: 0 }
   - { key: style.strokeOpacity, type: number, minimum: 0, maximum: 1 }
   - { key: style.lineDash, type: array, description: "Line and gap lengths in pixels, eg. [5, 4]." }

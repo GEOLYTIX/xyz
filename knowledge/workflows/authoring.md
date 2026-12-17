@@ -25,15 +25,13 @@ sources:
    Only the root index may have frontmatter: the bundle metadata `okf_version`,
    `title` and `description`. Subdirectory indexes and logs have no frontmatter. Log date headings use `YYYY-MM-DD`, newest first.
 5. Run `pnpm knowledge:check`. `pnpm knowledge:find <term>` looks up the
-   concepts for a workspace key, environment variable, module path or word.
-   When changing validation, also run `pnpm knowledge:test`. These commands do not start the application or load
-   deployment configuration.
+   concepts for a workspace key or its last name, environment variable, module
+   path or word. When changing validation, also run `pnpm knowledge:test`.
 
 Write for agents that look facts up and for people that review: record what
-code cannot tell (intent, rules, cross-app flow, constraints, pitfalls), not
-what the source already says. Keep a concept under 150 lines; split it by
-topic when it grows. Index descriptions say when to use a concept. Footnotes
-whose label is a `sources[].id` attribute individual claims.
+code cannot tell (intent, rules, cross-app flow, constraints, pitfalls). Split
+a concept by topic before 150 lines. Index descriptions say when to use it.
+Footnotes whose label is a `sources[].id` attribute individual claims.
 
 ## Workspace Key concepts
 
@@ -72,18 +70,21 @@ x-xyz-keys:
   it instead (`or`): `{ when: { layer.format: tiles } }`, `{ with: [layer.draw] }`.
   It describes the composed object: a layer or locale with a `template(s)`
   key or inside one, and layers of a locale with a `locale.layer`, are exempt.
-  Optional keys accept `null`, which XYZ treats as unset; required keys do not.
+  Optional keys accept `null`, as unset; required keys do not.
 - `open: true` keeps a documented object open in the strict schema, eg. for
   library options. An object with no documented keys is always open.
 - `repeatable: true` lets a key of types object and array also be an array of
   its object form, eg. `style.icon`; without it the array items are open.
 - `ref` names the root whose keys the value, or the items of an array, have,
   eg. `ref: layer` on `locale.layers.*`, `ref: style` on a style category.
+- `refs` maps values of a key to the root whose keys its object then also has,
+  eg. `refs: { layer: layer }` on `entry.type`. That root wins for keys both
+  have, except template and role keys; its `required` rules do not apply.
 - Each key has exactly one owner; the checker fails on a second.
 
 Constrain only what the code enforces or fails on, and cite it in the body.
-Deployment rules, such as hex-only colours or a read-only locale, belong in a
-schema of that deployment which extends the generated one with `allOf`.
+Deployment rules, such as hex-only colours, belong in a schema of that
+deployment which extends the generated one with `allOf`.
 
 `pnpm knowledge:schema` generates two schemas from all `x-xyz-keys`; commit
 them with the concepts:
@@ -123,8 +124,7 @@ bare page URL shows the generated stub) with the revision in `x-xyz-revision`,
 an XYZ extension which does not replace OKF timestamps. Record current
 implementation and relevant tests separately.
 
-State what the code does now. Do not compare a concept with the retired
-Wiki, eg. "the Wiki said": its readers no longer have the Wiki to compare.
+State what the code does now. Do not compare it with the retired Wiki.
 
 Record `generated` and `verified` as the
 [actor convention](../decisions/actor-convention.md) says: `verified` only

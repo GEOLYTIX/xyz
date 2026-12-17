@@ -89,6 +89,7 @@ const ENTRY_FIELDS = [
   'maximum',
   'open',
   'ref',
+  'refs',
   'repeatable',
 ];
 
@@ -156,6 +157,7 @@ function checkEntry(entry) {
     throw new Error(
       `${KEYS}: ${entry.key} ref must be one of ${KEY_ROOTS.join(', ')}`,
     );
+  checkRefs(entry, types);
   const invalid = list(entry.requires).find((key) => !KEY_PATH.test(key));
   if (invalid)
     throw new Error(`${KEYS}: ${entry.key} requires invalid key ${invalid}`);
@@ -262,6 +264,35 @@ function checkConstraints(entry, types) {
   if (entry.minimum > entry.maximum) fail('minimum exceeds maximum');
   checkObjectFields(entry, types);
   checkRequired(entry);
+}
+
+/**
+Throw on a malformed refs field: a map of values of the key to the root whose
+keys the object then has, eg. { layer: layer } on entry.type.
+*/
+function checkRefs(entry, types) {
+  if (entry.refs === undefined) return;
+  const fail = failure(entry);
+  if (!types.includes('string')) fail('refs needs type string');
+  if (entry.key.split('.').length !== 2 || /[[*]/.test(entry.key))
+    fail('refs needs a key directly on its root');
+  if (
+    entry.refs === null ||
+    typeof entry.refs !== 'object' ||
+    Array.isArray(entry.refs) ||
+    !Object.keys(entry.refs).length
+  )
+    fail('refs must map values to roots');
+  const invalid = Object.values(entry.refs).find(
+    (root) => !KEY_ROOTS.includes(root) || root === parentKey(entry.key),
+  );
+  if (invalid !== undefined)
+    fail(`refs must name other roots of ${KEY_ROOTS.join(', ')}`);
+  const unknown = Object.keys(entry.refs).find(
+    (value) => ![...list(entry.enum), ...list(entry.examples)].includes(value),
+  );
+  if (unknown !== undefined)
+    fail(`refs value ${unknown} is not in its enum or examples`);
 }
 
 /** Throw on a malformed open or repeatable field. */

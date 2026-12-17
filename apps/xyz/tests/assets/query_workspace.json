@@ -213,7 +213,12 @@
             "json_key": "colour",
             "edit": true
           },
-          { "field": "log", "type": "dataview", "table": "example.log" }
+          {
+            "field": "log",
+            "type": "dataview",
+            "dataview": "Json",
+            "queryparams": { "table": "example.log" }
+          }
         ]
       },
       "scratch_jsonb_alias": {

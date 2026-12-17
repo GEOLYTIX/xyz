@@ -5,6 +5,19 @@ description: How a view chooses its language, how MAPP looks up interface texts 
 resource: ../../apps/mapp/lib/dictionary.mjs
 tags: [views, language, dictionary, mapp, xyz]
 status: draft
+x-xyz-keys:
+  - { key: locale.keyvalue_dictionary, type: array, description: Translations of string property values. }
+  - { key: "locale.keyvalue_dictionary[]", type: object }
+  - { key: "locale.keyvalue_dictionary[].key", type: string, required: true, description: "The name of the property to translate, at any depth." }
+  - { key: "locale.keyvalue_dictionary[].value", type: string, required: true }
+  - { key: "locale.keyvalue_dictionary[].default", type: string }
+  - { key: "locale.keyvalue_dictionary[].*", type: string, description: "The text for a language code, eg. de." }
+  - { key: layer.keyvalue_dictionary, type: array, description: Translations of string property values. }
+  - { key: "layer.keyvalue_dictionary[]", type: object }
+  - { key: "layer.keyvalue_dictionary[].key", type: string, required: true, description: "The name of the property to translate, at any depth." }
+  - { key: "layer.keyvalue_dictionary[].value", type: string, required: true }
+  - { key: "layer.keyvalue_dictionary[].default", type: string }
+  - { key: "layer.keyvalue_dictionary[].*", type: string, description: "The text for a language code, eg. de." }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Application-Views/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -89,6 +102,32 @@ template selection.
   `en` view template.
 - `keyvalue_dictionary` prefers the user's stored language over the
   `language` URL hook, while the default view prefers the hook.
+
+# Examples
+
+A layer name with a German and a default text.
+
+```json
+{
+  "dbs": "DEVDB",
+  "locale": {
+    "keyvalue_dictionary": [
+      { "key": "name", "value": "countries", "default": "Countries", "de": "Länder" }
+    ],
+    "layers": {
+      "countries": {
+        "name": "countries",
+        "display": true,
+        "format": "geojson",
+        "table": "naturalearth.countries",
+        "geom": "geom_4326",
+        "srid": "4326",
+        "qID": "id"
+      }
+    }
+  }
+}
+```
 
 [^default]: _default.html and mapp.mjs
 [^load]: utils/loadDictionary.mjs

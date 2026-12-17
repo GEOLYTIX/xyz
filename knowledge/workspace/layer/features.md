@@ -22,6 +22,10 @@ x-xyz-keys:
     default: id
     requires: [layer.featureLookup]
     description: Property of the featureLookup objects which holds the feature ID.
+  - key: layer.featureLocation
+    type: boolean
+    requires: [layer.features]
+    description: Open locations from layer.features instead of the location_get query; their infoj entries cannot be edited.
 sources:
   - id: style
     resource: ../../../apps/mapp/lib/layer/featureStyle.mjs
@@ -31,6 +35,8 @@ sources:
     resource: ../../../apps/mapp/lib/layer/format/mvt.mjs
   - id: decorate
     resource: ../../../apps/mapp/lib/layer/decorate.mjs
+  - id: get
+    resource: ../../../apps/mapp/lib/location/get.mjs
   - id: featureFormats
     resource: ../../../apps/mapp/lib/layer/featureFormats.mjs
   - resource: ../../../apps/xyz/mod/workspace/templates/layer_extent.js
@@ -55,6 +61,12 @@ object's `featureLookupId` property, `id` by default, equals the feature ID;
 the object's properties are then assigned to the feature, so themes and
 labels can use them. On an MVT layer a featureLookup requests tiles with
 geometry and ID only, so the lookup supplies the properties.[^mvt]
+
+**featureLocation** opens a location from the inline features, for a layer
+without a table. The feature whose `properties` hold the location ID in the
+`qID` property supplies the field values, so `features` must be GeoJSON, and
+the ID must also be in `properties`. The MAPP library removes `edit` from the
+infoj entries.[^get]
 
 The zoom to extent button of a layer with a featureSet or featureLookup
 queries the extent of those IDs only.[^decorate] Location layer entries set
@@ -92,12 +104,14 @@ The devdb locations restricted to two IDs, and an inline GeoJSON point.
         "featureFormat": "geojson",
         "srid": "4326",
         "qID": "id",
+        "featureLocation": true,
+        "infoj": [{ "title": "Name", "field": "name" }],
         "features": [
           {
             "type": "Feature",
             "id": 1,
             "geometry": { "type": "Point", "coordinates": [-0.1276, 51.5072] },
-            "properties": { "name": "Geolytix" }
+            "properties": { "id": 1, "name": "Geolytix" }
           }
         ]
       }
@@ -111,3 +125,4 @@ The devdb locations restricted to two IDs, and an inline GeoJSON point.
 [^style]: layer/featureStyle.mjs featureProperties; format/vector.mjs clusterGeometry
 [^mvt]: layer/format/mvt.mjs wktTileUrlFunction
 [^decorate]: decorate.mjs getExtent
+[^get]: location/get.mjs getFeatureResponse; decorate.mjs

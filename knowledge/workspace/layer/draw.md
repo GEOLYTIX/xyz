@@ -49,6 +49,14 @@ x-xyz-keys:
   - { key: layer.draw.circle_2pt.hideHelp, type: boolean }
   - { key: layer.draw.circle.hideHelp, type: boolean }
   - { key: layer.draw.locator.hideHelp, type: boolean }
+  - { key: layer.draw.circle.radius, type: number, description: 'Initial radius or area, in units; defaults to the min of the unit and is limited to its max.' }
+  - { key: layer.draw.circle.units, type: string, default: meter, examples: [meter, km, miles, meter2, km2], description: The initial unit; one which is not available becomes the first which is. }
+  - { key: layer.draw.circle.unitsOptions, type: array, description: The units to offer; defaults to those of unitsConfig. }
+  - { key: layer.draw.circle.unitsConfig, type: object, description: 'Replaces the config of all units; only list the five known units, others have no conversion.' }
+  - { key: layer.draw.circle.unitsConfig.*, type: object }
+  - { key: layer.draw.circle.unitsConfig.*.title, type: string }
+  - { key: layer.draw.circle.unitsConfig.*.min, type: number }
+  - { key: layer.draw.circle.unitsConfig.*.max, type: number }
   - { key: entry.draw, type: object }
 sources:
   - id: wiki
@@ -78,12 +86,13 @@ and opens the new location.[^create]
 | `point`, `line`, `polygon` | A point, a line or a polygon |
 | `rectangle` | A rectangle from two corners |
 | `circle_2pt` | A circle from its centre and a point on its edge |
-| `circle` | A circle with a radius entered in the drawer, with units |
+| `circle` | A circle with a `radius` entered in the drawer, in `units`; `meter2` and `km2` enter its area |
 | `locator` | A point at the user's current position |
 
 A key set to `true` uses the defaults; an object configures the drawing
-interaction; its `label` is the button text. Keys which are not drawing
-methods are ignored.[^drawing]
+interaction; its `label` is the button text. A plugin adds keys to the
+`mapp.ui.elements.drawing` registry; keys without a method are ignored; see
+[extension points](../../plugins/extension-points.md).[^drawing]
 
 - `hideHelp` hides the help dialog shown while drawing; set it on a
   drawing key's object to hide it for that interaction only.
