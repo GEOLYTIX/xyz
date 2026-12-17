@@ -31,7 +31,12 @@ x-xyz-keys:
   - { key: layer.viewConfig.keyOrder, type: array }
   - { key: layer.viewConfig.headerOrder, type: array, default: [zoomToFilteredExtentBtn, zoomBtn, popoutBtn, displayToggle] }
   - { key: layer.viewConfig.classList, type: string }
+  - { key: layer.viewConfig.drawer, type: boolean, description: false shows the layer view without an expandable drawer. }
   - { key: layer.panelOrder, type: array }
+  - { key: layer.drawer, type: boolean, deprecated: layer.viewConfig.drawer }
+  - { key: layer.popout, type: boolean, deprecated: layer.viewConfig.popoutBtn }
+  - { key: layer.zoomBtn, type: boolean, deprecated: layer.viewConfig.zoomBtn, description: Only false is read. }
+  - { key: layer.classList, type: string, deprecated: layer.viewConfig.classList }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -75,9 +80,10 @@ MAPP library decorates the layer when it is added to a mapview.[^decorate]
   zoom range: a zoom button, and hiding the view outside the range.
 - `panelOrder` sorts the view drawers by their data-id, eg. `filter-drawer`.
   `keyOrder` orders the layer keys whose panel methods create the drawers.
-- `classList` is added to the view drawer element.
+- `classList` is added to the view drawer element. `drawer: false` shows the
+  view as a card which cannot be collapsed.
 
-`panelOrder`, `zoomBtn`, `popout` and `drawer` directly on the layer are legacy
+`panelOrder`, `zoomBtn`, `popout`, `classList` and `drawer` directly on the layer are legacy
 forms which the ui copies into `viewConfig`.
 
 Any layer key which matches a `mapp.layer` method or a `mapp.plugins` method

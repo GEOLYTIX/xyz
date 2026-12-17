@@ -7,7 +7,12 @@ tags: [workspace, dataview, table, chart, ui]
 status: draft
 x-xyz-keys:
   - { key: layer.dataviews, type: object }
-  - { key: layer.dataviews.*, type: object, ref: dataview }
+  - { key: layer.dataviews.*, type: [object, boolean], ref: dataview, description: 'A dataview; a boolean is skipped, eg. false for one from a template.' }
+  - { key: layer.dataviews.drawer, type: boolean }
+  - { key: layer.dataviews.popout, type: boolean }
+  - { key: layer.dataviews.classList, type: string }
+  - { key: layer.dataviews.dialog, type: [boolean, object], open: true }
+  - { key: layer.dataviews.hide, type: boolean, description: 'Create the dataviews without the panel which lists them.' }
   - { key: dataview.dataview, type: string }
   - { key: dataview.title, type: string }
   - { key: dataview.label, type: string }
@@ -48,8 +53,6 @@ sources:
   - resource: ../../apps/ui/lib/utils/dataview.mjs
   - resource: ../../apps/ui/lib/utils/jsonDataview.mjs
   - resource: ../../apps/ui/tests/Dataview.test.mjs
-  - id: plugins
-    resource: https://github.com/GEOLYTIX/mapp/tree/main/plugins
   - resource: ../../apps/ui/tests/layers/panels/dataviews.test.mjs
   - resource: ../../apps/ui/tests/locations/entries/dataview.test.mjs
   - resource: ../../apps/ui/tests/utils/dataview.test.mjs
@@ -61,7 +64,8 @@ A dataview runs a query template and renders the response. Dataviews are
 configured in two places:
 
 - `layer.dataviews` maps keys to dataviews; the layer view lists them with
-  checkboxes in a drawer.[^panel]
+  checkboxes in a drawer. `drawer: false` lists them without one, `dialog`
+  in a dialog, and `popout` and `classList` change the drawer.[^panel]
 - An infoj entry with `type: dataview` is a dataview for the location; its
   `target` defaults to the location view.[^entry]
 
@@ -123,18 +127,9 @@ countries in the current filter.
         "srid": "4326",
         "qID": "id",
         "dataviews": {
-          "population": {
-            "title": "Population",
-            "dataview": "Json",
-            "query": "field_stats",
-            "queryparams": { "table": true, "field": "pop_est" }
-          },
-          "count": {
-            "title": "Countries",
-            "dataview": "Json",
-            "query": "location_count",
-            "queryparams": { "table": true, "filter": true }
-          }
+          "drawer": false,
+          "population": { "title": "Population", "dataview": "Json", "query": "field_stats", "queryparams": { "table": true, "field": "pop_est" } },
+          "count": { "title": "Countries", "dataview": "Json", "query": "location_count", "queryparams": { "table": true, "filter": true } }
         }
       }
     }

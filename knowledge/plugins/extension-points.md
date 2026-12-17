@@ -1,7 +1,7 @@
 ---
 type: Guide
 title: Extension points
-description: The registries plugins extend with layer formats, theme, entry, filter and icon types, panels and dataviews, and how to replace or wrap a MAPP method; use when a plugin adds a type or changes core behaviour.
+description: The registries plugins extend with layer formats, theme, entry, filter and icon types, drawing methods, panels and dataviews, and how to replace or wrap a MAPP method; use when a plugin adds a type or changes core behaviour.
 resource: ../../apps/mapp/lib/mapp.mjs
 tags: [plugins, mapp, ui, guide]
 status: draft
@@ -26,6 +26,8 @@ sources:
     resource: ../../apps/ui/lib/layers/filters.mjs
   - id: view
     resource: ../../apps/ui/lib/layers/view.mjs
+  - id: draw
+    resource: ../../apps/ui/lib/layers/panels/draw.mjs
   - id: legend
     resource: ../../apps/ui/lib/layers/drawLegend.mjs
   - id: dataview
@@ -61,6 +63,7 @@ adding the method; the workspace key then accepts it.
 | `mapp.ui.locations.entries` | `(entry)`, returns an element | `entry.type`[^infoj] |
 | `mapp.ui.layers.filters` | `(layer, filter)` | `entry.filter.type`[^filters] |
 | `mapp.ui.layers.panels` | `(layer)`, returns a panel | a layer key[^view] |
+| `mapp.ui.elements.drawing` | `(layer)` or `(entry)`, returns an element | a key of `layer.draw` or `entry.draw`[^draw] |
 | `mapp.ui.utils[name].create` | `(dataview)` | `dataview.dataview`, or `chart` and `table`[^dataview] |
 | `mapp.layer`, `mapp.plugins` | `(layer)` | a layer key[^decorate] |
 | `mapp.plugins` | `(config, mapview)` | a locale key; see [plugins](authoring.md) |
@@ -71,7 +74,7 @@ in `mapp.ui.layers.legends` to draw its legend. A layer with an unknown
 with a warning; an unknown entry type renders nothing.
 
 `mapp.layer.featureFormats` and `mapp.utils.svgSymbols` are module
-namespaces, which cannot be extended. Replace them with a copy:
+namespaces, which throw on assignment. Replace them with a copy:
 
 ```js
 mapp.utils.svgSymbols = {
@@ -124,14 +127,10 @@ decorated.[^mapview] A replacement applies to calls made after it:
   which core MAPP does not use and is unlikely to add.
 - Assigning a key which exists replaces the core method for every layer,
   location and view on the page.
-- A module namespace throws on assignment in a module: replace the object
-  instead of adding a key.
-- A method added to `mapp.layer` runs for every layer with a key of its
-  name, like a layer plugin.
-- The workspace keys a plugin reads are not in the knowledge bundle. The
-  strict schema rejects them in documented objects such as a layer; validate
-  a workspace with plugin keys against the open schema, or document the keys
-  where the schema is generated.
+- A method added to `mapp.layer` runs for every layer with a key of its name.
+- The workspace keys a plugin reads are not in the knowledge bundle, so the
+  strict schema rejects them in documented objects such as a layer. Validate
+  against the open schema, or document the keys where the schema is generated.
 
 [^mapp]: mapp.mjs
 [^ui]: ui.mjs
@@ -144,6 +143,7 @@ decorated.[^mapview] A replacement applies to calls made after it:
 [^infoj]: ui locations/infoj.mjs
 [^filters]: ui layers/filters.mjs
 [^view]: ui layers/view.mjs
+[^draw]: ui layers/panels/draw.mjs and locations/entries/geometry.mjs
 [^dataview]: ui Dataview.mjs
 [^compose]: utils/compose.mjs
 [^mapview]: mapview/_mapview.mjs mapviewPromise
