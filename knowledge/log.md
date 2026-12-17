@@ -4,7 +4,8 @@
 
 - [Theme categories](workspace/layer/style/theme-categories.md): categorized
   themes match categories from an index. The `value` or `field` of a category
-  must not be changed in place after the first render.
+  must not be changed in place after the first render. A number `value` does not
+  match a text feature value.
 
 ## 2026-12-09
 
