@@ -38,7 +38,7 @@ The `ol` global has the same classes and methods in both cases.
 </script>
 ```
 
-The `ol.js` script is one request. A page without a bundler can use an import map in its place, but the browser then requests each Openlayers module, several hundred in total:
+MAPP 5.1.1 and earlier do not import the `ol` modules and require the `ol.js` script. The `ol.js` script is one request. With a later MAPP release, a page without a bundler can use an import map in its place, but the browser then requests each Openlayers module, several hundred in total:
 
 ```html
 <script type="importmap">
