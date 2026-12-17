@@ -11,6 +11,16 @@
       "dataview": "Json",
       "query": "store_count",
       "queryparams": { "table": true }
+    },
+    "sizes": {
+      "dataview": "Json",
+      "query": "store_sizes",
+      "queryparams": { "table": true }
+    },
+    "module": {
+      "dataview": "Json",
+      "query": "store_module",
+      "queryparams": { "table": true }
     }
   },
   "style": {

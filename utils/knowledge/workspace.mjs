@@ -5,16 +5,18 @@
 
 Check a deployment workspace in the form the XYZ API serves it: compose it
 offline with this checkout's workspace modules, validate every composed
-locale and layer against the strict schema, list its template scopes, and
-report what each role gets compared with a logged in user without roles.
+locale and layer against the strict schema, and test each role: a user with the
+role gets the workspace, and the query handler accepts the queries of what
+they get.
 
 Deployment workspaces reference their sources as ${NAME}, eg.
 ${TEMPLATES}/layers/countries.json, which the XYZ API resolves with the
 SRC_NAME environment variable. The env file maps each SRC_* key to a local
 checkout with a file: path relative to the XYZ_CWD, which is the folder of
 the env file unless --cwd is given. LEGACY_ROLES is read too, as it changes
-which scopes a role grants. Other keys of the env file are ignored, no remote
-source is fetched, and no module template is imported.
+which scopes a role grants, and the names of the DBS_* keys, but not their
+values. Other keys of the env file are ignored, no remote source is fetched, no
+module template is imported, and no database is queried.
 
 Run it from an XYZ checkout of the release the deployment runs, so the
 composition is the one that release serves. Paths are relative to the
@@ -25,6 +27,7 @@ pnpm workspace:check ../deployment/client/workspace.json --env ../deployment/loc
 pnpm workspace:check workspace.json --env local.env --roles europe,analyst+europe --json
 
 @requires /utils/knowledge/compose
+@requires /utils/knowledge/queries
 @requires /utils/knowledge/schema
 
 @module /utils/knowledge/workspace
@@ -32,20 +35,20 @@ pnpm workspace:check workspace.json --env local.env --roles europe,analyst+europ
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isDeepStrictEqual, parseArgs, parseEnv } from 'node:util';
+import { parseArgs, parseEnv } from 'node:util';
 import {
   composeWorkspace,
+  keyPattern,
   localeFindings,
   sourceFindings,
-  stripComposed,
 } from './compose.mjs';
+import { connectionNames, queryRunner } from './queries.mjs';
 import { buildSchema } from './schema.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 /**
-The label of a logged in user without roles, whom the role report compares the
-other users with. Anonymous access is not reported.
+The label of a logged in user without roles. Anonymous access is not tested.
 */
 export const NO_ROLES = 'no roles';
 
@@ -72,7 +75,7 @@ export const loginRoles = (roles) => [
 @function roleUsers
 
 @description
-The users of the role report. Without a list, one without roles, one for each
+The users to test. Without a list, one without roles, one for each
 template scope, and one for each role a scope names, eg. uk.leeds, uk and leeds
 for the scope uk.leeds. A nested scope is only granted by the joined role, while
 a roles object is gated by the plain role. A listed user is a role, or roles
@@ -80,7 +83,7 @@ joined with +, eg. europe+analyst. The wildcard role * is granted to every user,
 so neither it nor a scope which contains it is a user of its own.
 
 @param {Array<string>} scopes The template scopes of the workspace.
-@param {Array<string>} [roles] The users to report, eg. ['europe', 'a+b'].
+@param {Array<string>} [roles] The users to test, eg. ['europe', 'a+b'].
 @returns {Object<string,Object>} Users by label, the one without roles first.
 */
 export function roleUsers(scopes, roles) {
@@ -94,58 +97,6 @@ export function roleUsers(scopes, roles) {
     users[label] = { roles: loginRoles(label.split('+').filter(Boolean)) };
   return users;
 }
-
-/**
-Flatten a value into its leaf paths and JSON values, eg. { filter: { a: 1 } }
-into { 'filter.a': '1' }. Empty objects and arrays are leaves.
-*/
-function leaves(value, path = '', result = {}) {
-  const children =
-    value !== null && typeof value === 'object'
-      ? Array.isArray(value)
-        ? value.map((child, index) => [`${path}[${index}]`, child])
-        : Object.entries(value).map(([key, child]) => [
-            path ? `${path}.${key}` : key,
-            child,
-          ])
-      : [];
-  if (!children.length) result[path] = JSON.stringify(value);
-  for (const [childPath, child] of children) leaves(child, childPath, result);
-  return result;
-}
-
-/**
-@function keyChanges
-
-@description
-The leaf paths of a composed object which differ from another composition of
-it, as added (+), removed (-) and changed (~) entries, sorted by path.
-
-@param {Object} base The composition to compare with, eg. without roles.
-@param {Object} other The composition for a role.
-@returns {Array<string>} Changes, eg. ['+ filter.default.continent.in[0]'].
-*/
-export function keyChanges(base, other) {
-  // Most layers are the same for every user.
-  if (isDeepStrictEqual(base, other)) return [];
-  const a = leaves(base);
-  const b = leaves(other);
-  const changes = [];
-  for (const path of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (!Object.hasOwn(a, path)) changes.push(['+', path]);
-    else if (!Object.hasOwn(b, path)) changes.push(['-', path]);
-    else if (a[path] !== b[path]) changes.push(['~', path]);
-  }
-  return changes
-    .sort((x, y) => x[1].localeCompare(y[1]))
-    .map(([sign, path]) => `${sign} ${path}`);
-}
-
-/** A composed locale without its layers and the keys composition adds. */
-const localeKeys = (locale) => {
-  const { layers, ...rest } = stripComposed(locale);
-  return rest;
-};
 
 /** The most paths a grouped finding lists. */
 const EXAMPLES = 5;
@@ -189,62 +140,81 @@ export function findingGroups() {
 @function roleReporter
 
 @description
-What each user gets: the locales and layers composed for them, and for each
-locale and layer which a user without roles also gets, the keys their roles
-change.
-Locales a user may not access are left out, as the XYZ API returns none of
-their nested locales either. The report is sorted, so a diff between two runs
-shows a change of access.
+Collect what each user gets and the results of their queries. A failed or
+untested query repeats for each user and locale which gets its layer, so these
+are grouped by their layer, place, template and message.
 
-The user without roles must be visited first for a locale. Only their
-composition of the current locale is kept, to compare the other users with.
-
+@param {Object} schema The strict schema from buildSchema.
 @param {Array<string>} labels The users, in the order of the report.
-@returns {Object} { visit, report } where visit takes a composed locale and the
-label of its user, and report returns
-{ [user]: { [locale]: { keys, layers: { [layer]: keys } } } } where keys lists
-the changes against a user without roles, or is true for a locale or layer which
-that user does not get.
+@returns {Object} { visit, report } where visit takes a composed locale, the
+label of its user and the results of queryRunner, and report returns
+{ roles, queries }. roles is { [user]: { locales: { [locale]: [layer] },
+passed, failed, untested } } with sorted names and the counts of the queries.
+queries are the groups { status, layer, key, template, message, roles, count,
+paths }, failed ones first; layer is null for a query of a locale.
 */
-export function roleReporter(labels) {
-  const users = Object.fromEntries(labels.map((label) => [label, {}]));
-  let base = {};
-  const visit = (item, label) => {
-    if (label === NO_ROLES)
-      base = {
-        key: item.key,
-        error: item.error,
-        locale: item.locale && localeKeys(item.locale),
-        layers: new Map(
-          item.layers?.map((layer) => [layer.key, stripComposed(layer)]),
-        ),
-      };
+export function roleReporter(schema, labels) {
+  const roles = Object.fromEntries(
+    labels.map((label) => [
+      label,
+      { locales: {}, passed: 0, failed: 0, untested: 0 },
+    ]),
+  );
+  const groups = new Map();
+  const visit = (item, label, queries) => {
     if (item.error) return;
-    const open = base.key === item.key && !base.error;
-    const layers = {};
-    for (const layer of [...item.layers].sort((a, b) =>
-      a.key < b.key ? -1 : 1,
-    ))
-      layers[layer.key] =
-        open && base.layers.has(layer.key)
-          ? keyChanges(base.layers.get(layer.key), stripComposed(layer))
-          : true;
-    users[label][item.key] = {
-      keys: open ? keyChanges(base.locale, localeKeys(item.locale)) : true,
-      layers,
-    };
+    const role = roles[label];
+    role.locales[item.key] = item.layers.map(({ key }) => key).sort();
+    for (const { def, layer = null, keys, ...query } of queries) {
+      const { status, template, message } = query;
+      role[status]++;
+      if (status === 'passed') continue;
+      const key = keyPattern(schema, [
+        def,
+        ...keys.map((name) => (typeof name === 'number' ? '[]' : name)),
+      ]);
+      const id = JSON.stringify([status, layer, key, template, message]);
+      if (!groups.has(id))
+        groups.set(id, {
+          status,
+          layer,
+          key,
+          template,
+          message,
+          roles: new Set(),
+          places: new Set(),
+        });
+      const group = groups.get(id);
+      group.roles.add(label);
+      group.places.add(
+        [`locales.${item.key}`, ...(layer ? ['layers', layer] : []), ...keys]
+          .join('.')
+          .replace(/\.(\d+)(?=\.|$)/g, '[$1]'),
+      );
+    }
   };
-  const report = () =>
-    Object.fromEntries(
-      Object.entries(users).map(([label, locales]) => [
-        label,
-        Object.fromEntries(
-          Object.keys(locales)
-            .sort()
-            .map((key) => [key, locales[key]]),
-        ),
-      ]),
-    );
+  const report = () => {
+    for (const role of Object.values(roles))
+      role.locales = Object.fromEntries(
+        Object.entries(role.locales).sort(([a], [b]) => (a < b ? -1 : 1)),
+      );
+    const queries = [...groups.values()]
+      .map(({ roles: users, places, ...group }) => ({
+        ...group,
+        roles: labels.filter((label) => users.has(label)),
+        count: places.size,
+        paths: [...places].slice(0, EXAMPLES),
+      }))
+      .sort(
+        (a, b) =>
+          a.status.localeCompare(b.status) ||
+          String(a.layer).localeCompare(String(b.layer)) ||
+          a.key.localeCompare(b.key) ||
+          String(a.template).localeCompare(String(b.template)) ||
+          a.message.localeCompare(b.message),
+      );
+    return { roles, queries };
+  };
   return { visit, report };
 }
 
@@ -252,27 +222,26 @@ export function roleReporter(labels) {
 @function unreached
 
 @description
-The locales and layers of the admin composition which no user of the role
-report gets, eg. a layer gated by the role leeds in a locale with the role uk,
+The locales and layers of the admin composition which no tested user gets, eg. a layer gated by the role leeds in a locale with the role uk,
 which needs a user with both roles. The layers of an unreached locale are not
 listed.
 
 @param {Array<Object>} locales The admin's locales as { key, layers }, with
 the keys of their layers.
-@param {Object} report The report of roleReporter.
+@param {Object} roles The roles of roleReporter.
 @returns {Array<string>} Sorted paths, eg. ['locales.uk.layers.sites'].
 */
-export function unreached(locales, report) {
-  const users = Object.values(report);
+export function unreached(locales, roles) {
+  const users = Object.values(roles);
   const paths = [];
   for (const { key, layers } of locales) {
-    const entries = users.map((user) => user[key]).filter(Boolean);
+    const entries = users.map((user) => user.locales[key]).filter(Boolean);
     if (!entries.length) {
       paths.push(`locales.${key}`);
       continue;
     }
     for (const layer of layers)
-      if (!entries.some((entry) => Object.hasOwn(entry.layers, layer)))
+      if (!entries.some((entry) => entry.includes(layer)))
         paths.push(`locales.${key}.layers.${layer}`);
   }
   return paths.sort();
@@ -283,23 +252,30 @@ export function unreached(locales, report) {
 @async
 
 @description
-Compose a workspace for an admin, a user without roles and each role, and validate
-the admin composition, which merges every role, against the strict schema.
+Compose a workspace for an admin, which merges every role, and validate it
+against the strict schema. Then compose it for a user without roles and for each
+role, and run the queries of what each of them gets.
 
 @param {Object} params
 @property {string} params.file The workspace file.
 @property {string} params.cwd The XYZ_CWD which file: sources resolve from.
-@property {Object} [params.env] The environment; only SRC_* and LEGACY_ROLES are used.
-@property {Array<string>} [params.roles] The users of the role report, see roleUsers.
+@property {Object} [params.env] The environment; only SRC_*, LEGACY_ROLES and
+the names of the DBS_* keys are used.
+@property {Array<string>} [params.roles] The users to test, see roleUsers.
 @property {Object} [params.schema] The strict schema; built from this checkout by default.
-@returns {Promise<Object>} { workspace, findings, scopes, roles, unreached }
+@returns {Promise<Object>} { workspace, passed, findings, scopes, connections,
+roles, queries, unreached }. passed is false with an error finding, a failed
+query, or a user of params.roles who gets no locale. Without params.roles such a
+user is no failure, as a role may only be used together with another.
 */
 export async function checkWorkspace({ file, cwd, env, roles, schema }) {
   schema ??= buildSchema(ROOT, { strict: true });
   const workspace = resolve(cwd, file);
   const groups = findingGroups();
   const locales = [];
-  let reporter = roleReporter([]);
+  const connections = connectionNames(env);
+  const run = queryRunner(connections);
+  let reporter = roleReporter(schema, []);
   const { err, scopes } = await composeWorkspace({
     file: workspace,
     cwd,
@@ -315,75 +291,103 @@ export async function checkWorkspace({ file, cwd, env, roles, schema }) {
     // The template scopes, and so the roles, are only known once composed.
     users: (templateScopes) => {
       const users = roleUsers(templateScopes, roles);
-      reporter = roleReporter(Object.keys(users));
+      reporter = roleReporter(schema, Object.keys(users));
       return users;
     },
-    visitUser: (item, label) => reporter.visit(item, label),
+    visitUser: async (item, label, user) =>
+      reporter.visit(
+        item,
+        label,
+        item.error ? [] : await run(item, label, user),
+      ),
   });
   groups.add(sourceFindings(err));
   const report = reporter.report();
+  const findings = groups.list();
   return {
     workspace,
-    findings: groups.list(),
+    passed:
+      !findings.some(({ severity }) => severity === 'error') &&
+      !report.queries.some(({ status }) => status === 'failed') &&
+      !(roles ?? []).some((label) => !getsLocale(report.roles[label])),
+    findings,
     scopes,
-    roles: report,
-    unreached: unreached(locales, report),
+    connections,
+    ...report,
+    unreached: unreached(locales, report.roles),
   };
 }
 
-/** The names a user lacks of those a user without roles gets. */
-const lacking = (base, own) =>
-  Object.keys(base).filter((name) => !Object.hasOwn(own, name));
-
-/** The lines of a locale or layer: only with the role, or its changed keys. */
-const entryLines = (name, keys, indent) =>
-  keys === true
-    ? [`${indent}${name} (role only)`]
-    : [`${indent}${name}`, ...keys.map((change) => `${indent}    ${change}`)];
-
-/** What a user without roles gets: every locale and layer. */
-function baseLines(locales) {
-  const lines = Object.entries(locales).flatMap(([key, { layers }]) => [
-    `    ${key}`,
-    ...Object.keys(layers).map((layer) => `      ${layer}`),
-  ]);
-  return lines.length ? lines : ['    no locales'];
-}
-
-/** What a user gets otherwise than one without roles. */
-function userLines(locales, base) {
-  const lines = [];
-  for (const [key, { keys, layers }] of Object.entries(locales)) {
-    const changed = Object.entries(layers)
-      .filter(([, layerKeys]) => layerKeys === true || layerKeys.length)
-      .flatMap(([layer, layerKeys]) => entryLines(layer, layerKeys, '      '));
-    const lost = lacking(base[key]?.layers ?? {}, layers).map(
-      (layer) => `      ${layer} (not with this role)`,
-    );
-    if (keys === true || keys.length || changed.length || lost.length)
-      lines.push(...entryLines(key, keys, '    '), ...changed, ...lost);
-  }
-  for (const key of lacking(base, locales))
-    lines.push(`    ${key} (not with this role)`);
-  return lines.length ? lines : ['    same as no roles'];
-}
+/** Whether a user gets any locale. */
+const getsLocale = ({ locales }) => Object.keys(locales).length > 0;
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+/** The line of a user: what they get, and whether their queries pass. */
+function roleLine(label, role, width) {
+  const name = `  ${label.padEnd(width)}  `;
+  if (!getsLocale(role)) return `${name}no locale`;
+  const { locales, passed, failed, untested } = role;
+  const layers = Object.values(locales).reduce((sum, l) => sum + l.length, 0);
+  return [
+    `${name}${failed ? `${failed} FAILED` : 'ok'}`,
+    plural(Object.keys(locales).length, 'locale'),
+    plural(layers, 'layer'),
+    `${passed} queries passed`,
+    ...(untested ? [`${untested} not tested`] : []),
+  ].join(', ');
+}
+
+/** The users of a query group, or how many if they are many. */
+function groupRoles(roles, users) {
+  if (roles.length === users && users > 1) return 'every role which is tested';
+  const more = roles.length - EXAMPLES;
+  return `${roles.slice(0, EXAMPLES).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+}
+
+/** The lines of the query groups with a status. */
+const queryLines = (report, status) =>
+  report.queries
+    .filter((query) => query.status === status)
+    .flatMap(({ layer, key, template, message, roles, count, paths }) => [
+      `  ${layer ? `${layer}: ` : ''}${key}${template ? ` ${template}` : ''}: ${message}`,
+      `      ${count > 1 ? `${count} places, eg. ` : ''}${paths[0]}`,
+      `      for ${groupRoles(roles, Object.values(report.roles).filter(getsLocale).length)}`,
+    ]);
 
 /**
 @function formatReport
 
 @description
-The report of checkWorkspace as text: the grouped errors and warnings with an
-example and the concept which owns each key, the template scopes, the role report, and what no
-reported user gets. The locales and layers which a role does not change are left
-out of the text.
+The report of checkWorkspace as text: the roles with the number of their
+queries which pass, the failed and untested queries, what no tested user gets,
+and the grouped errors and warnings with an example and the concept which owns
+each key.
 
 @param {Object} report The result of checkWorkspace.
 @returns {string}
 */
 export function formatReport(report) {
-  const lines = [`Workspace ${report.workspace}`];
+  const lines = [
+    `Workspace ${report.workspace}`,
+    '',
+    'Roles: what a logged in user with each role gets, and their queries',
+  ];
+  const roles = Object.entries(report.roles);
+  const width = Math.max(...roles.map(([label]) => label.length));
+  for (const [label, role] of roles) lines.push(roleLine(label, role, width));
+  const sections = [
+    ['Failed queries:', queryLines(report, 'failed')],
+    ['Queries not tested:', queryLines(report, 'untested')],
+    [
+      'Not reached by these users; add a user with --roles, eg. a+b:',
+      report.unreached.map((path) => `  ${path}`),
+    ],
+  ];
+  for (const [title, section] of sections)
+    if (section.length) lines.push('', title, ...section);
+  if (!report.connections.length)
+    lines.push('', 'The dbs of the queries is not checked: no DBS_* keys.');
   for (const severity of ['error', 'warning']) {
     const found = report.findings.filter((f) => f.severity === severity);
     const places = found.reduce((sum, { count }) => sum + count, 0);
@@ -399,23 +403,6 @@ export function formatReport(report) {
     }
   }
   lines.push('', `Template scopes: ${report.scopes.join(', ') || 'none'}`);
-  const { [NO_ROLES]: base = {}, ...roles } = report.roles;
-  lines.push(
-    '',
-    'What a logged in user without roles gets:',
-    ...baseLines(base),
-    '',
-    'What each role changes, compared with a user without roles:',
-    '(+ key added, - key removed, ~ different value)',
-  );
-  for (const [user, locales] of Object.entries(roles))
-    lines.push(`  ${user}`, ...userLines(locales, base));
-  if (report.unreached.length)
-    lines.push(
-      '',
-      'Not reached by these users; add a user with --roles, eg. a+b:',
-      ...report.unreached.map((path) => `  ${path}`),
-    );
   return lines.join('\n');
 }
 
@@ -454,8 +441,7 @@ async function main() {
   console.log(
     values.json ? JSON.stringify(report, null, 2) : formatReport(report),
   );
-  if (report.findings.some((finding) => finding.severity === 'error'))
-    process.exitCode = 1;
+  if (!report.passed) process.exitCode = 1;
 }
 
 if (

@@ -18,7 +18,6 @@ import {
   checkWorkspace,
   findingGroups,
   formatReport,
-  keyChanges,
   roleUsers,
 } from './workspace.mjs';
 
@@ -83,17 +82,6 @@ describe('roleUsers:', () => {
       europe: { roles: ['*', 'europe'] },
       'uk+leeds': { roles: ['*', 'uk', 'leeds'] },
     });
-  });
-});
-
-describe('keyChanges:', () => {
-  it('lists added, removed and changed leaf paths in order', () => {
-    expect(
-      keyChanges(
-        { name: 'a', infoj: [{ field: 'x' }], filter: { a: 1 } },
-        { name: 'b', infoj: [{ field: 'x' }, { field: 'y' }], style: {} },
-      ),
-    ).toEqual(['- filter.a', '+ infoj[1].field', '~ name', '+ style']);
   });
 });
 
@@ -247,52 +235,73 @@ describe('checkWorkspace:', () => {
     ]);
   });
 
-  it('reports what a user without roles and each role get', async () => {
-    const { roles } = await checkWorkspace({
+  it('reports what each role gets, and tests its queries', async () => {
+    const { passed, roles, queries } = await checkWorkspace({
       file: WORKSPACE,
       cwd: FIXTURE,
       env: ENV,
       schema: STRICT,
     });
-    const scotland = { keys: true, layers: { countries: true } };
-    // The nested locale is only granted by the joined scope.
+    const uk = (...layers) => ({ uk: layers, 'uk,london': layers });
+    const open = uk('retail_points');
+    const scotland = { scotland: ['countries'] };
     const glasgow = {
-      scotland,
-      'scotland,glasgow': {
-        keys: true,
-        layers: { countries: true, glasgow_countries: true },
-      },
+      ...scotland,
+      // The nested locale is only granted by the joined scope.
+      'scotland,glasgow': ['countries', 'glasgow_countries'],
     };
-    const uk = (layers) => ({
-      uk: { keys: [], layers },
-      'uk,london': { keys: [], layers },
-    });
-    expect(roles).toEqual({
-      'no roles': uk({ retail_points: [] }),
-      // The admin locale is gated by its role; countries in uk by europe.
-      admin: {
-        ...uk({ retail_points: [] }),
-        admin: { keys: true, layers: { countries: true } },
-      },
-      // The role object of analyst adds an infoj entry.
-      analyst: uk({
-        retail_points: ['+ infoj[1].field', '+ infoj[1].title'],
-      }),
+    const locales = Object.fromEntries(
+      Object.entries(roles).map(([label, role]) => [label, role.locales]),
+    );
+    expect(locales).toEqual({
+      'no roles': open,
+      admin: { admin: ['countries'], ...open },
+      analyst: open,
+      editor: open,
       // A layer with a role object is gated by that role.
-      europe: uk({ countries: true, retail_points: [] }),
-      editor: uk({ retail_points: [] }),
-      glasgow: uk({ retail_points: [] }),
-      scotland: { ...uk({ retail_points: [] }), scotland },
-      'scotland.glasgow': { ...uk({ retail_points: [] }), ...glasgow },
-      'scotland.glasgow.editor': { ...uk({ retail_points: [] }), ...glasgow },
+      europe: uk('countries', 'retail_points'),
+      glasgow: open,
+      scotland: { ...scotland, ...open },
+      'scotland.glasgow': { ...glasgow, ...open },
+      'scotland.glasgow.editor': { ...glasgow, ...open },
     });
     // Sorted, not in the order of the workspace.
-    expect(Object.keys(roles.admin)).toEqual(['admin', 'uk', 'uk,london']);
+    expect(Object.keys(roles.admin.locales)).toEqual([
+      'admin',
+      'uk',
+      'uk,london',
+    ]);
+    // Data, location and count of retail_points in both locales; the
+    // template of sizes is only granted to the analyst.
+    expect(roles.analyst).toMatchObject({ passed: 8, failed: 0, untested: 2 });
+    expect(roles.editor).toMatchObject({ passed: 6, failed: 2, untested: 2 });
+    expect(passed).toBe(false);
+    expect(queries).toEqual([
+      {
+        status: 'failed',
+        layer: 'retail_points',
+        key: 'layer.dataviews.*.query',
+        template: 'store_sizes',
+        message: expect.stringContaining('required accessRoles: analyst'),
+        roles: Object.keys(roles).filter((role) => role !== 'analyst'),
+        count: 2,
+        paths: ['uk', 'uk,london'].map(
+          (locale) =>
+            `locales.${locale}.layers.retail_points.dataviews.sizes.query`,
+        ),
+      },
+      expect.objectContaining({
+        status: 'untested',
+        template: 'store_module',
+        message: 'module, its SQL is not built',
+        roles: Object.keys(roles),
+      }),
+    ]);
   });
 
   it('gives a user the roles of a login', async () => {
     const layer = (roles) => ({ ...LAYER, roles });
-    const report = await check({
+    const { roles } = await check({
       dbs: 'DEVDB',
       locales: {
         uk: {
@@ -307,10 +316,23 @@ describe('checkWorkspace:', () => {
         },
       },
     });
-    const layers = (user) => report.roles[user].uk.layers;
-    expect(layers('no roles')).toEqual({ all: [] });
-    expect(layers('uk')).toEqual({ all: [], part: true });
-    expect(layers('uk.leeds')).toEqual({ all: [], nested: true, part: true });
+    expect(roles['no roles'].locales.uk).toEqual(['all']);
+    expect(roles.uk.locales.uk).toEqual(['all', 'part']);
+    expect(roles['uk.leeds'].locales.uk).toEqual(['all', 'nested', 'part']);
+  });
+
+  it('fails for a listed role which gets no locale', async () => {
+    const workspace = {
+      dbs: 'DEVDB',
+      locales: { uk: { name: 'UK', role: 'uk', layers: { a: LAYER } } },
+    };
+    const derived = await check(workspace);
+    expect(derived.passed).toBe(true);
+    expect(derived.roles['no roles'].locales).toEqual({});
+    expect((await check(workspace, { roles: ['uk'] })).passed).toBe(true);
+    const listed = await check(workspace, { roles: ['uk', 'typo'] });
+    expect(listed.passed).toBe(false);
+    expect(formatReport(listed)).toContain('  typo      no locale');
   });
 
   it('reaches a layer with a user who has its scope and role', async () => {
@@ -337,7 +359,8 @@ describe('checkWorkspace:', () => {
     };
     const locales = async (env) =>
       Object.keys(
-        (await checkWorkspace({ ...options, env })).roles['scotland+glasgow'],
+        (await checkWorkspace({ ...options, env })).roles['scotland+glasgow']
+          .locales,
       );
     expect(await locales(ENV)).not.toContain('scotland,glasgow');
     expect(await locales({ ...ENV, LEGACY_ROLES: 'true' })).toContain(
@@ -446,38 +469,11 @@ describe('checkWorkspace:', () => {
     expect(text).toContain('Template scopes: *, admin, analyst, editor');
     expect(text).toContain('Not reached by these users');
     expect(text).toContain('  locales.scotland\n');
-    expect(text).toContain('      countries (role only)');
-  });
-});
-
-describe('formatReport:', () => {
-  const text = (roles) =>
-    formatReport({
-      workspace: 'w',
-      findings: [],
-      scopes: [],
-      unreached: [],
-      roles,
-    });
-  const uk = (layers, keys = []) => ({ uk: { keys, layers } });
-
-  it('lists only what a role changes', () => {
-    const report = text({
-      'no roles': uk({ a: [], b: [] }),
-      same: uk({ a: [], b: [] }),
-      changed: uk({ a: ['+ filter'], b: [] }),
-    });
-    expect(report).toContain('  same\n    same as no roles\n');
-    expect(report).toMatch(/ {2}changed\n {4}uk\n {6}a\n {10}\+ filter$/);
-  });
-
-  it('lists what a role loses', () => {
-    const report = text({
-      'no roles': { ...uk({ a: [], b: [] }), other: { keys: [], layers: {} } },
-      less: uk({ a: [] }),
-    });
-    expect(report).toMatch(
-      / {2}less\n {4}uk\n {6}b \(not with this role\)\n {4}other \(not with this role\)$/,
+    expect(text).toContain(
+      '  europe    2 FAILED, 2 locales, 4 layers, 10 queries passed, 2 not tested',
+    );
+    expect(text).toMatch(
+      /Failed queries:\n {2}retail_points: layer\.dataviews\.\*\.query store_sizes: .*\n {6}2 places, eg\. .*\n {6}for every role which is tested\n/,
     );
   });
 });

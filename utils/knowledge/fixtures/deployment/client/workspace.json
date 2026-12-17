@@ -7,6 +7,10 @@
     "glasgow": { "src": "${CLIENT}/locales/glasgow.json" },
     "countries": { "src": "${TEMPLATES}/layers/countries.json" },
     "store_count": { "src": "${CLIENT}/queries/store_count.sql" },
+    "store_sizes": {
+      "src": "${CLIENT}/queries/store_sizes.sql",
+      "roles": { "analyst": true }
+    },
     "store_module": {
       "src": "${CLIENT}/queries/store_module.js",
       "module": true

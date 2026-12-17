@@ -89,13 +89,44 @@ export const compositionKeys = (env = {}) =>
     ),
   );
 
+/** The start of the error for a source which is not fetched. */
+export const OFFLINE = 'remote source not fetched offline';
+
 /** The fetch of an offline composition, which requests no remote source. */
 export async function offlineFetch(url) {
-  throw new Error(`remote source not fetched offline: ${url}`);
+  throw new Error(`${OFFLINE}: ${url}`);
 }
 
-/** Resolve a module import, but reject a data: URL, the import of a module template. */
+/** The module which replaces each module template while modules are stubbed. */
+const STUB = "data:text/javascript,export default () => ''";
+
+let stubbed = false;
+
+/**
+@function stubModules
+@async
+
+@description
+Replace each imported module template with one which renders an empty string
+while a method runs, so the access to a module query template is checked
+without running its code.
+
+@param {Function} run The async method.
+@returns {Promise<*>} The result of the method.
+*/
+export async function stubModules(run) {
+  stubbed = true;
+  try {
+    return await run();
+  } finally {
+    stubbed = false;
+  }
+}
+
+/** Resolve a module import, but reject or stub a data: URL, the import of a module template. */
 function offlineResolve(specifier, context, nextResolve) {
+  if (stubbed && specifier.startsWith('data:'))
+    return nextResolve(STUB, context);
   if (specifier.startsWith('data:'))
     throw new Error(
       'module template not imported: it is only supported as a query template',
@@ -175,13 +206,14 @@ layers of a large deployment do not fit in memory for every locale and user.
 
 @param {Array<string>} keys The locale key, and the keys of its parents.
 @param {Array<Array>} users The users as [label, user].
-@param {Function} visit Called with each composed locale and the user's label.
+@param {Function} visit Called with each composed locale, the user's label and
+the user; it may be async.
 */
 async function visitLocale(keys, users, visit) {
   const nested = new Map();
   for (const [label, user] of users) {
     const item = await composeLocale(keys, user);
-    visit(item, label);
+    await visit(item, label, user);
     const locales = item.locale?.locales;
     for (const key of Array.isArray(locales) ? new Set(locales) : [])
       nested.set(key, [...(nested.get(key) ?? []), [label, user]]);
@@ -210,8 +242,8 @@ scopes, eg. { europe: { roles: ['*', 'europe'] } }.
 @property {Function} params.visitAdmin Called with each locale of the admin:
 { key, locale, layers, missing } where missing lists the layers which failed
 with their error, or { key, error }.
-@property {Function} [params.visitUser] Called with each locale of a user, and
-the label of the user.
+@property {Function} [params.visitUser] Called with each locale of a user, the
+label of the user, and the user. It may be async, and runs offline too.
 @returns {Promise<Object>} { err, scopes } where err lists the sources which
 could not be loaded, and scopes the template scopes.
 */
