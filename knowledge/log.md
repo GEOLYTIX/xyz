@@ -6,8 +6,8 @@
   workspace:check` composes a deployment workspace offline, with `SRC_*`
   sources mapped to local folders. It validates the composed locales and
   layers against the strict schema, with the concept of each key and its
-  deprecated keys, and reports the template scopes and what anonymous users
-  and each role get, and what none of them reach.
+  deprecated keys, and reports the template scopes, what each role gets
+  compared with a logged in user without roles, and what none of them reach.
   [Knowledge checks](workflows/checks.md) link it, and note that a deprecated
   key is a warning after composition.
 

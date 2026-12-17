@@ -26,7 +26,7 @@ ${NAME} of a deployment source, eg. ${TEMPLATES}, to a local checkout with a
 file: path relative to XYZ_CWD. The environment and fetch are restored
 afterwards; compositions run one at a time.
 
-A composition can also compose the workspace for other users, eg. anonymous
+A composition can also compose the workspace for other users, eg. without
 or with some roles, which getLocale and getLayer gate as the XYZ API does.
 
 @requires /workspace/cache
@@ -206,7 +206,7 @@ every user in their order, before the next locale.
 @property {string} params.cwd The directory file: sources resolve from, the XYZ_CWD.
 @property {Object} [params.env] Environment keys; only SRC_* and LEGACY_ROLES are used.
 @property {Function} [params.users] Returns the users by label for the template
-scopes, eg. { anonymous: undefined, europe: { roles: ['europe'] } }.
+scopes, eg. { europe: { roles: ['*', 'europe'] } }.
 @property {Function} params.visitAdmin Called with each locale of the admin:
 { key, locale, layers, missing } where missing lists the layers which failed
 with their error, or { key, error }.

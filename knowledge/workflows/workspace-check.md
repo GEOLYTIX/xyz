@@ -18,6 +18,8 @@ sources:
     resource: ../../apps/xyz/mod/workspace/composeObj.js
   - id: template
     resource: ../../apps/xyz/mod/workspace/getTemplate.js
+  - id: auth
+    resource: ../../apps/xyz/mod/user/auth.js
   - id: scopes
     resource: ../../apps/xyz/mod/workspace/scopes.js
   - resource: https://github.com/GEOLYTIX/xyz/issues/3204
@@ -82,26 +84,26 @@ every role. The command exits with 1 if there is an error.
 ## Template scopes and roles
 
 The template scopes are the scopes which the admin composition records, as the
-workspace `scopes` method returns them. The role report composes the
-workspace again for anonymous users and for each user, and lists the locales
-and layers each gets.[^compose] For a locale or layer which anonymous users
-also get, it lists the keys the roles add (`+`), remove (`-`) or change
-(`~`); `(not anonymous)` marks one only the roles get. The report is sorted,
-so a diff between two runs shows a change of access.
+workspace `scopes` method returns them. The role report composes the workspace
+again for a logged in user without roles, and for each role.[^compose] Each
+user has the roles of a login: `*`, and the leading parts of a dotted
+role.[^auth] Anonymous access is not reported. The text lists what the user
+without roles gets, and for each role only what differs: keys the role adds
+(`+`), removes (`-`) or changes (`~`), and the locales and layers marked
+`(role only)`. The JSON lists every locale and layer of each role. Both are
+sorted, so a diff between two runs shows a change of access.
 
 Without `--roles`, the users are each scope, and each role the scopes name,
 eg. `uk.leeds`, `uk` and `leeds`. A nested scope is only granted by the joined
-role `uk.leeds`,[^scopes] while a `roles` object is gated by the plain role.
-`--roles europe,analyst+europe` reports a user with the role `europe` and one
-with both roles instead. The report then lists the locales and layers which none of these users get
-(`unreached` in the JSON), eg. a layer with `roles: { editor: true }` in a
-locale with `role: scotland`, which needs `--roles scotland+editor`. Keys which
-only a combination of roles adds to a layer others get are not listed.
+role `uk.leeds`.[^scopes] `--roles europe,analyst+europe` reports a user with
+the role `europe` and one with both roles instead. The report then lists the
+locales and layers none of these users get (`unreached` in the JSON), eg. a layer
+with `roles: { editor: true }` in a locale with `role: scotland`, which needs
+`--roles scotland+editor`. Keys which only a combination of roles adds to a layer
+others get are not listed.
 
-The fixture shows the rule of [roles](../workspace/roles.md) which the report
-makes visible: a layer with a role object, eg.
-`roles: { europe: { filter: … } }`, is gated by that role, and anonymous users
-do not get it. Add `"*": true` to keep it open.
+As [roles](../workspace/roles.md) explains, a layer with a role object, eg.
+`roles: { europe: { filter: … } }`, is `(role only)` unless it has `"*": true`.
 
 ## Not covered
 
@@ -127,15 +129,11 @@ pnpm workspace:check utils/knowledge/fixtures/deployment/client/workspace.json \
   layer.declutter: not allowed; no concept documents it [undocumented]
       locales.admin.layers.countries.declutter
   …
-2 warnings in 4 places
-  …
 Template scopes: *, admin, analyst, editor, europe, scotland, scotland.glasgow, …
-Roles (keys changed against anonymous):
-  …
+What each role changes, compared with a user without roles:
   europe
     uk
-      countries (not anonymous)
-      retail_points
+      countries (role only)
     …
 Not reached by these users; add a user with --roles, eg. a+b:
   locales.admin
@@ -146,4 +144,5 @@ Not reached by these users; add a user with --roles, eg. a+b:
 [^file]: provider/file.js
 [^compose]: workspace/composeObj.js rolesTemplates
 [^template]: workspace/getTemplate.js moduleTemplate
+[^auth]: user/auth.js auth
 [^scopes]: workspace/scopes.js checkScope

@@ -67,21 +67,21 @@ const LAYER = {
 };
 
 describe('roleUsers:', () => {
-  it('reports anonymous, each scope and each role the scopes name', () => {
+  it('reports a user without roles, each scope and each role the scopes name', () => {
     expect(roleUsers(['*', 'uk', 'uk.*', 'uk.leeds', 'europe'])).toEqual({
-      anonymous: undefined,
-      europe: { roles: ['europe'] },
-      leeds: { roles: ['leeds'] },
-      uk: { roles: ['uk'] },
-      'uk.leeds': { roles: ['uk.leeds'] },
+      'no roles': { roles: ['*'] },
+      europe: { roles: ['*', 'europe'] },
+      leeds: { roles: ['*', 'leeds'] },
+      uk: { roles: ['*', 'uk'] },
+      'uk.leeds': { roles: ['*', 'uk', 'uk.leeds'] },
     });
   });
 
   it('reports the listed users, with roles joined by +', () => {
     expect(roleUsers(['uk'], ['europe', 'uk+leeds'])).toEqual({
-      anonymous: undefined,
-      europe: { roles: ['europe'] },
-      'uk+leeds': { roles: ['uk', 'leeds'] },
+      'no roles': { roles: ['*'] },
+      europe: { roles: ['*', 'europe'] },
+      'uk+leeds': { roles: ['*', 'uk', 'leeds'] },
     });
   });
 });
@@ -247,7 +247,7 @@ describe('checkWorkspace:', () => {
     ]);
   });
 
-  it('reports what anonymous users and each role get', async () => {
+  it('reports what a user without roles and each role get', async () => {
     const { roles } = await checkWorkspace({
       file: WORKSPACE,
       cwd: FIXTURE,
@@ -268,7 +268,7 @@ describe('checkWorkspace:', () => {
       'uk,london': { keys: [], layers },
     });
     expect(roles).toEqual({
-      anonymous: uk({ retail_points: [] }),
+      'no roles': uk({ retail_points: [] }),
       // The admin locale is gated by its role; countries in uk by europe.
       admin: {
         ...uk({ retail_points: [] }),
@@ -288,6 +288,29 @@ describe('checkWorkspace:', () => {
     });
     // Sorted, not in the order of the workspace.
     expect(Object.keys(roles.admin)).toEqual(['admin', 'uk', 'uk,london']);
+  });
+
+  it('gives a user the roles of a login', async () => {
+    const layer = (roles) => ({ ...LAYER, roles });
+    const report = await check({
+      dbs: 'DEVDB',
+      locales: {
+        uk: {
+          name: 'UK',
+          layers: {
+            // A role object for every logged in user.
+            all: layer({ '*': { display: true } }),
+            // The leading part of uk.leeds is a role of its own.
+            part: layer({ uk: true }),
+            nested: layer({ 'uk.leeds': true }),
+          },
+        },
+      },
+    });
+    const layers = (user) => report.roles[user].uk.layers;
+    expect(layers('no roles')).toEqual({ all: [] });
+    expect(layers('uk')).toEqual({ all: [], part: true });
+    expect(layers('uk.leeds')).toEqual({ all: [], nested: true, part: true });
   });
 
   it('reaches a layer with a user who has its scope and role', async () => {
@@ -423,7 +446,39 @@ describe('checkWorkspace:', () => {
     expect(text).toContain('Template scopes: *, admin, analyst, editor');
     expect(text).toContain('Not reached by these users');
     expect(text).toContain('  locales.scotland\n');
-    expect(text).toContain('      countries (not anonymous)');
+    expect(text).toContain('      countries (role only)');
+  });
+});
+
+describe('formatReport:', () => {
+  const text = (roles) =>
+    formatReport({
+      workspace: 'w',
+      findings: [],
+      scopes: [],
+      unreached: [],
+      roles,
+    });
+  const uk = (layers, keys = []) => ({ uk: { keys, layers } });
+
+  it('lists only what a role changes', () => {
+    const report = text({
+      'no roles': uk({ a: [], b: [] }),
+      same: uk({ a: [], b: [] }),
+      changed: uk({ a: ['+ filter'], b: [] }),
+    });
+    expect(report).toContain('  same\n    same as no roles\n');
+    expect(report).toMatch(/ {2}changed\n {4}uk\n {6}a\n {10}\+ filter$/);
+  });
+
+  it('lists what a role loses', () => {
+    const report = text({
+      'no roles': { ...uk({ a: [], b: [] }), other: { keys: [], layers: {} } },
+      less: uk({ a: [] }),
+    });
+    expect(report).toMatch(
+      / {2}less\n {4}uk\n {6}b \(not with this role\)\n {4}other \(not with this role\)$/,
+    );
   });
 });
 
@@ -469,7 +524,7 @@ describe('workspace:check command:', () => {
     );
     expect(result.status).toBe(1);
     const report = JSON.parse(result.stdout);
-    expect(Object.keys(report.roles)).toEqual(['anonymous', 'europe']);
+    expect(Object.keys(report.roles)).toEqual(['no roles', 'europe']);
     expect(report.findings.filter((f) => f.severity === 'error')).toHaveLength(
       3,
     );

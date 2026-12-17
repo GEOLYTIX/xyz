@@ -6,7 +6,7 @@
 Check a deployment workspace in the form the XYZ API serves it: compose it
 offline with this checkout's workspace modules, validate every composed
 locale and layer against the strict schema, list its template scopes, and
-report what anonymous users and each role get.
+report what each role gets compared with a logged in user without roles.
 
 Deployment workspaces reference their sources as ${NAME}, eg.
 ${TEMPLATES}/layers/countries.json, which the XYZ API resolves with the
@@ -43,14 +43,36 @@ import { buildSchema } from './schema.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
-/** The label of the anonymous user in the role report. */
-export const ANONYMOUS = 'anonymous';
+/**
+The label of a logged in user without roles, whom the role report compares the
+other users with. Anonymous access is not reported.
+*/
+export const NO_ROLES = 'no roles';
+
+/**
+@function loginRoles
+
+@description
+The roles of a logged in user, as /user/auth assigns them: every user has the
+role *, and a dotted role includes its leading parts.
+
+@param {Array<string>} roles The roles of the account, eg. ['uk.leeds'].
+@returns {Array<string>} eg. ['*', 'uk', 'uk.leeds'].
+*/
+export const loginRoles = (roles) => [
+  ...new Set([
+    '*',
+    ...roles.flatMap((role) =>
+      role.split('.').map((_, i, parts) => parts.slice(0, i + 1).join('.')),
+    ),
+  ]),
+];
 
 /**
 @function roleUsers
 
 @description
-The users of the role report. Without a list, anonymous, one user for each
+The users of the role report. Without a list, one without roles, one for each
 template scope, and one for each role a scope names, eg. uk.leeds, uk and leeds
 for the scope uk.leeds. A nested scope is only granted by the joined role, while
 a roles object is gated by the plain role. A listed user is a role, or roles
@@ -59,7 +81,7 @@ so neither it nor a scope which contains it is a user of its own.
 
 @param {Array<string>} scopes The template scopes of the workspace.
 @param {Array<string>} [roles] The users to report, eg. ['europe', 'a+b'].
-@returns {Object<string,Object>} Users by label; anonymous is undefined.
+@returns {Object<string,Object>} Users by label, the one without roles first.
 */
 export function roleUsers(scopes, roles) {
   const labels =
@@ -67,9 +89,9 @@ export function roleUsers(scopes, roles) {
     [...new Set(scopes.flatMap((scope) => [scope, ...scope.split('.')]))]
       .filter((role) => role && !role.split('.').includes('*'))
       .sort((a, b) => a.localeCompare(b));
-  const users = { [ANONYMOUS]: undefined };
+  const users = { [NO_ROLES]: { roles: loginRoles([]) } };
   for (const label of labels)
-    users[label] = { roles: label.split('+').filter(Boolean) };
+    users[label] = { roles: loginRoles(label.split('+').filter(Boolean)) };
   return users;
 }
 
@@ -99,7 +121,7 @@ function leaves(value, path = '', result = {}) {
 The leaf paths of a composed object which differ from another composition of
 it, as added (+), removed (-) and changed (~) entries, sorted by path.
 
-@param {Object} base The composition to compare with, eg. anonymous.
+@param {Object} base The composition to compare with, eg. without roles.
 @param {Object} other The composition for a role.
 @returns {Array<string>} Changes, eg. ['+ filter.default.continent.in[0]'].
 */
@@ -168,26 +190,27 @@ export function findingGroups() {
 
 @description
 What each user gets: the locales and layers composed for them, and for each
-locale and layer which anonymous users also get, the keys their roles change.
+locale and layer which a user without roles also gets, the keys their roles
+change.
 Locales a user may not access are left out, as the XYZ API returns none of
 their nested locales either. The report is sorted, so a diff between two runs
 shows a change of access.
 
-Anonymous must be the first user visited for a locale. Only the anonymous
+The user without roles must be visited first for a locale. Only their
 composition of the current locale is kept, to compare the other users with.
 
 @param {Array<string>} labels The users, in the order of the report.
 @returns {Object} { visit, report } where visit takes a composed locale and the
 label of its user, and report returns
 { [user]: { [locale]: { keys, layers: { [layer]: keys } } } } where keys lists
-the changes against anonymous, or is true for a locale or layer which anonymous
-users do not get.
+the changes against a user without roles, or is true for a locale or layer which
+that user does not get.
 */
 export function roleReporter(labels) {
   const users = Object.fromEntries(labels.map((label) => [label, {}]));
   let base = {};
   const visit = (item, label) => {
-    if (label === ANONYMOUS)
+    if (label === NO_ROLES)
       base = {
         key: item.key,
         error: item.error,
@@ -260,7 +283,7 @@ export function unreached(locales, report) {
 @async
 
 @description
-Compose a workspace for an admin, anonymous users and each role, and validate
+Compose a workspace for an admin, a user without roles and each role, and validate
 the admin composition, which merges every role, against the strict schema.
 
 @param {Object} params
@@ -308,22 +331,41 @@ export async function checkWorkspace({ file, cwd, env, roles, schema }) {
   };
 }
 
-/** The text of the role report of one user. */
-function userLines(locales) {
-  const lines = [];
-  const changes = (keys, indent) =>
-    keys === true ? [] : keys.map((change) => `${indent}${change}`);
-  for (const [key, { keys, layers }] of Object.entries(locales)) {
-    lines.push(`    ${key}${keys === true ? ' (not anonymous)' : ''}`);
-    lines.push(...changes(keys, '        '));
-    for (const [layer, layerKeys] of Object.entries(layers)) {
-      lines.push(
-        `      ${layer}${layerKeys === true ? ' (not anonymous)' : ''}`,
-      );
-      lines.push(...changes(layerKeys, '          '));
-    }
-  }
+/** The names a user lacks of those a user without roles gets. */
+const lacking = (base, own) =>
+  Object.keys(base).filter((name) => !Object.hasOwn(own, name));
+
+/** The lines of a locale or layer: only with the role, or its changed keys. */
+const entryLines = (name, keys, indent) =>
+  keys === true
+    ? [`${indent}${name} (role only)`]
+    : [`${indent}${name}`, ...keys.map((change) => `${indent}    ${change}`)];
+
+/** What a user without roles gets: every locale and layer. */
+function baseLines(locales) {
+  const lines = Object.entries(locales).flatMap(([key, { layers }]) => [
+    `    ${key}`,
+    ...Object.keys(layers).map((layer) => `      ${layer}`),
+  ]);
   return lines.length ? lines : ['    no locales'];
+}
+
+/** What a user gets otherwise than one without roles. */
+function userLines(locales, base) {
+  const lines = [];
+  for (const [key, { keys, layers }] of Object.entries(locales)) {
+    const changed = Object.entries(layers)
+      .filter(([, layerKeys]) => layerKeys === true || layerKeys.length)
+      .flatMap(([layer, layerKeys]) => entryLines(layer, layerKeys, '      '));
+    const lost = lacking(base[key]?.layers ?? {}, layers).map(
+      (layer) => `      ${layer} (not with this role)`,
+    );
+    if (keys === true || keys.length || changed.length || lost.length)
+      lines.push(...entryLines(key, keys, '    '), ...changed, ...lost);
+  }
+  for (const key of lacking(base, locales))
+    lines.push(`    ${key} (not with this role)`);
+  return lines.length ? lines : ['    same as no roles'];
 }
 
 const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -334,7 +376,8 @@ const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 @description
 The report of checkWorkspace as text: the grouped errors and warnings with an
 example and the concept which owns each key, the template scopes, the role report, and what no
-reported user gets.
+reported user gets. The locales and layers which a role does not change are left
+out of the text.
 
 @param {Object} report The result of checkWorkspace.
 @returns {string}
@@ -356,9 +399,17 @@ export function formatReport(report) {
     }
   }
   lines.push('', `Template scopes: ${report.scopes.join(', ') || 'none'}`);
-  lines.push('', 'Roles (keys changed against anonymous):');
-  for (const [user, locales] of Object.entries(report.roles))
-    lines.push(`  ${user}`, ...userLines(locales));
+  const { [NO_ROLES]: base = {}, ...roles } = report.roles;
+  lines.push(
+    '',
+    'What a logged in user without roles gets:',
+    ...baseLines(base),
+    '',
+    'What each role changes, compared with a user without roles:',
+    '(+ key added, - key removed, ~ different value)',
+  );
+  for (const [user, locales] of Object.entries(roles))
+    lines.push(`  ${user}`, ...userLines(locales, base));
   if (report.unreached.length)
     lines.push(
       '',
