@@ -14,6 +14,12 @@ sources:
     resource: ../../apps/xyz/mod/query.js
   - id: params
     resource: ../../apps/mapp/lib/utils/queryParams.mjs
+  - id: options
+    resource: ../../apps/ui/lib/locations/entries/text.mjs
+  - id: filter
+    resource: ../../apps/ui/lib/layers/panels/filter.mjs
+  - resource: ../../apps/ui/lib/layers/filters.mjs
+  - resource: ../../apps/mapp/lib/layer/featureFields.mjs
   - id: auth
     resource: ../../apps/xyz/mod/user/auth.js
   - id: scopes
@@ -34,6 +40,9 @@ to the XYZ API's query handler,[^query] as that user:
 
 - the data and a location of each layer, and its hover;
 - each object with a `query` key, eg. an infoj entry, a dataview or a plugin;
+- the empty or dynamic `options` of an editable entry;[^options]
+- the values or range which a filter in the filter panel does not
+  configure;[^filter]
 - the gazetteer, if the user gets its layer.
 
 MAPP's own methods build the params,[^params] with sample values for those which
@@ -69,6 +78,9 @@ role, sorted, so a diff between two runs shows a change of access. See
 
 ## Not covered
 
+- The themes, labels and hovers which a user switches to: the fields of the data
+  query are those of the first shown.
+- The queries of a numeric filter's `histogram` without a `query` key.
 - Whether a query runs: its SQL is built but not sent to a database, so a
   missing table or column is not found.
 - Whether a role should get a layer, or the keys it changes, eg. a role which
@@ -78,5 +90,7 @@ role, sorted, so a diff between two runs shows a change of access. See
 [^compose]: workspace/composeObj.js rolesTemplates
 [^query]: mod/query.js query
 [^params]: lib/utils/queryParams.mjs queryParams
+[^options]: ui/locations/entries/text.mjs textoptions
+[^filter]: ui/layers/panels/filter.mjs listFilter
 [^auth]: user/auth.js auth
 [^scopes]: workspace/scopes.js checkScope

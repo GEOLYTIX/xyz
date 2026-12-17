@@ -103,6 +103,98 @@ describe('localeRequests:', () => {
     expect(requests({ format: 'tiles' })).toEqual([]);
   });
 
+  it('requests the location of a layer with features, but not of a featureLocation layer', () => {
+    const layer = {
+      features: [],
+      infoj: [{ field: 'a', edit: { query: 'q' } }],
+    };
+    const places = (rest) =>
+      requests({ ...layer, ...rest }).map(({ keys }) => keys.join('.'));
+    expect(places()).toEqual(['infoj', 'infoj.0.edit.query']);
+    expect(places({ featureLocation: true })).toEqual([]);
+  });
+
+  it('requests the fields of the current style, not those configured', () => {
+    const fields = (layer) => requests(layer)[0].params.fields;
+    expect(
+      fields({
+        params: { default_fields: ['a'], fields: ['replaced'] },
+        cluster: { label: 'b' },
+        style: {
+          hovers: { x: { field: 'c' } },
+          icon_scaling: { fields: { x: { field: 'd' } } },
+          label: 'y',
+          labels: { x: { field: 'no' }, y: { field: 'e' } },
+          themes: { x: { skip: true, field: 'no' }, y: { fields: ['f', 'g'] } },
+        },
+      }),
+    ).toEqual(['a', 'e', 'c', 'd', 'b', 'f', 'g']);
+    expect(fields({ params: { fields: ['replaced'] } })).toEqual([]);
+    expect(fields({ style: null, params: null })).toEqual([]);
+    const style = { hovers: null, icon_scaling: null, labels: null };
+    expect(fields({ style: { ...style, themes: null } })).toEqual([]);
+  });
+
+  it('requests empty or dynamic edit options without a query', () => {
+    const template = (edit, entry) =>
+      requests({ infoj: [{ field: 'a', ...entry, edit }] })
+        .filter(({ keys }) => keys.includes('edit'))
+        .map(({ keys, params }) => [keys.at(-1), params.template]);
+    expect(template({ options: [] })).toEqual([['options', 'distinct_values']]);
+    expect(template({ options: ['x'], dynamic: true })).toEqual([
+      ['options', 'distinct_values'],
+    ]);
+    expect(template({ options: [] }, { jsonb_field: 'b' })).toEqual([
+      ['options', 'distinct_values_json'],
+    ]);
+    expect(template({ options: ['x'] })).toEqual([]);
+    expect(template({})).toEqual([]);
+  });
+
+  it('requests the values or range a listed filter does not configure', () => {
+    const filters = (infoj, layer) =>
+      requests({ infoj, ...layer })
+        .filter(({ keys }) => keys.includes('filter'))
+        .map(
+          ({ keys, params }) => `${keys[1]} ${params.field} ${params.template}`,
+        );
+    expect(
+      filters([
+        { field: 'a', filter: 'in' },
+        { field: 'b', filter: { type: 'ni', field: 'c' } },
+        { field: 'd', filter: { type: 'in', in: ['x'] } },
+        { field: 'e', filter: 'numeric' },
+        { field: 'f', filter: { type: 'integer', min: 0, max: 9 } },
+        { field: 'g', type: 'integer', filter: true },
+        { field: 'h', type: 'numeric', min: 0, max: 9, filter: {} },
+        { field: 'i', filter: 'like' },
+        { field: 'j', type: 'numeric' },
+        { field: 'k', filter: { type: 'numeric', minmax_query: 'range' } },
+      ]),
+    ).toEqual([
+      '9 k range',
+      '0 a distinct_values',
+      '1 c distinct_values',
+      '3 e field_minmax',
+      '5 g field_minmax',
+    ]);
+    const entries = [
+      { field: 'a', type: 'numeric' },
+      { field: 'b', type: 'integer' },
+      { field: 'c', filter: 'in' },
+    ];
+    const listed = (filter, layer) => filters(entries, { filter, ...layer });
+    expect(listed({ include: ['a'], exclude: ['c'] })).toEqual([
+      '0 a field_minmax',
+    ]);
+    expect(listed({ includeAll: true }, { infoj_skip: ['a'] })).toEqual([
+      '1 b field_minmax',
+      '2 c distinct_values',
+    ]);
+    expect(listed({ hidden: true })).toEqual([]);
+    expect(listed(null)).toEqual(['2 c distinct_values']);
+  });
+
   it('resolves flags, and merges the queryparams of the layer', () => {
     const { params } = requests({
       queryparams: { a: 1 },
@@ -200,6 +292,46 @@ describe('queryRunner:', () => {
     });
     expect(results.a['l.dataviews.d.query']).toMatch(/^failed: Access to/);
     expect(results.b['l.dataviews.d.query']).toBe('passed');
+  });
+
+  describe('layer_template:', () => {
+    const layers = {
+      l: { ...LAYER, dbs: 'A', ...dataview('q', { layer_template: 't' }) },
+    };
+
+    it('fails only for the role which may not access it, in any order', async () => {
+      const templates = { ...sql('SELECT 1'), t: { ...LAYER, role: 'b' } };
+      for (const roles of [
+        ['a', 'b'],
+        ['b', 'a'],
+      ]) {
+        const results = await run({
+          layers,
+          templates,
+          roles,
+          names: ['A', 'DEVDB'],
+        });
+        expect(results.a['l.dataviews.d.query']).toMatch(
+          /^failed: User does not have access/,
+        );
+        expect(results.b['l.dataviews.d.query']).toBe('passed');
+      }
+    });
+
+    it('takes the dbs of the template', async () => {
+      const templates = { ...sql('SELECT 1'), t: { ...LAYER, dbs: 'B' } };
+      const query = async (names) =>
+        (await run({ layers, templates, names })).a['l.dataviews.d.query'];
+      expect(await query([])).toBe('passed');
+      expect(await query(['A'])).toBe('failed: no DBS_B key for dbs B');
+    });
+  });
+
+  it('fails a default field which the layer does not reference', async () => {
+    const { a } = await run({
+      layers: { l: { ...LAYER, params: { default_fields: ['other'] } } },
+    });
+    expect(a['l.format']).toBe('failed: other field not accessible on l layer');
   });
 
   it('fails a gazetteer table which its layer does not reference', async () => {
