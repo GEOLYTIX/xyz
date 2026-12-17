@@ -3,9 +3,9 @@
 ## 2026-12-17
 
 - [Core views](views/core-views.md), [custom views](views/custom-views.md) and
-  [XYZ API](architecture/xyz-api.md): the `shared_themes` param of
-  `/api/workspace/locale` returns theme categories used by several layers once,
-  and `mapp.utils.sharedThemes(locale)` assigns them to the layers.
+  [XYZ API](architecture/xyz-api.md): the `shared_strings` param of
+  `/api/workspace/locale` returns repeated long strings once, and
+  `mapp.utils.sharedStrings(locale)` restores them. `$string` is a reserved key.
 
 ## 2026-12-09
 

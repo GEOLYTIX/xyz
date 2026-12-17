@@ -6,7 +6,7 @@ The Workspace API module exports the getKeyMethod() which returns a method from 
 @requires /workspace/getLocale
 @requires /workspace/getLayer
 @requires /workspace/getTemplate
-@requires /workspace/sharedThemes
+@requires /workspace/sharedStrings
 @requires /utils/telemetry
 @requires crypto
 
@@ -35,7 +35,7 @@ import workspaceCache from './cache.js';
 import getLayer from './getLayer.js';
 import getLocale from './getLocale.js';
 import { getScopes, scopesArray, scopesTree } from './scopes.js';
-import sharedThemes from './sharedThemes.js';
+import sharedStrings from './sharedStrings.js';
 
 const keyMethods = {
   layer,
@@ -128,14 +128,14 @@ The method requests a JSON locale from the getLocale module.
 
 The getLocale method will load all layers in the locale and check for user role access with the boolean layers property in the request params.
 
-Theme categories used by multiple layers are returned once in the locale.sharedThemes array with the boolean shared_themes property in the request params. The checksum is the same with or without the param.
+Long strings which occur more than once in the locale, eg. SVG icons, are returned once in the locale.sharedStrings array with the boolean shared_strings property in the request params. The checksum is the same with or without the param.
 
 @param {req} req HTTP request.
 @param {res} res HTTP response.
 @property {Object} req.params HTTP request params.
 @property {string} [params.locale] Locale key.
 @property {boolean} [params.layers] Whether layer objects should be returned with the locale.
-@property {boolean} [params.shared_themes] Whether the theme categories used by multiple layers should be returned once.
+@property {boolean} [params.shared_strings] Whether long strings which occur more than once should be returned once.
 @property {Object} [params.user] User requesting the locale.
 
 @returns {res} The HTTP response with either an error.message or the JSON locale.
@@ -156,9 +156,7 @@ async function locale(req, res) {
 
   assignChecksum(locale);
 
-  if (req.params.shared_themes === true) sharedThemes(locale);
-
-  res.send(locale);
+  res.send(req.params.shared_strings === true ? sharedStrings(locale) : locale);
 }
 
 /**
