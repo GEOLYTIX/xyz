@@ -10,6 +10,7 @@ The host serves the XYZ API with a workspace file, the MAPP library source modul
 | /views/{view} | The test views in packages/testhost/views. |
 | /mapp/lib | The apps/mapp/lib source modules. |
 | /mapp/css | The apps/mapp/css source stylesheets. |
+| /ol/dist | The dist directory of the ol dev dependency of apps/mapp, with the ol.js script. |
 | /api | The XYZ API with the host workspace. |
 
 The xyzEnv and the dbs connection pools are created from the process.env when the XYZ modules are imported. The startHost method can therefore only be called once per process.
@@ -23,7 +24,8 @@ The package is excluded from Vercel deployments in the .vercelignore and must ne
 @module testhost
 */
 
-import { relative } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, relative } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { startDevDb } from '@geolytix/xyz-devdb';
@@ -46,6 +48,7 @@ export const SOURCE_MODULES = {
   '/public/js/lib/ui.js': '/ui/lib/ui.mjs',
   '/public/css/mapp.css': '/mapp/css/_mapp.css',
   '/public/css/ui.css': '/ui/css/_ui.css',
+  '/public/js/lib/ol.js': '/ol/dist/ol.js',
 };
 
 let started = false;
@@ -146,6 +149,18 @@ export async function startHost({
     '/mapp/css',
     express.static(
       fileURLToPath(new URL('../../apps/mapp/css', import.meta.url)),
+    ),
+  );
+
+  // The ol dev dependency of the MAPP library. The default view loads the ol.js script which the MAPP build copies into public/js/lib.
+  app.use(
+    '/ol/dist',
+    express.static(
+      dirname(
+        createRequire(
+          new URL('../../apps/mapp/package.json', import.meta.url),
+        ).resolve('ol/dist/ol.js'),
+      ),
     ),
   );
 

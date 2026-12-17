@@ -105,8 +105,8 @@ variables; see [templates](../workspace/templates.md). A template named
 - **Head.** `data-dir="{{dir}}"` becomes `mapp.host`, the prefix of every
   API request.[^mapp] Use `{{dir}}/public/…` for the library files. Load
   `ui.js` after `mapp.js`; it adds `mapp.ui` and the ui plugins.[^ui]
-  Keep the OpenLayers version and `integrity` hash in step with
-  `_default.html`. The script is [optional only with an import map](../architecture/mapp-package.md#openlayers).
+  Load `{{dir}}/public/js/lib/ol.js` like `_default.html`, or the CDN
+  script with its `integrity` hash; see [Openlayers](../architecture/mapp-package.md#openlayers).
 - **Script.** Use a module script after the body. Module scripts run in
   order after parsing, so `mapp` and `mapp.ui` exist and top level `await`
   works.
