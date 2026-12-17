@@ -5022,7 +5022,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/dataviews.md",
-          "description": "Options passed on to the Chart.js chart.",
+          "description": "Options of the chartjs renderer; the chartjs plugin documents them.",
           "x-xyz-open": true
         },
         "data": {
@@ -5041,11 +5041,15 @@
           "x-xyz-open": true
         },
         "dataview": {
-          "type": [
-            "string",
-            "null"
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "description": "The renderer in mapp.ui.utils. Plugins add values to it; see plugins/extension-points.md.",
+          "examples": [
+            "Json",
+            "tabulator",
+            "chartjs"
           ],
-          "x-xyz-concept": "knowledge/workspace/dataviews.md"
+          "x-xyz-required": true
         },
         "display": {
           "type": [
@@ -5252,7 +5256,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/dataviews.md",
-          "description": "Options passed on to the Tabulator table.",
+          "description": "Options of the tabulator renderer; the Tabulator plugin documents them.",
           "x-xyz-open": true
         },
         "target": {
@@ -5471,6 +5475,15 @@
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
           "x-xyz-open": true
+        },
+        "dataview": {
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "x-xyz-required": {
+            "when": {
+              "entry.type": "dataview"
+            }
+          }
         },
         "display": {
           "type": [
@@ -5822,6 +5835,9 @@
         "data": {
           "$ref": "#/$defs/dataview/properties/data"
         },
+        "dataview": {
+          "$ref": "#/$defs/dataview/properties/dataview"
+        },
         "display": {
           "$ref": "#/$defs/dataview/properties/display"
         },
@@ -5873,9 +5889,6 @@
         "chart": {
           "$ref": "#/$defs/dataview/properties/chart"
         },
-        "dataview": {
-          "$ref": "#/$defs/dataview/properties/dataview"
-        },
         "mapChange": {
           "$ref": "#/$defs/dataview/properties/mapChange"
         },
@@ -5898,6 +5911,9 @@
       "properties": {
         "data": {
           "$ref": "#/$defs/entry-shared/properties/data"
+        },
+        "dataview": {
+          "$ref": "#/$defs/entry-shared/properties/dataview"
         },
         "display": {
           "$ref": "#/$defs/layer/properties/display"

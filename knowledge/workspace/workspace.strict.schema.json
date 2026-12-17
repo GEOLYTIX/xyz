@@ -5775,6 +5775,32 @@
         {
           "if": {
             "properties": {
+              "type": {
+                "enum": [
+                  "dataview"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "dataview"
+            ],
+            "properties": {
+              "dataview": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "jsonb_field": {
                 "not": {
                   "type": "null"
@@ -5800,7 +5826,7 @@
         }
       ]
     },
-    "dataview": {
+    "dataview-partial": {
       "type": "object",
       "properties": {
         "chart": {
@@ -5809,7 +5835,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/dataviews.md",
-          "description": "Options passed on to the Chart.js chart.",
+          "description": "Options of the chartjs renderer; the chartjs plugin documents them.",
           "x-xyz-open": true
         },
         "data": {
@@ -5828,11 +5854,15 @@
           "x-xyz-open": true
         },
         "dataview": {
-          "type": [
-            "string",
-            "null"
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "description": "The renderer in mapp.ui.utils. Plugins add values to it; see plugins/extension-points.md.",
+          "examples": [
+            "Json",
+            "tabulator",
+            "chartjs"
           ],
-          "x-xyz-concept": "knowledge/workspace/dataviews.md"
+          "x-xyz-required": true
         },
         "display": {
           "type": [
@@ -6040,7 +6070,7 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/dataviews.md",
-          "description": "Options passed on to the Tabulator table.",
+          "description": "Options of the tabulator renderer; the Tabulator plugin documents them.",
           "x-xyz-open": true
         },
         "target": {
@@ -6072,7 +6102,30 @@
           ],
           "x-xyz-concept": "knowledge/workspace/dataviews.md"
         }
-      }
+      },
+      "description": "The keys of a dataview without its requirements, for a value which is merged with others."
+    },
+    "dataview": {
+      "$ref": "#/$defs/dataview-partial",
+      "allOf": [
+        {
+          "if": {
+            "properties": {}
+          },
+          "then": {
+            "required": [
+              "dataview"
+            ],
+            "properties": {
+              "dataview": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "filter": {
       "type": "object",
@@ -6260,6 +6313,15 @@
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
           "x-xyz-open": true
+        },
+        "dataview": {
+          "type": "string",
+          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "x-xyz-required": {
+            "when": {
+              "entry.type": "dataview"
+            }
+          }
         },
         "display": {
           "type": [
@@ -6629,16 +6691,19 @@
       "description": "The keys of a dataview, and those it shares with a entry, for a entry whose type is a dataview.",
       "properties": {
         "data": {
-          "$ref": "#/$defs/dataview/properties/data"
+          "$ref": "#/$defs/dataview-partial/properties/data"
+        },
+        "dataview": {
+          "$ref": "#/$defs/dataview-partial/properties/dataview"
         },
         "display": {
-          "$ref": "#/$defs/dataview/properties/display"
+          "$ref": "#/$defs/dataview-partial/properties/display"
         },
         "draw": {
           "$ref": "#/$defs/entry-shared/properties/draw"
         },
         "dynamic": {
-          "$ref": "#/$defs/dataview/properties/dynamic"
+          "$ref": "#/$defs/dataview-partial/properties/dynamic"
         },
         "filter": {
           "$ref": "#/$defs/entry-shared/properties/filter"
@@ -6650,19 +6715,19 @@
           "$ref": "#/$defs/entry-shared/properties/groupClassList"
         },
         "label": {
-          "$ref": "#/$defs/dataview/properties/label"
+          "$ref": "#/$defs/dataview-partial/properties/label"
         },
         "params": {
           "$ref": "#/$defs/entry-shared/properties/params"
         },
         "query": {
-          "$ref": "#/$defs/dataview/properties/query"
+          "$ref": "#/$defs/dataview-partial/properties/query"
         },
         "queryparams": {
-          "$ref": "#/$defs/dataview/properties/queryparams"
+          "$ref": "#/$defs/dataview-partial/properties/queryparams"
         },
         "reload": {
-          "$ref": "#/$defs/dataview/properties/reload"
+          "$ref": "#/$defs/dataview-partial/properties/reload"
         },
         "srid": {
           "$ref": "#/$defs/entry-shared/properties/srid"
@@ -6671,34 +6736,31 @@
           "$ref": "#/$defs/entry-shared/properties/style"
         },
         "target": {
-          "$ref": "#/$defs/dataview/properties/target"
+          "$ref": "#/$defs/dataview-partial/properties/target"
         },
         "title": {
-          "$ref": "#/$defs/dataview/properties/title"
+          "$ref": "#/$defs/dataview-partial/properties/title"
         },
         "zIndex": {
           "$ref": "#/$defs/entry-shared/properties/zIndex"
         },
         "chart": {
-          "$ref": "#/$defs/dataview/properties/chart"
-        },
-        "dataview": {
-          "$ref": "#/$defs/dataview/properties/dataview"
+          "$ref": "#/$defs/dataview-partial/properties/chart"
         },
         "mapChange": {
-          "$ref": "#/$defs/dataview/properties/mapChange"
+          "$ref": "#/$defs/dataview-partial/properties/mapChange"
         },
         "props": {
-          "$ref": "#/$defs/dataview/properties/props"
+          "$ref": "#/$defs/dataview-partial/properties/props"
         },
         "table": {
-          "$ref": "#/$defs/dataview/properties/table"
+          "$ref": "#/$defs/dataview-partial/properties/table"
         },
         "toolbar": {
-          "$ref": "#/$defs/dataview/properties/toolbar"
+          "$ref": "#/$defs/dataview-partial/properties/toolbar"
         },
         "viewport": {
-          "$ref": "#/$defs/dataview/properties/viewport"
+          "$ref": "#/$defs/dataview-partial/properties/viewport"
         }
       }
     },
@@ -6707,6 +6769,9 @@
       "properties": {
         "data": {
           "$ref": "#/$defs/entry-shared/properties/data"
+        },
+        "dataview": {
+          "$ref": "#/$defs/entry-shared/properties/dataview"
         },
         "display": {
           "$ref": "#/$defs/layer-partial/properties/display"

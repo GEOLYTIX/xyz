@@ -273,6 +273,48 @@ const CASES = [
     strict: true,
   },
   {
+    name: 'a dataview of a layer and an entry names its renderer, not only its options',
+    workspace: {
+      locale: {
+        layers: {
+          a: {
+            ...LAYER,
+            dataviews: { b: { query: 'q', table: { columns: [] } } },
+            infoj: [{ type: 'dataview', query: 'q', chart: { type: 'bar' } }],
+          },
+        },
+      },
+    },
+    open: true,
+    strict: false,
+    errors: [
+      'locale.layers.a.dataviews.b: missing dataview',
+      'locale.layers.a.infoj[0]: missing dataview (required when type is "dataview")',
+    ],
+  },
+  {
+    name: 'plugin options are accepted next to the renderer',
+    workspace: {
+      locale: {
+        layers: {
+          a: {
+            ...LAYER,
+            dataviews: {
+              drawer: false,
+              b: { dataview: 'tabulator', query: 'q', table: { layout: 'x' } },
+            },
+            infoj: [
+              { type: 'dataview', dataview: 'chartjs', chart: { type: 'bar' } },
+              { type: 'text', field: 'a' },
+            ],
+          },
+        },
+      },
+    },
+    open: true,
+    strict: true,
+  },
+  {
     name: 'an enum and a type union',
     workspace: {
       locale: { layers: { a: { ...LAYER, srid: 1.5, display: 'yes' } } },

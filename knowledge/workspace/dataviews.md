@@ -13,7 +13,8 @@ x-xyz-keys:
   - { key: layer.dataviews.classList, type: string }
   - { key: layer.dataviews.dialog, type: [boolean, object], open: true }
   - { key: layer.dataviews.hide, type: boolean, description: 'Create the dataviews without the panel which lists them.' }
-  - { key: dataview.dataview, type: string }
+  - { key: dataview.dataview, type: string, required: true, examples: [Json, tabulator, chartjs], description: The renderer in mapp.ui.utils. Plugins add values to it; see plugins/extension-points.md. }
+  - { key: entry.dataview, type: string, required: { when: { entry.type: dataview } } }
   - { key: dataview.title, type: string }
   - { key: dataview.label, type: string }
   - { key: dataview.target, type: string }
@@ -36,8 +37,8 @@ x-xyz-keys:
   - { key: dataview.data, type: [object, array] }
   - { key: dataview.props, type: object }
   - { key: dataview.toolbar, type: object }
-  - { key: dataview.table, type: object, open: true, description: Options passed on to the Tabulator table. }
-  - { key: dataview.chart, type: object, open: true, description: Options passed on to the Chart.js chart. }
+  - { key: dataview.table, type: object, open: true, description: Options of the tabulator renderer; the Tabulator plugin documents them. }
+  - { key: dataview.chart, type: object, open: true, description: Options of the chartjs renderer; the chartjs plugin documents them. }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -72,11 +73,14 @@ configured in two places:
 ## Type and target
 
 `dataview` names the renderer in `mapp.ui.utils`. The core has `Json`, a JSON
-viewer whose editor options are `props`. A `table` object selects
-`tabulator` and a `chart` object selects `chartjs`; both are provided by the
-[tabulator and chartjs plugins](https://github.com/GEOLYTIX/mapp/tree/main/plugins),
-which the locale must load. `table` holds Tabulator options, eg. `columns`,
-and `chart` a Chart.js configuration. A missing renderer logs an error.[^dataview]
+viewer whose editor options are `props`. Plugins, which the locale must load,
+add `tabulator`, configured by the `table` object, and `chartjs`, configured
+by `chart`. The knowledge of each plugin, in
+[xyz_plugins](https://github.com/GEOLYTIX/xyz_plugins), covers these options.
+
+Always set `dataview`. Without it, a legacy fallback selects `tabulator` for a
+`table` and `chartjs` for a `chart` object; a dataview with neither fails with
+an error.[^dataview] The strict schema reports a missing `dataview`.
 
 `target` is the id of an element, or `tabview` for the tab bar of the default
 view. `label` (defaulting to `title` or the key) adds the display checkbox;

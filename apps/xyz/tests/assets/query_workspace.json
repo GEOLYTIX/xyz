@@ -216,6 +216,7 @@
           {
             "field": "log",
             "type": "dataview",
+            "dataview": "Json",
             "queryparams": { "table": "example.log" }
           }
         ]

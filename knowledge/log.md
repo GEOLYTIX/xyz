@@ -25,6 +25,10 @@
   - [Layer features](workspace/layer/features.md): `featureLocation`.
     [Layer display](workspace/layer/display.md): `viewConfig.drawer` and the
     legacy `drawer`, `popout`, `zoomBtn` and `classList`.
+- [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
+  required by the strict schema, also in a `dataview` entry. Selecting it by a
+  `table` or `chart` object is a legacy fallback; the objects hold the options
+  which the plugins document.
 - The schemas accept flags in `layer.dataviews`, a `theme.cat` array,
   `strokeColor: false`, an `icon_scaling.icon` object and an
   `icon_scaling.clusterScale` number.
