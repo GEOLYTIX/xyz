@@ -1,5 +1,11 @@
 # Knowledge changes
 
+## 2026-12-17
+
+- [Theme categories](workspace/layer/style/theme-categories.md): categorized
+  themes match categories from an index. The `value` or `field` of a category
+  must not be changed in place after the first render.
+
 ## 2026-12-09
 
 - [Map interactions and locations](plugins/interactions.md) is split from
