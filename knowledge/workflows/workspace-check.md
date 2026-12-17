@@ -76,6 +76,9 @@ key, if any, the `count` of places, and up to five `paths` as examples:
 | `deprecated` | warning | A concept marks the key deprecated, and names its successor. |
 | `format` | warning | The key is only read for other layer formats. |
 
+The text lists the `undocumented` keys on their own, one line for each key, as
+the missing knowledge, and the other findings after them.
+
 The schema checks the admin composition, which merges the role objects of
 every role.
 
@@ -113,9 +116,11 @@ Failed queries:
       2 places, eg. locales.uk.layers.retail_points.dataviews.sizes.query
       for every role which is tested
 …
-3 errors in 4 places
-  layer.declutter: not allowed; no concept documents it [undocumented]
-      locales.admin.layers.countries.declutter
+Missing knowledge: 1 key which no concept documents
+(key, number of places, first place)
+  layer.declutter  1  locales.admin.layers.countries.declutter
+
+2 other errors in 3 places
   …
 ```
 

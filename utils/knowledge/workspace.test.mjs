@@ -461,7 +461,14 @@ describe('checkWorkspace:', () => {
         schema: STRICT,
       }),
     );
-    expect(text).toContain('3 errors in 4 places');
+    expect(text).toContain(
+      `Missing knowledge: 1 key which no concept documents
+(key, number of places, first place)
+  layer.declutter  1  locales.admin.layers.countries.declutter
+`,
+    );
+    expect(text).not.toContain('no concept documents it');
+    expect(text).toContain('2 other errors in 3 places');
     expect(text).toContain(
       `  layer.style.default.icon.svg: deprecated; use style.icon.url [deprecated] (knowledge/workspace/layer/style/icons.md)
       2 places, eg. locales.uk.layers.retail_points.style.default.icon.svg`,

@@ -355,14 +355,34 @@ const queryLines = (report, status) =>
       `      for ${groupRoles(roles, Object.values(report.roles).filter(getsLocale).length)}`,
     ]);
 
+/** The number of places of finding groups. */
+const placesOf = (found) => found.reduce((sum, { count }) => sum + count, 0);
+
+/** The missing knowledge: each key no concept documents on a line, by key. */
+function undocumentedLines(found) {
+  if (!found.length) return [];
+  const sorted = [...found].sort((a, b) => a.key.localeCompare(b.key));
+  const width = Math.max(...found.map(({ key }) => key.length));
+  const digits = Math.max(...found.map(({ count }) => String(count).length));
+  return [
+    '',
+    `Missing knowledge: ${plural(found.length, 'key')} which no concept documents`,
+    '(key, number of places, first place)',
+    ...sorted.map(
+      ({ key, count, paths }) =>
+        `  ${key.padEnd(width)}  ${String(count).padStart(digits)}  ${paths[0]}`,
+    ),
+  ];
+}
+
 /**
 @function formatReport
 
 @description
 The report of checkWorkspace as text: the roles with the number of their
 queries which pass, the failed and untested queries, what no tested user gets,
-and the grouped errors and warnings with an example and the concept which owns
-each key.
+the keys which no concept documents, and the other grouped errors and warnings
+with an example and the concept which owns each key.
 
 @param {Object} report The result of checkWorkspace.
 @returns {string}
@@ -388,12 +408,19 @@ export function formatReport(report) {
     if (section.length) lines.push('', title, ...section);
   if (!report.connections.length)
     lines.push('', 'The dbs of the queries is not checked: no DBS_* keys.');
+  const undocumented = report.findings.filter(
+    ({ rule }) => rule === 'undocumented',
+  );
+  lines.push(...undocumentedLines(undocumented));
   for (const severity of ['error', 'warning']) {
-    const found = report.findings.filter((f) => f.severity === severity);
-    const places = found.reduce((sum, { count }) => sum + count, 0);
+    const found = report.findings.filter(
+      (f) => f.severity === severity && f.rule !== 'undocumented',
+    );
+    const noun =
+      severity === 'error' && undocumented.length ? 'other error' : severity;
     lines.push(
       '',
-      `${plural(found.length, severity)} in ${plural(places, 'place')}`,
+      `${plural(found.length, noun)} in ${plural(placesOf(found), 'place')}`,
     );
     for (const { key, message, rule, concept, count, paths } of found) {
       lines.push(
