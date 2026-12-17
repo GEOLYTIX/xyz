@@ -7,6 +7,8 @@
         "dist/**",
         "$TURBO_ROOT$/public/js/lib/mapp.js",
         "$TURBO_ROOT$/public/js/lib/mapp.js.map",
+        "$TURBO_ROOT$/public/js/lib/openlayers.js",
+        "$TURBO_ROOT$/public/js/lib/openlayers.js.map",
         "$TURBO_ROOT$/public/css/mapp.css"
       ]
     }

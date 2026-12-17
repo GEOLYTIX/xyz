@@ -1,5 +1,12 @@
 # Knowledge changes
 
+## 2026-12-17
+
+- [@geolytix/mapp package](architecture/mapp-package.md): MAPP imports the
+  `ol` peer dependency and assigns the `ol` global if no `ol.js` script was
+  loaded before it. A page with the script keeps its instance.
+  [Custom views](views/custom-views.md) keep the script (#3208).
+
 ## 2026-12-09
 
 - [Map interactions and locations](plugins/interactions.md) is split from

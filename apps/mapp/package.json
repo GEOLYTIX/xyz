@@ -39,6 +39,7 @@
   "scripts": {
     "build": "vite build && pnpm css && node scripts/copyPublic.mjs",
     "css": "vite build --config vite.css.config.mjs",
+    "openlayers": "node scripts/openlayersModule.mjs",
     "pack:check": "node scripts/pack.mjs",
     "pack:install": "node scripts/installPackage.mjs",
     "test": "vitest run",

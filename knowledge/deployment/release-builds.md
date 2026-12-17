@@ -35,7 +35,7 @@ sources:
 
 The [monorepo build outputs](../architecture/monorepo.md#build-outputs) list
 the files: MAPP builds the npm package into `apps/mapp/dist` and copies
-`mapp.js`, its source map and `mapp.css` into `public`; MAPP.UI writes
+`mapp.js`, `openlayers.js`, their source maps and `mapp.css` into `public`; MAPP.UI writes
 `ui.js` and `ui.css` into `public` directly.
 
 The MAPP build ends with `scripts/copyPublic.mjs`, which copies the bundle

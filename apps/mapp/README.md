@@ -2,11 +2,16 @@
 
 The MAPP library creates interactive [Openlayers](https://openlayers.org) mapviews with layers and locations from an [XYZ](https://github.com/GEOLYTIX/xyz) API. It works without the MAPP.UI library.
 
-The package contains the ES module bundle `dist/mapp.js` with its sourcemap, and the mapview styles `dist/mapp.css`.
+The package contains the ES module bundle `dist/mapp.js`, the `dist/openlayers.js` module which imports Openlayers, their sourcemaps, and the mapview styles `dist/mapp.css`.
 
 ## Usage
 
-The MAPP library requires Openlayers as the `ol` global. Load Openlayers before you import the MAPP library. The import assigns the library as the `mapp` global, and the package exports the same object as default export.
+The MAPP library requires Openlayers. The import assigns the library as the `mapp` global, and the package exports the same object as default export.
+
+- Without an `ol` global, the MAPP library imports the modules of the `ol` peer dependency and assigns them as the `ol` global. The bundler or the import map of the site resolves `ol`.
+- If the page has loaded `ol/dist/ol.js` as a script before the MAPP library, the library uses that `ol` global and does not import the `ol` modules.
+
+The `ol` global has the same classes and methods in both cases.
 
 ### CDN
 
@@ -33,18 +38,32 @@ The MAPP library requires Openlayers as the `ol` global. Load Openlayers before 
 </script>
 ```
 
+The `ol.js` script is one request. A page without a bundler can use an import map in its place, but the browser then requests each Openlayers module, several hundred in total:
+
+```html
+<script type="importmap">
+  { "imports": { "ol/": "https://esm.sh/ol@10.8.0/" } }
+</script>
+```
+
+Only a script which imports `mapp.js` waits for the `ol` modules. A separate module script may run before the `ol` global is assigned.
+
 ### npm
 
 ```bash
 npm install @geolytix/mapp ol
 ```
 
-`ol` is a peer dependency. The MAPP library uses the `ol` global, not the `ol` ES modules. Load `ol/dist/ol.js` as a classic script before the MAPP library, eg. with your bundler's static asset handling or from a CDN.
+`ol` is a peer dependency. The site installs the Openlayers version, and the bundler resolves it. The site and the MAPP library share one Openlayers instance, so a `Feature` from `ol/Feature.js` works with a MAPP layer.
+
+Don't load the `ol.js` script in a site which also imports `ol` modules. The script is a second Openlayers instance, and features, styles and layers of one instance don't work with the other.
 
 ```js
 import mapp from '@geolytix/mapp';
 import '@geolytix/mapp/css';
 ```
+
+The library uses a top-level await to import Openlayers. The bundler must support ES modules with top-level await.
 
 The import has side effects. It parses the URL hooks of the page and assigns the `mapp` global.
 
@@ -93,7 +112,7 @@ From `apps/mapp`, run the package build directly:
 pnpm build
 ```
 
-The build uses `apps/mapp/vite.config.mjs` and writes `apps/mapp/lib/mapp.mjs` as `dist/mapp.js` with its sourcemap. The css build writes `dist/mapp.css`. The `dist` directory is the content of the npm package, and the build empties it first.
+The build uses `apps/mapp/vite.config.mjs` and writes `apps/mapp/lib/mapp.mjs` as `dist/mapp.js`, and `apps/mapp/lib/openlayers.mjs` as `dist/openlayers.js`, with their sourcemaps. The `ol` modules are external. The css build writes `dist/mapp.css`. The `dist` directory is the content of the npm package, and the build empties it first.
 
 [scripts/copyPublic.mjs](scripts/copyPublic.mjs) then copies the bundle, the sourcemap and the css into `public/js/lib` and `public/css` in the repository root for the XYZ views. The ui app also builds into `public/js/lib`.
 
@@ -114,6 +133,16 @@ NODE_ENV=DEVELOPMENT pnpm build --filter=@geolytix/mapp
 ```
 
 `NODE_ENV` is read directly by the Vite config for the minification toggle. Do not declare it in `.env.schema`, because platform-provided values should not be injected from a frozen environment.
+
+### Openlayers module
+
+`lib/openlayers.mjs` is generated. It imports the modules of the `ol` package and exports a namespace with the shape of the `ol` global. Generate it again after the `ol` version in the pnpm catalog has changed:
+
+```bash
+pnpm --filter=@geolytix/mapp openlayers
+```
+
+The [openlayers test](tests/openlayers.test.mjs) compares the module with the `ol/dist/ol.js` global and fails if a class or method is missing.
 
 ### CSS Bundle
 
@@ -142,7 +171,7 @@ pnpm test:package   # runs tests-package in the browser against the testhost
 [scripts/pack.mjs](scripts/pack.mjs) packs the package from a staged copy with a package.json without the `devDependencies` and `scripts`. The tarball only has `dist`, the README, the licence and the package.json. The script checks:
 
 - the tarball files, and that the packed package.json has no `workspace:` or `catalog:` specifiers and its `exports` targets are in the tarball.
-- the gzipped size of `mapp.js` and `mapp.css` against a budget, which catches eg. Openlayers bundled by mistake.
+- the gzipped size of `mapp.js`, `openlayers.js` and `mapp.css` against a budget, which catches eg. Openlayers bundled by mistake.
 - that the source map has no absolute paths.
 - the package.json fields and `exports` with [publint](https://publint.dev) `--strict`.
 - `npm publish --dry-run`.
@@ -154,7 +183,7 @@ node scripts/installPackage.mjs --version=next --ol=10.8.0
 pnpm test:package
 ```
 
-The [package test](tests-package/package.test.mjs) imports `@geolytix/mapp` by its name from `tests-package/node_modules`, loads Openlayers from the installed `ol` peer dependency, sets `mapp.host` and renders the layers of a locale from the testhost.
+The [package test](tests-package/package.test.mjs) imports `@geolytix/mapp` by its name from `tests-package/node_modules` without an `ol` global, so that the package imports the installed `ol` peer dependency, sets `mapp.host` and renders the layers of a locale from the testhost.
 
 The [MAPP Package workflow](../../.github/workflows/mapp_package.yml) runs the same steps on pull requests, but publishes the tarball to a local Verdaccio registry and installs the package from there.
 

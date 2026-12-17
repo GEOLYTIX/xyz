@@ -117,7 +117,7 @@ The root scripts are the entry points: `pnpm dev`, `pnpm build`, `pnpm test`,
 
 | Build | Output |
 | --- | --- |
-| `@geolytix/mapp` | `apps/mapp/dist/mapp.js`, `mapp.css` (npm package), copied to `public/js/lib` and `public/css` |
+| `@geolytix/mapp` | `apps/mapp/dist/mapp.js`, `openlayers.js`, `mapp.css` (npm package), copied to `public/js/lib` and `public/css` |
 | `@geolytix/mapp-ui` | `public/js/lib/ui.js`, `public/css/ui.css` |
 | XYZ | none; it runs from source |
 

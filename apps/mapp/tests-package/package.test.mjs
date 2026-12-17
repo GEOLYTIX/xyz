@@ -3,10 +3,10 @@ The package test runs the packed @geolytix/mapp package in the browser, the way 
 
 The package is installed into tests-package/node_modules with scripts/installPackage.mjs, from the tarball or from a registry. The test imports the package by its name, so the package.json `exports` are resolved like in an application.
 
-The page is not an XYZ view. Openlayers is loaded as the `ol` global from the installed `ol` peer dependency before the package is imported, and the `mapp.host` is set to the testhost url after the import.
+The page is not an XYZ view. Openlayers is not loaded before the package is imported, so the package imports the installed `ol` peer dependency and assigns the `ol` global. The `mapp.host` is set to the testhost url after the import.
 */
 
-import olUrl from 'ol/dist/ol.js?url';
+import Feature from 'ol/Feature.js';
 import { beforeAll, describe, expect, inject, it, vi } from 'vitest';
 
 let mapp;
@@ -17,13 +17,7 @@ beforeAll(async () => {
   // The import warns if Openlayers is not loaded or below the current version.
   const warn = vi.spyOn(console, 'warn');
 
-  await new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = olUrl;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`Failed to load ${olUrl}`));
-    document.head.append(script);
-  });
+  expect(globalThis.ol).toBeUndefined();
 
   ({ default: mapp } = await import('@geolytix/mapp'));
   ({ default: pkg } = await import('@geolytix/mapp/package.json'));
@@ -45,7 +39,10 @@ describe('@geolytix/mapp package', () => {
     expect(mapp.version).toBe(pkg.version.split('-')[0]);
   });
 
-  it('loads with the ol global of the peer dependency', () => {
+  it('assigns the ol global from the modules of the peer dependency', () => {
+    // The page and the package share one Openlayers instance.
+    expect(ol.Feature).toBe(Feature);
+
     expect(ol.util.VERSION).toMatch(/^10\./);
 
     // The installed ol is the latest of the ^10.8.0 peer range, eg. v10.11.
