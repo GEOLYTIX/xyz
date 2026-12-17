@@ -292,8 +292,11 @@
 
     // Get locale with list of layers from Workspace API.
     locale = await mapp.utils.xhr(
-      `${mapp.host}/api/workspace/locale?locale=${locale}&layers=true`,
+      `${mapp.host}/api/workspace/locale?locale=${locale}&layers=true&shared_themes=true`,
     );
+
+    // Assign the theme categories which are shared by multiple layers.
+    mapp.utils.sharedThemes(locale);
 
     if (locale instanceof Error) {
       // Create the Dialog.node

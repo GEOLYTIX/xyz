@@ -120,7 +120,8 @@ is an own member of its method map, and rejects any other key.
 - The `default_view` sets `data-dir="{{dir}}"` on the head and loads
   `public/js/lib/mapp.js` and `ui.js`; MAPP reads `mapp.host` from it.
 - The view script requests `api/workspace/locales` and
-  `api/workspace/locale?layers=true`. MAPP requests `api/workspace/layer` for
+  `api/workspace/locale?layers=true`. With `shared_themes=true` theme
+  categories used by several layers are sent once. MAPP requests `api/workspace/layer` for
   a location's layer and `api/query` for features and locations. MAPP.UI adds
   filter templates, `api/user/*` and `api/sign/cloudinary`.
 - The client only sends template and layer keys. SQL, `dbs` and role

@@ -114,8 +114,8 @@ variables; see [templates](../workspace/templates.md). A template named
   from the response of `/api/user/cookie`, as the default view does; the
   response is an `Error` without an ACL.
 - **Locale.** `layers=true` returns `locale.layers` as an array of composed
-  layers the user may see.[^locale] Without it `locale.layers` is an object
-  of uncomposed layers by key.
+  layers the user may see,[^locale] otherwise an object of uncomposed layers.
+  `shared_themes=true` sends large theme categories once; call `mapp.utils.sharedThemes(locale)` before using it.
   Load single layers from `/api/workspace/layer?locale=…&layer=…`.
 - **Mapview.** `mapp.Mapview` needs `locale` and `target`. It returns a
   promise when plugins or SVG templates must load, so always `await` it.

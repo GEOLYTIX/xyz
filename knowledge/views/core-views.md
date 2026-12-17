@@ -62,8 +62,9 @@ The default view script runs in this order:[^default]
 4. The resize handlers and the `tabview` [Tabview](../workspace/dataviews.md) are created.
 5. `/api/workspace/locales` lists the locales. The `locale` URL param, the
    first listed locale or `locale` is loaded from
-   `/api/workspace/locale?locale=…&layers=true`. A failure shows the
-   `no_locales` dialog.
+   `/api/workspace/locale?locale=…&layers=true&shared_themes=true`, and
+   `mapp.utils.sharedThemes(locale)` assigns the shared theme categories. A
+   failure shows the `no_locales` dialog.
 6. An object `locale` of the user is merged into the locale. A `userlocale`
    URL param replaces it with a locale stored for the user.
 7. `locale.syncPlugins` defaults to `zoomBtn`, `admin`, `login`, and the
