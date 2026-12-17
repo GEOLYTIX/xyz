@@ -51,8 +51,10 @@ Only a script which imports `mapp.js` waits for the `ol` modules. A separate mod
 ### npm
 
 ```bash
-npm install @geolytix/mapp ol
+npm install @geolytix/mapp ol@10.8.0
 ```
+
+Pin `ol` to 10.8.0. Openlayers 10.11.0 is in the peer range, but has bugs which affect drawing and the selection of point icons and labels on MVT layers, see [#3107](https://github.com/GEOLYTIX/xyz/issues/3107).
 
 `ol` is a peer dependency. The site installs the Openlayers version, and the bundler resolves it. The site and the MAPP library share one Openlayers instance, so a `Feature` from `ol/Feature.js` works with a MAPP layer.
 
