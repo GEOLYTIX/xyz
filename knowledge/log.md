@@ -6,6 +6,18 @@
   `ol` peer dependency and assigns the `ol` global if no `ol.js` script was
   loaded before it. A page with the script keeps its instance.
   [Custom views](views/custom-views.md) keep the script (#3208).
+- [Theme categories](workspace/layer/style/theme-categories.md): categorized
+  themes match categories from an index. The `value` or `field` of a category
+  must not be changed in place after the first render. A number `value` does not
+  match a text feature value.
+
+## 2026-12-16
+
+- [Location infoj](workspace/location/infoj.md): a `fieldfx` references the
+  location id as `%{id}`. In the built-in `location_get` template, `$1` is
+  always the id, also on a layer with a default filter (#3222).
+- [Layer filter](workspace/layer/filter.md): a SQL string `default` is inserted
+  in parentheses, so an `OR` in the string can't bypass the location id.
 
 ## 2026-12-09
 

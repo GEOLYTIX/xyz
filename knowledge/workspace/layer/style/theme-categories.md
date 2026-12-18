@@ -68,10 +68,10 @@ defaults to `value`. Style keys directly on a category, and an `icon`, move
 into its `style`. The legacy `cat`, keyed by value, and `cat_arr` become
 `categories`.[^parser]
 
-- **categorized**: values match as text. With `fields` instead of `field`,
-  each category names its `field`, and a feature shows the icons of every
-  matching category stacked; a category without an icon gets a dot icon with
-  a warning. Cluster features are not themed.[^categorized]
+- **categorized**: a `value` matches the same feature value or its URI encoded text: "5" matches the number 5, but
+  the number 5 does not match "5". With `fields` instead of `field`, each category names its `field`, and a feature
+  stacks the icons of every match; a category without an icon gets a dot icon with a warning. Cluster features are not
+  themed. Categories are indexed; do not change a `value` or `field` in place.[^categorized]
 - **graduated**: values are numbers, sorted by the parser. `graduated_breaks: less_than` (the default) picks the category with the
   lowest `value` at or above the feature value; `greater_than` the highest
   `value` at or below it. Any other `graduated_breaks` becomes `less_than`.
