@@ -110,14 +110,14 @@ Run tasks from the root; [turbo.json](../../turbo.json) defines `build`,
 
 The root scripts are the entry points: `pnpm dev`, `pnpm build`, `pnpm test`,
 `pnpm test:xyz`, `pnpm test:mapp`, `pnpm test:ui`, `pnpm testview`, and the
-`knowledge:*` scripts. See [DEVELOPING.md](../../DEVELOPING.md) and
-[TESTING.md](../../TESTING.md).
+`knowledge:*` scripts and [`workspace:check`](../workflows/workspace-check.md).
+See [DEVELOPING.md](../../DEVELOPING.md) and [TESTING.md](../../TESTING.md).
 
 ## Build outputs
 
 | Build | Output |
 | --- | --- |
-| `@geolytix/mapp` | `apps/mapp/dist/mapp.js`, `mapp.css` (npm package), copied to `public/js/lib` and `public/css` |
+| `@geolytix/mapp` | `apps/mapp/dist/mapp.js`, `openlayers.js`, `mapp.css` (npm package), copied to `public/js/lib` and `public/css` with `ol/dist/ol.js` |
 | `@geolytix/mapp-ui` | `public/js/lib/ui.js`, `public/css/ui.css` |
 | XYZ | none; it runs from source |
 

@@ -246,6 +246,20 @@ describe('validateComposed with template shapes:', () => {
     });
   });
 
+  it('warns on a deprecated key with its successor', async () => {
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        style: { default: { icon: { svg: 'a.svg' } } },
+      }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.style.default.icon.svg: deprecated; use style.icon.url',
+      ],
+    });
+  });
+
   it('passes database clustering on a wkt layer', async () => {
     // MAPP switches the format to cluster in the browser, not composition.
     expect(

@@ -44,6 +44,8 @@ const expectedFiles = [
   'package/dist/mapp.css',
   'package/dist/mapp.js',
   'package/dist/mapp.js.map',
+  'package/dist/openlayers.js',
+  'package/dist/openlayers.js.map',
   'package/package.json',
 ];
 
@@ -52,6 +54,7 @@ const expectedFiles = [
 const budget = {
   'dist/mapp.css': 4_000,
   'dist/mapp.js': 45_000,
+  'dist/openlayers.js': 10_000,
 };
 
 function fail(message) {
@@ -59,7 +62,13 @@ function fail(message) {
   process.exit(1);
 }
 
-for (const file of ['dist/mapp.js', 'dist/mapp.js.map', 'dist/mapp.css']) {
+for (const file of [
+  'dist/mapp.js',
+  'dist/mapp.js.map',
+  'dist/mapp.css',
+  'dist/openlayers.js',
+  'dist/openlayers.js.map',
+]) {
   if (!existsSync(join(root, file))) {
     fail(`${file} is missing. Build the package with pnpm build first.`);
   }

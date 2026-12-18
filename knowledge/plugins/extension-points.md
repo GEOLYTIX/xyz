@@ -38,7 +38,7 @@ sources:
 # Extension points
 
 `mapp.mjs` assigns the MAPP library to `globalThis.mapp`, and `ui.mjs` adds
-`mapp.ui`.[^mapp] Core modules call each other through this object, eg.
+`mapp.ui`.[^mapp] Plugins use OpenLayers from the `ol` global. Core modules call each other through this object, eg.
 `mapp.layer.formats[layer.format](layer)`, and look the method up when they
 call it. A [plugin](authoring.md) changes MAPP by assigning to it: a
 new key in a registry adds a type, a new value for an existing key replaces

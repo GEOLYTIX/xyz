@@ -20,10 +20,11 @@ APIs and workspace configuration. A [locale](../workspace/locales.md) describes
 the map's configuration; MAPP exposes mapview, layer, location, plugin and utility
 operations through `globalThis.mapp`.
 
-The entry module is [mapp.mjs](../../apps/mapp/lib/mapp.mjs). It checks the loaded
-OpenLayers version and warns when OpenLayers is absent or older than expected.
-Load the required OpenLayers distribution before using MAPP; the entry module
-does not install it automatically.
+The entry module is [mapp.mjs](../../apps/mapp/lib/mapp.mjs). It uses the `ol`
+global of an OpenLayers script loaded before it. Without one it imports the `ol`
+peer dependency and assigns the global; see
+[Openlayers](mapp-package.md#openlayers). It warns when OpenLayers is absent or
+older than expected.
 
 MAPP is the browser side of the [XYZ API](xyz-api.md): it requests locales,
 layers and query templates from XYZ, which keeps SQL, connections and roles

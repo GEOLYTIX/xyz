@@ -26,8 +26,8 @@ sources:
 - **Monorepo** - The pnpm workspace with the apps `xyz`, `mapp`, `ui`,
   `auth` and `saml` and the `devdb`, `testhost` and `testview` packages;
   see [monorepo](architecture/monorepo.md).
-- **OpenLayers** - The open source map library MAPP is built on, loaded as
-  the `ol` global before MAPP.
+- **OpenLayers** - The open source map library MAPP is built on, used as
+  the `ol` global. MAPP imports it if no script has loaded it before.
 
 ## Workspace
 
