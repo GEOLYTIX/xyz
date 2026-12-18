@@ -9,6 +9,10 @@
 
 ## 2026-12-17
 
+- [Core views](views/core-views.md), [custom views](views/custom-views.md) and
+  [XYZ API](architecture/xyz-api.md): the `shared_strings` param of
+  `/api/workspace/locale` returns repeated long strings once, and
+  `mapp.utils.sharedStrings(locale)` restores them. `$string` is a reserved key.
 - [Theme categories](workspace/layer/style/theme-categories.md): categorized
   themes match categories from an index. The `value` or `field` of a category
   must not be changed in place after the first render. A number `value` does not
