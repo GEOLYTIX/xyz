@@ -184,6 +184,102 @@ describe('Query: layer queries', () => {
     expect(res.data).toEqual({ id: 2, name: 'Paris' });
   });
 
+  // The filter values are substituted before the id. A numeric filter value as id would return another record without an error.
+  it.each([
+    ['without a default filter', 'lookup'],
+    ['with an array default filter', 'lookup_ni'],
+    ['with a numeric default filter', 'lookup_gte'],
+  ])('substitutes the id in infoj expressions %s', async (_, layer) => {
+    const res = await request({
+      template: 'location_get',
+      layer,
+      table: 'example.locations',
+      id: '3',
+    });
+
+    expect(res).toEqual({
+      status: 200,
+      data: {
+        id: 3,
+        lookup: 'Berlin',
+        lookup_id: 'Berlin',
+        lookup_template: 'Berlin',
+        // A repeated $1 must be the same param for the DISTINCT expression.
+        id_repeated: 3,
+        // A $1 which is not a placeholder must not be changed.
+        literal: '$1',
+        identifier: 5,
+      },
+    });
+  });
+
+  // The string filter value compared with a text id would return a count of 0 without an error.
+  it('substitutes a text id with a default filter inherited from the locale', async () => {
+    const params = {
+      template: 'location_get',
+      locale: 'inherited_filter',
+      layer: 'text_id',
+      table: 'example.locations',
+    };
+
+    expect(await request({ ...params, id: 'Berlin' })).toEqual({
+      status: 200,
+      data: { name: 'Berlin', lookup: 1, lookup_id: 1 },
+    });
+
+    // The Geolytix location is excluded by the inherited filter.
+    expect((await request({ ...params, id: 'Geolytix' })).status).toBe(202);
+  });
+
+  it('ignores the reserve_id flag of a workspace template', async () => {
+    const res = await request({
+      template: 'workspace_reserve_id',
+      layer: 'cities',
+      id: '2',
+    });
+
+    // The first param is the value of the default filter.
+    expect(res.data).toEqual({ name: 'Paris', param: 'city' });
+  });
+
+  it('applies the request filter after the id', async () => {
+    const params = {
+      template: 'location_get',
+      layer: 'lookup_gte',
+      table: 'example.locations',
+      id: '3',
+      fields: 'lookup',
+    };
+
+    const match = await request({
+      ...params,
+      filter: JSON.stringify({ category: { match: 'city' } }),
+    });
+
+    expect(match.data).toEqual({ id: 3, lookup: 'Berlin' });
+
+    const noMatch = await request({
+      ...params,
+      filter: JSON.stringify({ category: { match: 'office' } }),
+    });
+
+    expect(noMatch.status).toBe(202);
+  });
+
+  it('returns 400 for a location_get request without an id', async () => {
+    const res = await request({
+      template: 'location_get',
+      layer: 'lookup_gte',
+      table: 'example.locations',
+      fields: 'lookup',
+    });
+
+    expect(res).toEqual({
+      status: 400,
+      data: 'location_get has missing params: id',
+    });
+  });
+
   it('loads a layer from the layer_template param', async () => {
     const res = await request({
       template: 'location_get',
@@ -944,6 +1040,31 @@ describe('Query: location write authorization', () => {
     });
   });
 
+  describe('location_get with a wildcard param', () => {
+    it('replaces the wildcard in the id and in %{id}', async () => {
+      await newRow('wild%card');
+
+      const res = await write('location_get', 'scratch_text_id', {
+        id: 'wild*card',
+        wildcard: '*',
+      });
+
+      expect(res).toEqual({
+        status: 200,
+        data: { name: 'wild%card', param: 'wild%card', param_id: 'wild%card' },
+      });
+    });
+
+    it('returns 400 for an id which is not a string', async () => {
+      const res = await write('location_get', 'scratch_readonly', {
+        id: 1,
+        wildcard: '*',
+      });
+
+      expect(res.status).toBe(400);
+    });
+  });
+
   describe('location_delete', () => {
     it('deletes a row on a layer with deleteLocation', async () => {
       const id = await newRow('delete me');
@@ -969,6 +1090,58 @@ describe('Query: location write authorization', () => {
 
       expect((await row(id)).name).toBe('hidden delete');
     });
+  });
+
+  // The scratch_sql_filter layer has a SQL string default filter with an OR condition. The id condition must apply to both sides of the OR.
+  describe('a SQL string default filter with an OR condition', () => {
+    it('returns only the row with the id', async () => {
+      const id = await newRow('or get');
+      await newRow('or get other');
+
+      const res = await write('location_get', 'scratch_sql_filter', { id });
+
+      expect(res.data).toEqual({ id: Number(id), name: 'or get' });
+    });
+
+    it('updates only the row with the id', async () => {
+      const id = await newRow('or update');
+      const other = await newRow('or update other');
+
+      await write(
+        'location_update',
+        'scratch_sql_filter',
+        { id },
+        { name: 'or updated' },
+      );
+
+      expect((await row(id)).name).toBe('or updated');
+      expect((await row(other)).name).toBe('or update other');
+    });
+
+    it('deletes only the row with the id', async () => {
+      const id = await newRow('or delete');
+      const other = await newRow('or delete other');
+
+      await write('location_delete', 'scratch_sql_filter', { id });
+
+      expect((await request({ template: 'scratch_row', id })).status).toBe(202);
+      expect((await row(other)).name).toBe('or delete other');
+    });
+  });
+
+  it('applies a SQL string default filter which ends in a comment', async () => {
+    const id = await newRow('comment get');
+    const hidden = await privateRow('comment hidden');
+
+    const res = await write('location_get', 'scratch_sql_comment', { id });
+
+    expect(res.data).toEqual({ id: Number(id), name: 'comment get' });
+
+    const excluded = await write('location_get', 'scratch_sql_comment', {
+      id: hidden,
+    });
+
+    expect(excluded.status).toBe(202);
   });
 
   describe('locations_delete', () => {

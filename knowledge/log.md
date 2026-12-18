@@ -7,6 +7,14 @@
   schema, so the plugin keys of a workspace are checked against their plugin
   concept instead of reported as missing knowledge.
 
+## 2026-12-16
+
+- [Location infoj](workspace/location/infoj.md): a `fieldfx` references the
+  location id as `%{id}`. In the built-in `location_get` template, `$1` is
+  always the id, also on a layer with a default filter (#3222).
+- [Layer filter](workspace/layer/filter.md): a SQL string `default` is inserted
+  in parentheses, so an `OR` in the string can't bypass the location id.
+
 ## 2026-12-15
 
 - [Deployment workspace check](workflows/workspace-check.md): `pnpm
