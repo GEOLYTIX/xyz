@@ -18,6 +18,7 @@
     "@spectrum-web-components/checkbox": "catalog:spectrum",
     "@spectrum-web-components/combobox": "catalog:spectrum",
     "@spectrum-web-components/field-label": "catalog:spectrum",
+    "@spectrum-web-components/icons-ui": "catalog:spectrum",
     "@spectrum-web-components/menu": "catalog:spectrum",
     "@spectrum-web-components/overlay": "catalog:spectrum",
     "@spectrum-web-components/picker": "catalog:spectrum",

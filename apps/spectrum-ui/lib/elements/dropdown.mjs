@@ -225,15 +225,20 @@ function multiSelect(params) {
     onchange=${(e) => onMenuChange(e, params)}>
     ${menuItems(params)}`;
 
+  // The offset and the menu width match the popover of an sp-picker.
   return mapp.utils.html.node`<overlay-trigger
     class="sp-dropdown-multi"
     triggered-by="click"
-    placement="bottom-start">
+    placement="bottom-start"
+    offset="0">
     <sp-action-button
       slot="trigger"
-      data-id=${params.data_id}>
+      data-id=${params.data_id}
+      onclick=${(e) => {
+        params.menu.style.minWidth = `${e.currentTarget.offsetWidth}px`;
+      }}>
       ${params.triggerLabel}
-      <span class="notranslate material-symbols-outlined sp-dropdown-chevron">expand_more</span>
+      <sp-icon-chevron100 class="sp-dropdown-chevron"></sp-icon-chevron100>
     </sp-action-button>
     <sp-popover slot="click-content" class="sp-dropdown-popover">
       ${params.menu}`;

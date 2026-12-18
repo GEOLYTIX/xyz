@@ -19,7 +19,13 @@
 
   & .sp-dropdown-label {
     display: inline-block;
-    width: calc(100cqw - 3em);
+    /* The button content width less the chevron, its margin and the whitespace before it. */
+    width: calc(
+      100cqw -
+      var(--spectrum-chevron-icon-size-100, 10px) -
+      var(--spectrum-spacing-100) -
+      0.5em
+    );
     vertical-align: middle;
     overflow: hidden;
     text-align: start;
@@ -27,8 +33,13 @@
     white-space: nowrap;
   }
 
+  /* The chevron UI icon points right; sp-picker rotates the same icon. */
   & .sp-dropdown-chevron {
-    font-size: 1.4em;
+    inline-size: var(--spectrum-chevron-icon-size-100, 10px);
+    block-size: var(--spectrum-chevron-icon-size-100, 10px);
+    margin-inline-start: var(--spectrum-spacing-100);
+    transform: rotate(90deg);
+    vertical-align: middle;
   }
 }
 
