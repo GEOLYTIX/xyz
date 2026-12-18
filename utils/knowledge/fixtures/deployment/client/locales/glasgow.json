@@ -1,0 +1,8 @@
+{
+  "name": "Glasgow",
+  "role": "glasgow",
+  "minZoom": 9,
+  "layers": {
+    "glasgow_countries": { "template": "countries" }
+  }
+}
