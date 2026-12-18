@@ -302,8 +302,10 @@ export default function listview(params) {
     // Click locations tab header.
     document.querySelector('[data-id=locations]').click();
 
-    // Hide locations tab if no gazetteer input present.
-    document.querySelector('[data-id=locations]').style.display = 'block';
+    // Show the locations tab. Removing an inline display keeps the flex layout of the sp-tab, which an inline display:block would replace.
+    document
+      .querySelector('[data-id=locations]')
+      .style.removeProperty('display');
 
     return !!location;
   }

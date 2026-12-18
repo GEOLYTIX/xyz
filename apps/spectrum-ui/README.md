@@ -45,13 +45,14 @@ The `spectrum_view` template loads [public/views/_spectrum.html](../../public/vi
 /view?template=spectrum_view
 ```
 
-The testhost serves the XYZ API but redirects only the `ui.js` bundle to source, so build the app first. The [spectrum_ui workspace](../../packages/testhost/workspaces/spectrum_ui.json) has a locale with every replaced control: multi select, pills and search dropdowns, range sliders, checkboxes, theme and hover pickers, and the searchbox.
+The testhost serves the XYZ API but redirects only the `ui.js` bundle to source, so build the app first. The [spectrum_ui workspace](../../packages/testhost/workspaces/spectrum_ui.json) has a locale with every replaced control: multi select, pills and search dropdowns, range sliders, checkboxes, theme and hover pickers, and the searchbox. The `spectrum_dataviews` locale adds the published chartjs and tabulator plugins: country and store tables and charts in the tabview, and a chart and a nearest stores table in the location views. The plugins load Chart.js and Tabulator from esm.sh, so the view needs internet access.
 
 ```bash
 pnpm build --filter=@geolytix/mapp --filter=@geolytix/mapp-spectrum-ui
 pnpm testview --workspace=packages/testhost/workspaces/spectrum_ui.json
 # http://127.0.0.1:3001/view?template=spectrum_view&locale=spectrum
 # http://127.0.0.1:3001/view?locale=spectrum   (MAPP.UI for comparison)
+# http://127.0.0.1:3001/view?template=spectrum_view&locale=spectrum_dataviews
 ```
 
 ## Findings
