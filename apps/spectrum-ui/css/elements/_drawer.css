@@ -67,7 +67,11 @@
       font-size: 1.5em;
     }
 
-    & > :not(button):not(label):not(input) {
+    /* Clicks on header content toggle the drawer. Controls, including the Spectrum elements in the header, eg. the layer display sp-switch, must receive their clicks. */
+    &
+      > :not(button):not(label):not(input):not(sp-switch):not(sp-checkbox):not(
+        sp-action-button
+      ) {
       pointer-events: none;
     }
 
