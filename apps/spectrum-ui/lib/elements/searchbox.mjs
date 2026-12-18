@@ -5,6 +5,8 @@ Exports the searchbox(component) method as mapp.ui.elements.searchbox() to creat
 
 The spectrum-ui searchbox input is an `<sp-search>` element. The element has the value property and dispatches the input and focus events of an input element.
 
+The search field is not quiet. The quiet field draws its keyboard focus indicator as a second line below its bottom border. The browser autocomplete is disabled; its suggestions would cover the results list.
+
 @module /ui/elements/searchbox
 */
 
@@ -46,7 +48,7 @@ export default function searchbox(component = {}) {
   */
   component.input = mapp.utils.html.node`
   <sp-search
-    quiet
+    autocomplete="off"
     name=${component.name}
     placeholder=${component.placeholder}
     label=${component.placeholder || 'Search'}
