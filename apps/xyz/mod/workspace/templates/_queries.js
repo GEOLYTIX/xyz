@@ -115,6 +115,7 @@ export default {
   location_get: {
     layer: true,
     render: locationGet,
+    reserve_id: true,
   },
   location_new: {
     layer: true,
