@@ -3,9 +3,9 @@
   height: 100%;
   overflow: hidden;
   position: relative;
-  background-color: var(--color-base-tertiary);
+  background-color: var(--color-base);
   display: grid;
-  grid-template-rows: 3em auto;
+  grid-template-rows: auto minmax(0, 1fr);
 
   &.disabled::after {
     content: '';
@@ -18,49 +18,42 @@
     opacity: 0.7;
   }
 
-  & > .tabs {
-    width: 100%;
-    height: inherit;
-    overflow-x: auto;
-    display: flex;
-    background-color: var(--color-base);
+  /* Margin, not padding: sp-tabs places the selection indicator from the host edge. */
+  & > sp-tabs.tabs {
+    margin: 0 var(--spectrum-spacing-300);
+    min-width: 0;
 
-    & > .tab > .header {
-      color: var(--color-primary);
-      min-width: 100px;
-      height: 100%;
-      display: flex;
-      white-space: nowrap;
-      border: solid 1px var(--color-border);
-      border-radius: 3px 15px 0 0;
-      padding: 5px;
-      justify-content: space-between;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      user-select: none;
-      cursor: pointer;
-
-      > .close_tab {
-        font-size: 12px;
-        position: relative;
-      }
-
-      button {
-        padding-right: 5px;
+    /* The tab content is slotted into an inline label in the sp-tab shadow root. */
+    & > sp-tab {
+      & > .tab-label {
+        display: inline-block;
         max-width: 250px;
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
       }
-    }
 
-    & > .tab.active > .header {
-      background-color: var(--color-base-tertiary);
-      font-weight: bold;
-    }
+      /* The colour of a location tab. */
+      & > .tab-swatch {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-inline-end: var(--spectrum-spacing-75);
+        border-radius: 50%;
+        vertical-align: middle;
+      }
 
-    & > .tab:not(.active) > .header:hover {
-      cursor: pointer;
+      & > .close_tab {
+        margin-inline-start: var(--spectrum-spacing-75);
+        vertical-align: middle;
+
+        /* The UI icon keeps its own size in the action button icon slot. */
+        & > sp-icon-cross75 {
+          inline-size: var(--spectrum-cross-icon-size-75, 8px);
+          block-size: var(--spectrum-cross-icon-size-75, 8px);
+        }
+      }
     }
   }
 

@@ -3,6 +3,8 @@
 
 The Tabview module exports the Tabview decorator method.
 
+The tabs are `<sp-tab>` elements in a quiet `<sp-tabs>` bar. A tab has a quiet close button and, for a location entry, a swatch with the location colour.
+
 @module /ui/Tabview
 */
 
@@ -13,7 +15,8 @@ A tabview object is an element to display tabs and their associated panels.
 @property {string} id
 Unique id provided as object property to be assigned as data-id to the tabview.node.
 @property {HTMLElement} node Required HTML element to hold the tabview tabs and panel elements.
-@property {HTMLElement} tabs HTML element to hold add tab elements.
+@property {HTMLElement} tabs The `<sp-tabs>` element which holds the tab elements.
+@property {Map} entries The tab entries keyed by their tab value.
 @property {HTMLElement} panel HTML element to display the panel element of the current active tab.
 @property {Function} addTab Method to add a tab to the tabview.
 */
@@ -35,8 +38,19 @@ The tabview object has an addTab() method which can be called with through the `
 export default function Tabview(tabview) {
   if (!tabview.node) return;
 
-  tabview.tabs =
-    tabview.node.appendChild(mapp.utils.html.node`<div class="tabs">`);
+  tabview.entries = new Map();
+
+  // The sp-tabs change event is fired by a click or keyboard selection of a tab.
+  tabview.tabs = tabview.node.appendChild(mapp.utils.html.node`<sp-tabs
+    class="tabs"
+    quiet
+    enable-tabs-scroll
+    label="Tabview"
+    onchange=${(e) => {
+      if (e.target !== e.currentTarget) return;
+      const entry = tabview.entries.get(e.target.selected);
+      if (entry && !entry.tab.classList.contains('active')) entry.show();
+    }}>`);
 
   tabview.panel =
     tabview.node.appendChild(mapp.utils.html.node`<div class="panel">`);
@@ -75,6 +89,7 @@ if set to true.
 @property {location} [entry.location] A location associated with the entry.
 @property {layer} [entry.layer] A layer associated with the entry.
 @property {string} [entry.label] The title to be displayed in the tab element.
+@property {string} [entry.tab_style] Inline style for the tab label. A location entry shows a swatch with the location colour instead.
 @property {HTMLElement} [entry.panel] The node element which will be displayed if the tab is active.
 @property {Boolean} [entry.disabled] A flag for enabling or disabling the tab.
 @property {Boolean} [entry.disableTabClose] A flag for hiding and disabling the close button shown on a tab.
@@ -114,37 +129,43 @@ function addTab(entry) {
 
   entry.label ??= entry.title || entry.key || 'Tab';
 
-  entry.tab_btn = mapp.utils.html.node`<button
-    onclick=${showTab}>${entry.label}`;
+  // The value identifies the tab in the sp-tabs element.
+  tabview.count = (tabview.count || 0) + 1;
+  entry.tabValue ??= `tab-${tabview.count}`;
+  tabview.entries.set(entry.tabValue, entry);
 
   const showCloseBtn = !entry.disableTabClose && !entry.hideTabClose;
 
-  const closeBtn = mapp.utils.html`<button 
-    class="notranslate material-symbols-outlined close_tab"
+  // The click must not reach the sp-tabs element, which would select the tab.
+  const closeBtn = mapp.utils.html`<sp-action-button
+    class="close_tab"
+    quiet
+    size="xs"
+    label="Close"
     onclick=${(e) => {
-      //Prevent the tab click event from firing.
       e.stopPropagation();
       return removeTab();
-    }}>close`;
+    }}>
+    <sp-icon-cross75 slot="icon"></sp-icon-cross75>`;
 
-  entry.tab = mapp.utils.html.node`<div class="tab">
-    <div 
-      class="header" 
-      style="${entry.tab_style || ''}"
-      .inert=${entry.disabled}
-      onmousedown=${(e) => {
-        //Close tab on middle click
-        if ((e.which === 2 || e.button === 4) && !entry.disableTabClose)
-          return removeTab();
-      }} 
-      onclick=${(e) => {
-        //Clicking on the header calls the buton
-        entry.tab_btn.dispatchEvent(new Event('click'));
-      }}>
-      ${entry.tab_btn}
-      ${showCloseBtn ? closeBtn : ''}`;
+  const colour = entry.location?.style?.strokeColor;
 
-  entry.disabled && entry.tab.style.setProperty('opacity', 0.3);
+  const swatch = colour
+    ? mapp.utils
+        .html`<span class="tab-swatch" style=${`background-color: ${colour}`}></span>`
+    : '';
+
+  entry.tab = mapp.utils.html.node`<sp-tab
+    class="tab"
+    value=${entry.tabValue}
+    .disabled=${!!entry.disabled}
+    onmousedown=${(e) => {
+      // Close tab on middle click
+      if (e.button === 1 && !entry.disableTabClose) return removeTab();
+    }}>
+    ${swatch}
+    <span class="tab-label" style=${(!colour && entry.tab_style) || ''}>${entry.label}</span>
+    ${showCloseBtn ? closeBtn : ''}`;
 
   entry.class ??= '';
   const panelClass = `panel ${entry.class}`;
@@ -210,6 +231,9 @@ function addTab(entry) {
     // Make the tab active by assigning class.
     entry.tab.classList.add('active');
 
+    // Move the sp-tabs selection indicator to the tab.
+    tabview.tabs.selected = entry.tabValue;
+
     // The activate event should be delayed with a timeout.
     // This prevents each tab to activate when multiple tabs are added in quick succession.
     tabview.timer && window.clearTimeout(tabview.timer);
@@ -259,7 +283,7 @@ function addTab(entry) {
 
     // Activate the sibling.
     if (sibling) {
-      return sibling.querySelector('.header').click();
+      return tabview.entries.get(sibling.value)?.show();
     }
 
     // The tab has no siblings.
