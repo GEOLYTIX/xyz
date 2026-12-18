@@ -22,9 +22,15 @@ Run it from an XYZ checkout of the release the deployment runs, so the
 composition is the one that release serves. Paths are relative to the
 directory the command was started from.
 
+The schema is built from the knowledge of this checkout. --knowledge adds the
+keys of a further bundle, eg. the plugin version folder ../xyz_plugins/v5.0.0
+or its knowledge folder, which the core knowledge does not document; it may
+be repeated.
+
 @example
 pnpm workspace:check ../deployment/client/workspace.json --env ../deployment/local.env
 pnpm workspace:check workspace.json --env local.env --roles europe,analyst+europe --json
+pnpm workspace:check workspace.json --env local.env --knowledge ../xyz_plugins/v5.0.0
 
 @requires /utils/knowledge/compose
 @requires /utils/knowledge/queries
@@ -33,7 +39,7 @@ pnpm workspace:check workspace.json --env local.env --roles europe,analyst+europ
 @module /utils/knowledge/workspace
 */
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, parseEnv } from 'node:util';
 import {
@@ -262,14 +268,24 @@ role, and run the queries of what each of them gets.
 @property {Object} [params.env] The environment; only SRC_*, LEGACY_ROLES and
 the names of the DBS_* keys are used.
 @property {Array<string>} [params.roles] The users to test, see roleUsers.
-@property {Object} [params.schema] The strict schema; built from this checkout by default.
+@property {Array<string>} [params.knowledge] Folders of further knowledge
+bundles, eg. a plugin version folder, whose keys the schema adds.
+@property {Object} [params.schema] The strict schema; built from this checkout
+and params.knowledge by default.
 @returns {Promise<Object>} { workspace, passed, findings, scopes, connections,
 roles, queries, unreached }. passed is false with an error finding, a failed
 query, or a user of params.roles who gets no locale. Without params.roles such a
 user is no failure, as a role may only be used together with another.
 */
-export async function checkWorkspace({ file, cwd, env, roles, schema }) {
-  schema ??= buildSchema(ROOT, { strict: true });
+export async function checkWorkspace({
+  file,
+  cwd,
+  env,
+  roles,
+  knowledge = [],
+  schema,
+}) {
+  schema ??= buildSchema(ROOT, { strict: true, bundles: knowledge });
   const workspace = resolve(cwd, file);
   const groups = findingGroups();
   const locales = [];
@@ -441,6 +457,7 @@ async function main() {
       env: { type: 'string' },
       cwd: { type: 'string' },
       roles: { type: 'string', multiple: true },
+      knowledge: { type: 'string', multiple: true },
       json: { type: 'boolean' },
     },
   });
@@ -448,13 +465,22 @@ async function main() {
   const base = process.env.INIT_CWD ?? process.cwd();
   if (positionals.length !== 1) {
     console.error(
-      'Usage: pnpm workspace:check <workspace.json> [--env <file>] [--cwd <dir>] [--roles <role[+role]>,...] [--json]',
+      'Usage: pnpm workspace:check <workspace.json> [--env <file>] [--cwd <dir>] [--roles <role[+role]>,...] [--knowledge <dir>]... [--json]',
     );
     process.exit(2);
   }
   const file = resolve(base, positionals[0]);
   const envFile = values.env && resolve(base, values.env);
-  for (const path of [file, envFile].filter(Boolean))
+  const knowledge = (values.knowledge ?? []).map((dir) => {
+    const path = resolve(base, dir);
+    // The knowledge folder itself, or the folder which holds it.
+    return basename(path) === 'knowledge' ? dirname(path) : path;
+  });
+  for (const path of [
+    file,
+    envFile,
+    ...knowledge.map((dir) => resolve(dir, 'knowledge')),
+  ].filter(Boolean))
     if (!existsSync(path)) {
       console.error(`Not found: ${path}`);
       process.exit(2);
@@ -464,6 +490,7 @@ async function main() {
     cwd: values.cwd ? resolve(base, values.cwd) : dirname(envFile ?? file),
     env: envFile ? parseEnv(readFileSync(envFile, 'utf8')) : {},
     roles: values.roles?.flatMap((value) => value.split(',')).filter(Boolean),
+    knowledge,
   });
   console.log(
     values.json ? JSON.stringify(report, null, 2) : formatReport(report),

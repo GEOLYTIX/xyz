@@ -102,8 +102,14 @@ const list = (value) =>
 Every valid x-xyz-keys entry with the concept which owns it. A concept which
 does not parse, and a malformed entry, are skipped; knowledge:check reports
 them, so one malformed concept does not stop the schema checks of the others.
+
+@param {string} root The folder of the knowledge bundle.
+@param {string} [base] The folder the concept paths are relative to; root by
+default. A plugin bundle is labelled relative to the xyz checkout, eg.
+../xyz_plugins/v5.0.0/knowledge/isoline.md.
+@returns {Array<Object>} The x-xyz-keys entries with their concept.
 */
-export function collectKeys(root) {
+export function collectKeys(root, base = root) {
   const keys = [];
   for (const file of markdownFiles(resolve(root, 'knowledge'))) {
     let metadata;
@@ -112,7 +118,7 @@ export function collectKeys(root) {
     } catch {
       continue;
     }
-    const concept = relative(root, file).split(sep).join('/');
+    const concept = relative(base, file).split(sep).join('/');
     for (const entry of keyEntries(metadata, () => {}))
       keys.push({ ...entry, concept });
   }
@@ -324,11 +330,39 @@ function allowNull(schema) {
 const SCHEMA_URL = 'https://github.com/GEOLYTIX/xyz/blob/main/';
 
 /**
+The keys of the bundle in root, then the keys of each further bundle, eg. a
+plugin bundle, which the bundles before it do not document. A further bundle
+adds keys; it does not change a key of the core.
+*/
+function bundleKeys(root, bundles) {
+  const keys = collectKeys(root);
+  const owned = new Set(keys.map(({ key }) => key));
+  for (const bundle of bundles)
+    for (const entry of collectKeys(bundle, root)) {
+      if (owned.has(entry.key)) continue;
+      owned.add(entry.key);
+      keys.push(entry);
+    }
+  return keys;
+}
+
+/**
+@function buildSchema
+
+@description
 The JSON Schema of a workspace generated from the concepts; strict closes
 documented objects and enforces required keys.
+
+@param {string} root The folder of the knowledge bundle, eg. the xyz checkout.
+@param {Object} [options]
+@property {boolean} [options.strict] Close documented objects and enforce required keys.
+@property {Array<string>} [options.bundles] Folders of further bundles, each
+with a knowledge folder, eg. a plugin version folder; their keys are added to
+the keys of root which they do not repeat.
+@returns {Object} The JSON Schema.
 */
-export function buildSchema(root, { strict = false } = {}) {
-  const roots = keyTree(collectKeys(root));
+export function buildSchema(root, { strict = false, bundles = [] } = {}) {
+  const roots = keyTree(bundleKeys(root, bundles));
   const names = KEY_ROOTS.filter((name) => name !== 'workspace');
   // Only a root with requirements of its own needs a partial definition.
   const partials = new Set(

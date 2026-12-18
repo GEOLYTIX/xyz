@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -485,6 +486,62 @@ describe('checkWorkspace:', () => {
   });
 });
 
+/** A plugin bundle in a temporary version folder, which documents locale.myplugin. */
+function pluginBundle() {
+  const dir = mkdtempSync(join(tmpdir(), 'xyz-plugins-'));
+  dirs.push(dir);
+  mkdirSync(join(dir, 'knowledge'));
+  writeFileSync(
+    join(dir, 'knowledge/myplugin.md'),
+    `---
+type: Plugin
+title: myplugin
+description: A plugin.
+x-xyz-keys:
+  - { key: locale.myplugin, type: boolean }
+---
+# myplugin
+`,
+  );
+  return dir;
+}
+
+describe('workspace:check with a plugin bundle:', () => {
+  const workspace = (myplugin) => ({
+    dbs: 'DEVDB',
+    locales: { uk: { name: 'UK', myplugin, layers: { a: LAYER } } },
+  });
+
+  it('reports a plugin key as undocumented without the bundle', async () => {
+    const report = await check(workspace(true));
+    expect(report.passed).toBe(false);
+    expect(report.findings).toMatchObject([
+      { rule: 'undocumented', key: 'locale.myplugin' },
+    ]);
+  });
+
+  it('validates a plugin key against the concept of the bundle', async () => {
+    const knowledge = [pluginBundle()];
+    const passed = await check(workspace(true), {
+      knowledge,
+      schema: undefined,
+    });
+    expect(passed.passed).toBe(true);
+    expect(passed.findings).toEqual([]);
+    const failed = await check(workspace('yes'), {
+      knowledge,
+      schema: undefined,
+    });
+    expect(failed.findings).toMatchObject([
+      {
+        rule: 'schema',
+        key: 'locale.myplugin',
+        concept: expect.stringMatching(/knowledge\/myplugin\.md$/),
+      },
+    ]);
+  });
+});
+
 describe('workspace:check command:', () => {
   it('runs from a checkout behind a link', () => {
     const dir = mkdtempSync(join(tmpdir(), 'xyz-workspace-'));
@@ -531,5 +588,38 @@ describe('workspace:check command:', () => {
     expect(report.findings.filter((f) => f.severity === 'error')).toHaveLength(
       3,
     );
+  });
+
+  it('adds the keys of the knowledge folder of a plugin bundle', () => {
+    const bundle = pluginBundle();
+    const dir = mkdtempSync(join(tmpdir(), 'xyz-workspace-'));
+    dirs.push(dir);
+    writeFileSync(
+      join(dir, 'workspace.json'),
+      JSON.stringify({
+        dbs: 'DEVDB',
+        locales: { uk: { name: 'UK', myplugin: true, layers: { a: LAYER } } },
+      }),
+    );
+    const run = (...args) =>
+      spawnSync(
+        process.execPath,
+        [
+          join(ROOT, 'utils/knowledge/workspace.mjs'),
+          'workspace.json',
+          ...args,
+        ],
+        { cwd: dir, encoding: 'utf8', env: { ...process.env, INIT_CWD: dir } },
+      );
+    expect(run().stdout).toContain('locale.myplugin');
+    // The version folder, or its knowledge folder.
+    for (const knowledge of [bundle, join(bundle, 'knowledge')]) {
+      const result = run('--knowledge', knowledge);
+      expect(result.stdout).not.toContain('locale.myplugin');
+      expect(result.status).toBe(0);
+    }
+    const missing = run('--knowledge', dir);
+    expect(missing.stderr).toMatch(/^Not found: /);
+    expect(missing.status).toBe(2);
   });
 });

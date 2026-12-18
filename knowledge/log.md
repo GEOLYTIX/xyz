@@ -1,5 +1,12 @@
 # Knowledge changes
 
+## 2026-12-18
+
+- [Deployment workspace check](workflows/workspace-check.md): `--knowledge`
+  adds the keys of a plugin bundle, eg. `../xyz_plugins/v5.0.0`, to the
+  schema, so the plugin keys of a workspace are checked against their plugin
+  concept instead of reported as missing knowledge.
+
 ## 2026-12-15
 
 - [Deployment workspace check](workflows/workspace-check.md): `pnpm
