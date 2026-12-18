@@ -120,9 +120,12 @@ is an own member of its method map, and rejects any other key.
 - The `default_view` sets `data-dir="{{dir}}"` on the head and loads
   `public/js/lib/mapp.js` and `ui.js`; MAPP reads `mapp.host` from it.
 - The view script requests `api/workspace/locales` and
-  `api/workspace/locale?layers=true`. MAPP requests `api/workspace/layer` for
-  a location's layer and `api/query` for features and locations. MAPP.UI adds
-  filter templates, `api/user/*` and `api/sign/cloudinary`.
+  `api/workspace/locale?layers=true`. With `shared_strings=true` strings of
+  256 or more characters which occur more than once are sent once, and each
+  occurrence is a `{ "$string": index }` reference. `$string` is a reserved key
+  in a workspace. MAPP requests `api/workspace/layer` for a location's
+  layer and `api/query` for features and locations. MAPP.UI adds filter templates,
+  `api/user/*` and `api/sign/cloudinary`.
 - The client only sends template and layer keys. SQL, `dbs` and role
   restrictions stay in the workspace on the server.
 - The bundles are build outputs; see [Monorepo](monorepo.md). For pages on

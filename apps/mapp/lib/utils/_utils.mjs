@@ -63,6 +63,7 @@ import { proj4 } from './proj4.mjs';
 import promiseAll from './promiseAll.mjs';
 import queryParams from './queryParams.mjs';
 import scriptElement from './scriptElement.mjs';
+import sharedStrings from './sharedStrings.mjs';
 import * as svgSymbols from './svgSymbols.mjs';
 import { svgTemplates } from './svgTemplates.mjs';
 import { temporal } from './temporal.mjs';
@@ -103,6 +104,7 @@ export default {
   queryParams,
   render,
   scriptElement,
+  sharedStrings,
   simpleStatistics,
   style,
   svg,

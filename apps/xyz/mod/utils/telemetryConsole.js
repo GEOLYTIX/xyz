@@ -67,6 +67,20 @@ const startTimes = new WeakMap();
 A span processor which collects the ended spans of a trace and logs the span tree once the root span ends.
 */
 export class ConsoleTraceProcessor {
+  // Most recent logged traces for the HTML report, newest first.
+  reportItems = [];
+
+  // Report write errors which have been warned about.
+  reportErrors = new Set();
+
+  // Ended spans by traceId.
+  traces = new Map();
+
+  // Whether a completed trace was logged by traceId.
+  completed = new Map();
+
+  resourceLogged = false;
+
   /**
   @param {Object} [options]
   @property {number} [options.minDuration=0] Traces whose root span is shorter than the minDuration in milliseconds are not logged.
@@ -79,20 +93,6 @@ export class ConsoleTraceProcessor {
     this.log = options.log !== false;
 
     this.html = options.html ? resolve(options.html) : undefined;
-
-    // Most recent logged traces for the HTML report, newest first.
-    this.reportItems = [];
-
-    // Report write errors which have been warned about.
-    this.reportErrors = new Set();
-
-    // Ended spans by traceId.
-    this.traces = new Map();
-
-    // Whether a completed trace was logged by traceId.
-    this.completed = new Map();
-
-    this.resourceLogged = false;
   }
 
   /**

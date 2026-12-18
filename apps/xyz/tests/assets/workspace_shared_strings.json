@@ -1,0 +1,79 @@
+{
+  "dbs": "TEST",
+  "templates": {
+    "brands": {
+      "style": {
+        "themes": {
+          "brands": {
+            "type": "categorized",
+            "field": "brand",
+            "categories": [
+              {
+                "value": "Brand 0",
+                "label": "Brand 0",
+                "style": {
+                  "icon": {
+                    "svg": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23000000%22%20d%3D%22M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204%22%2F%3E%3C%2Fsvg%3E"
+                  }
+                }
+              },
+              {
+                "value": "Brand 1",
+                "label": "Brand 1",
+                "style": {
+                  "icon": {
+                    "svg": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23000001%22%20d%3D%22M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204M1%202L3%204%22%2F%3E%3C%2Fsvg%3E"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "locale": {
+    "layers": {
+      "a": {
+        "format": "geojson",
+        "template": "brands"
+      },
+      "b": {
+        "format": "geojson",
+        "template": "brands",
+        "style": {
+          "themes": {
+            "brands": {
+              "title": "Competitors",
+              "field": "fascia"
+            }
+          }
+        }
+      },
+      "restricted": {
+        "format": "geojson",
+        "template": "brands",
+        "roles": {
+          "restricted": true
+        }
+      },
+      "other": {
+        "format": "geojson",
+        "style": {
+          "theme": {
+            "type": "categorized",
+            "field": "x",
+            "categories": [
+              {
+                "value": "y",
+                "style": {
+                  "fillColor": "#f00"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

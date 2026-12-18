@@ -7,7 +7,7 @@ With `--registry=<url>`, the script installs the packed version from that regist
 
 With `--version=<version|dist-tag>`, the script installs that published version instead of the packed version, eg. `next`. The tarball isn't required. The registry is https://registry.npmjs.org unless `--registry` is set.
 
-npm installs the `ol` peer dependency from the npm registry, the latest version in the peer range. With `--ol=<version|range>`, eg. `--ol=10.8.0`, the script installs that `ol` version. It is installed with the package in one npm install, because a second `--no-save` install would remove the package. The package test loads Openlayers from the installed `ol` package.
+npm installs the `ol` peer dependency from the npm registry, the latest version in the peer range. With `--ol=<version|range>`, eg. `--ol=10.8.0`, the script installs that `ol` version. It is installed with the package in one npm install, because a second `--no-save` install would remove the package. The packed library imports Openlayers from the installed `ol` package.
 
 @example
 pnpm --filter=@geolytix/mapp pack:install
