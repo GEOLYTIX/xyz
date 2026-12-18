@@ -3,8 +3,10 @@
 
   /* The control tabs are sp-tab elements in an sp-tabs element. */
   > sp-tabs.tabs {
-    padding: 0 var(--spectrum-spacing-300);
-    width: 100%;
+    /* Margin, not padding: sp-tabs places the selection indicator at the
+    tab's offsetLeft from the host, inside a list that already starts after
+    any host padding, so padding would shift the indicator twice. */
+    margin: 0 var(--spectrum-spacing-300);
 
     /* The tabs share the panel width. The selection indicator spans the tab. */
     > sp-tab {
