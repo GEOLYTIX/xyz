@@ -206,7 +206,7 @@ jobs:
         run: |
           cdn="https://cdn.jsdelivr.net/npm/@geolytix/mapp@$VERSION/dist"
           for i in $(seq 1 12); do
-            if curl -sf "$cdn/mapp.js" -o "$RUNNER_TEMP/mapp.js" && curl -sf "$cdn/mapp.css" -o "$RUNNER_TEMP/mapp.css"; then
+            if curl -sf "$cdn/mapp.js" -o "$RUNNER_TEMP/mapp.js" && curl -sf "$cdn/openlayers.js" -o "$RUNNER_TEMP/openlayers.js" && curl -sf "$cdn/mapp.css" -o "$RUNNER_TEMP/mapp.css"; then
               served=1
               break
             fi
@@ -217,9 +217,10 @@ jobs:
             exit 1
           fi
           cmp "$RUNNER_TEMP/mapp.js" apps/mapp/dist/mapp.js
+          cmp "$RUNNER_TEMP/openlayers.js" apps/mapp/dist/openlayers.js
           cmp "$RUNNER_TEMP/mapp.css" apps/mapp/dist/mapp.css
 
-          for file in mapp.js mapp.js.map mapp.css; do
+          for file in mapp.js mapp.js.map openlayers.js openlayers.js.map mapp.css; do
             curl -sf "https://purge.jsdelivr.net/npm/@geolytix/mapp@$DIST_TAG/dist/$file" > /dev/null \
               || echo "::warning::The jsDelivr purge of @$DIST_TAG/dist/$file failed."
           done

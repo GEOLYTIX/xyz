@@ -1,7 +1,7 @@
 ---
 type: Guide
 title: "@geolytix/mapp package"
-description: Using the MAPP library from npm or a CDN in a site that is not an XYZ view - Openlayers as a global, mapp.host, CORS_ORIGINS, cookies, CSP and version matching; use when embedding MAPP elsewhere or changing what the package ships.
+description: Using the MAPP library from npm or a CDN in a site that is not an XYZ view - Openlayers as a peer dependency or global, mapp.host, CORS_ORIGINS, cookies, CSP and version matching; use when embedding MAPP elsewhere or changing what the package ships.
 resource: ../../apps/mapp/package.json
 tags: [mapp, npm, cdn, cors, architecture]
 status: draft
@@ -10,6 +10,8 @@ sources:
     resource: ../../apps/mapp/README.md
   - id: entry
     resource: ../../apps/mapp/lib/mapp.mjs
+  - id: openlayers
+    resource: ../../apps/mapp/lib/openlayers.mjs
   - id: cors
     resource: ../../apps/xyz/mod/middleware/cors.js
   - id: env
@@ -20,6 +22,8 @@ sources:
     resource: ../../apps/mapp/lib/utils/esmImport.mjs
   - id: mapview
     resource: ../../apps/mapp/lib/mapview/_mapview.mjs
+  - id: default
+    resource: ../../public/views/_default.html
   - resource: ../../apps/xyz/tests/mod/middleware/cors.test.mjs
   - resource: ../../apps/mapp/tests-package/package.test.mjs
   - resource: ../../apps/mapp/scripts/pack.mjs
@@ -35,7 +39,8 @@ published; see [MAPP.UI](mapp-ui.md).
 
 ## What the package is
 
-- `dist/mapp.js` (ES module bundle, with sourcemap) and `dist/mapp.css`,
+- `dist/mapp.js` (ES module bundle), `dist/openlayers.js` (the `ol` imports,
+  loaded by `mapp.js` on demand), their sourcemaps, and `dist/mapp.css`,
   exported as `@geolytix/mapp` and `@geolytix/mapp/css`.[^readme]
 - The import has side effects: it parses the URL hooks and assigns the `mapp`
   global. The default export is the same object.[^entry]
@@ -44,11 +49,35 @@ published; see [MAPP.UI](mapp-ui.md).
 
 ## Openlayers
 
-`ol` is a peer dependency, but MAPP uses the `ol` **global**, not the `ol` ES
-modules. Load `ol/dist/ol.js` as a classic script before importing MAPP.
-The entry module warns when `ol` is missing or older than the version it
-expects; it does not load it.[^entry] Bundling `ol` into the package is
-caught by the size budget in [pack.mjs](../../apps/mapp/scripts/pack.mjs).
+MAPP, MAPP.UI and the plugins read Openlayers from the `ol` global. The entry
+module makes sure that it exists:[^entry]
+
+- **An `ol.js` script was loaded before MAPP.** MAPP keeps that global and
+  imports nothing. The default view loads `public/js/lib/ol.js`, which the
+  MAPP build copies from `ol/dist`, so it needs no CDN.[^default]
+- **There is no `ol` global.** MAPP imports `openlayers.js`, which imports the
+  modules of the `ol` peer dependency, and assigns them as `ol`. The namespace
+  has the shape of the `ol/dist/ol.js` global, so `ol.source[name]` lookups
+  and plugins work without changes.[^openlayers]
+
+`ol` is never bundled. In an npm site the bundler resolves it, and the site
+controls the version within the peer range. Without a bundler the page needs an
+import map for `ol/`, or the script.
+
+- The site and MAPP must share one instance. A page which loads the `ol.js`
+  script and also imports `ol` modules has two, and their features, styles and
+  layers don't work with each other.
+- MAPP waits for the modules with a top-level await. A script which imports
+  `mapp.js` can use `ol` directly. A separate module script after
+  `<script type="module" src="mapp.js">` does not wait: there, `mapp` exists
+  but `ol` may not, unless it awaits `import('…/mapp.js')` first.
+- An import map costs several hundred requests. The default view maps `ol/`
+  to `esm.sh` only as a backup, and `olScript()` last loads jsDelivr `ol.js`.
+- MAPP warns if `ol` can't be resolved, or is older than the version it
+  expects. Bundling `ol` into the package is caught by the size budget in
+  [pack.mjs](../../apps/mapp/scripts/pack.mjs).
+- `lib/openlayers.mjs` is generated. Run
+  `pnpm --filter=@geolytix/mapp openlayers` after an `ol` version change.
 
 ## The XYZ host
 
@@ -104,13 +133,17 @@ eg. maplibre-gl, h3-js, proj4. A page with a CSP must allow
 ## Tests
 
 [tests-package/package.test.mjs](../../apps/mapp/tests-package/package.test.mjs)
-installs the packed tarball, loads `ol` as a global, sets `mapp.host` to the
-testhost and renders a locale, the way an npm site does. The MAPP Package
+installs the packed tarball, imports it without an `ol` global, sets
+`mapp.host` to the testhost and renders a locale, the way an npm site does.
+[openlayers.test.mjs](../../apps/mapp/tests/openlayers.test.mjs) compares the
+imported namespace with the `ol/dist/ol.js` global. The MAPP Package
 workflow runs it on pull requests through a local Verdaccio registry.
 
 [^readme]: apps/mapp/README.md
 [^entry]: apps/mapp/lib/mapp.mjs
+[^openlayers]: apps/mapp/lib/openlayers.mjs
 [^cors]: apps/xyz/mod/middleware/cors.js
 [^env]: apps/xyz/mod/utils/processEnv.js
 [^esm]: apps/mapp/lib/utils/esmImport.mjs
 [^mapview]: apps/mapp/lib/mapview/_mapview.mjs
+[^default]: public/views/_default.html

@@ -9,6 +9,10 @@
 
 ## 2026-12-17
 
+- [@geolytix/mapp package](architecture/mapp-package.md): MAPP imports the
+  `ol` peer dependency and assigns the `ol` global if no `ol.js` script was
+  loaded before it. A page with the script keeps its instance.
+  [Custom views](views/custom-views.md) keep the script (#3208).
 - [Core views](views/core-views.md), [custom views](views/custom-views.md) and
   [XYZ API](architecture/xyz-api.md): the `shared_strings` param of
   `/api/workspace/locale` returns repeated long strings once, and
