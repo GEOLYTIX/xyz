@@ -70,8 +70,8 @@ panel through which users narrow a layer in the layer view. Both use
 - `default` is read by the XYZ API from the workspace layer, not from the
   request, and is applied to every layer query with `${filter}`. A client
   cannot change or remove it.[^query] It may be an expression object, an
-  array (`OR`), or a SQL string. A string is inserted as SQL unchanged, so it
-  must only come from the workspace.
+  array (`OR`), or a SQL string. A string is inserted as raw SQL, in
+  parentheses, so it must only come from the workspace.
 - `current` is the filter the user applied. The MAPP library sends it with
   layer queries and the API adds it to `default` with `AND`.
 
