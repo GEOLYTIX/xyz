@@ -1,0 +1,14 @@
+.user-locales {
+  ul {
+    overflow-y: auto;
+    max-height: 6em;
+
+    li {
+      display: flex;
+
+      .material-symbols-outlined {
+        font-size: 20px;
+      }
+    }
+  }
+}

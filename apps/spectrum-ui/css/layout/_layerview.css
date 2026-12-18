@@ -1,0 +1,44 @@
+.layer-group,
+.layer-view {
+  margin-top: 7px;
+  border-radius: 3px;
+
+  & > .meta {
+    padding-bottom: 5px;
+  }
+
+  /* only on drawers that use layer-view and layer-group classes */
+  /* if decided as default should be moved to drawer stylesheet */
+  &:not(.expanded) {
+    /* collapsed drawers use box shadow for readability */
+    box-shadow: var(--container-box-shadow);
+    & > *:not(.header) {
+      display: none !important;
+    }
+  }
+}
+
+.layer-group {
+  padding-left: 3px;
+  padding-right: 3px;
+  background: var(--color-base-quartenary);
+  border: none;
+
+  & > * {
+    padding-left: 4px;
+  }
+}
+
+.layer-view {
+  background: var(--color-base-secondary);
+  padding-left: 5px;
+  padding-right: 5px;
+
+  & > *:not(.header) {
+    margin-top: 5px;
+  }
+
+  h2 {
+    font-weight: normal;
+  }
+}

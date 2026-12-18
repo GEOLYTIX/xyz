@@ -1,0 +1,55 @@
+/* The ui searchbox input is an sp-search element. */
+.searchbox {
+  width: 100%;
+  overflow: visible;
+  isolation: isolate;
+
+  & > sp-search {
+    width: 100%;
+  }
+
+  & > ul {
+    display: none;
+    max-height: 500px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin-top: var(--spectrum-spacing-75);
+    padding: var(--spectrum-spacing-75) 0;
+    text-align: left;
+    border-radius: var(--spectrum-corner-radius-100);
+    background-color: var(--spectrum-gray-50);
+    box-shadow: 0 1px 4px var(--spectrum-drop-shadow-color);
+    z-index: 4;
+
+    & > li {
+      padding: var(--spectrum-spacing-75) var(--spectrum-spacing-200);
+      color: var(--color-font);
+      list-style: none;
+    }
+
+    & > li:hover {
+      background-color: var(--spectrum-gray-200);
+      cursor: pointer;
+    }
+
+    & .label {
+      padding: 0 4px;
+      margin-right: 4px;
+      border-radius: var(--spectrum-corner-radius-75);
+      color: var(--spectrum-gray-50);
+      font-size: 80%;
+      font-weight: bold;
+      background-color: var(--spectrum-accent-background-color-default);
+    }
+  }
+
+  & > ul:empty {
+    display: none !important;
+  }
+
+  & > sp-search:focus-within + ul,
+  & > ul:hover,
+  & > ul:active {
+    display: block;
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "@geolytix/mapp-spectrum-ui",
+  "private": true,
+  "type": "module",
+  "description": "Prototype port of MAPP.UI on Adobe Spectrum Web Components (#3182).",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/geolytix/xyz"
+  },
+  "scripts": {
+    "build": "vite build && pnpm css",
+    "css": "vite build --config vite.css.config.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@spectrum-web-components/action-button": "catalog:spectrum",
+    "@spectrum-web-components/button": "catalog:spectrum",
+    "@spectrum-web-components/checkbox": "catalog:spectrum",
+    "@spectrum-web-components/combobox": "catalog:spectrum",
+    "@spectrum-web-components/field-label": "catalog:spectrum",
+    "@spectrum-web-components/menu": "catalog:spectrum",
+    "@spectrum-web-components/overlay": "catalog:spectrum",
+    "@spectrum-web-components/picker": "catalog:spectrum",
+    "@spectrum-web-components/popover": "catalog:spectrum",
+    "@spectrum-web-components/search": "catalog:spectrum",
+    "@spectrum-web-components/slider": "catalog:spectrum",
+    "@spectrum-web-components/switch": "catalog:spectrum",
+    "@spectrum-web-components/tabs": "catalog:spectrum",
+    "@spectrum-web-components/tags": "catalog:spectrum",
+    "@spectrum-web-components/theme": "catalog:spectrum",
+    "@spectrum-web-components/toast": "catalog:spectrum"
+  },
+  "devDependencies": {
+    "vite": "catalog:"
+  }
+}

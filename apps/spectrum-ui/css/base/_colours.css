@@ -1,0 +1,41 @@
+:root {
+  /* begin default colour palette */
+
+  --color-primary: #003d57;
+
+  /* Backgrounds */
+  --color-base: #f2f2f2;
+  --color-base-secondary: #f7f7f7;
+  --color-base-tertiary: #fafafa;
+  /* background colour for static content readability - cuts between secondary and tertiary */
+  --color-base-quartenary: #f7f7f7;
+
+  /* Border */
+  --color-border: #dddddd;
+
+  /* Text */
+  --color-font: #3f3f3f;
+  --color-font-mid: #858585;
+  --color-font-contrast: #ffffff;
+
+  /* State */
+  --color-active: #d57120;
+  --color-hover: #939faa;
+  --color-changed: #ffffa7;
+
+  --color-info: #0b6f50;
+  --color-danger: #a21309;
+  /* end default colour palette */
+
+  /* Global Layout Properties */
+  --container-box-shadow:
+    rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px
+    1px;
+  --container-border-radius: 3px;
+  /* End of Global Layout Properties */
+}
+
+* {
+  transition: 0.2s ease-in-out;
+  transition-property: background-color;
+}

@@ -1,0 +1,47 @@
+/* The ui sliders render an sp-slider with one or two handles below the numeric inputs. */
+.sp-input-range {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+
+  & .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--spectrum-spacing-100);
+      width: 100%;
+    }
+
+    input {
+      min-width: 4em;
+      max-width: 8em;
+      padding: 2px var(--spectrum-spacing-75);
+      border: 1px solid var(--color-border);
+      border-radius: var(--container-border-radius);
+      background-color: var(--color-base-tertiary);
+      color: var(--color-font);
+      text-align: end;
+
+      &.invalid {
+        border-color: var(--color-danger);
+      }
+    }
+  }
+
+  & sp-slider {
+    width: 100%;
+    margin: 0;
+  }
+
+  & .minmax-row {
+    display: flex;
+    justify-content: space-between;
+    color: var(--color-font-mid);
+    font-size: var(--spectrum-font-size-75);
+  }
+}

@@ -9,6 +9,10 @@ export default {
   login_view: {
     en: 'file:/public/views/_login.html',
   },
+  // Prototype view of the MAPP.UI port on Spectrum Web Components (#3182).
+  spectrum_view: {
+    en: 'file:/public/views/_spectrum.html',
+  },
   password_reset_view: {
     en: 'file:/public/views/_login.html',
   },
