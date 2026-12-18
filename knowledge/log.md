@@ -1,5 +1,12 @@
 # Knowledge changes
 
+## 2026-12-17
+
+- [Theme categories](workspace/layer/style/theme-categories.md): categorized
+  themes match categories from an index. The `value` or `field` of a category
+  must not be changed in place after the first render. A number `value` does not
+  match a text feature value.
+
 ## 2026-12-16
 
 - [Location infoj](workspace/location/infoj.md): a `fieldfx` references the
