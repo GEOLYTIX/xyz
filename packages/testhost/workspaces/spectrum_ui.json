@@ -28,6 +28,9 @@
     },
     "spectrum_nearest_stores": {
       "template": "SELECT s.retailer, s.store_name, round(ST_DistanceSphere(s.geom_p_4326, o.geom_p_4326)) AS metres FROM ${table} s, (SELECT geom_p_4326 FROM ${table} WHERE id = %{id}) o WHERE s.id <> %{id} ORDER BY s.geom_p_4326 <-> o.geom_p_4326 LIMIT 10"
+    },
+    "spectrum_subregion_table": {
+      "template": "SELECT name, iso_a3, pop_est FROM ${table} WHERE subregion = (SELECT subregion FROM ${table} WHERE id = %{id}) ORDER BY pop_est DESC"
     }
   },
   "locales": {
@@ -308,10 +311,25 @@
                   }
                 }
               }
+            },
+            "cluster": {
+              "icon": {
+                "type": "dot",
+                "fillColor": "#13336B"
+              },
+              "clusterScale": 1,
+              "logScale": true
             }
+          },
+          "cluster": {
+            "distance": 30,
+            "maxDistance": 100,
+            "label": "store_name",
+            "panel": true
           }
         }
-      }
+      },
+      "plugins": ["https://geolytix.github.io/mapp/plugins/cluster_panel.js"]
     },
     "spectrum_dataviews": {
       "name": "Spectrum UI dataviews",
@@ -421,6 +439,41 @@
                 "options": {
                   "aspectRatio": 1.4
                 }
+              }
+            },
+            {
+              "type": "dataview",
+              "title": "Subregion countries",
+              "label": "Subregion countries in the tabview",
+              "target": "tabview",
+              "display": true,
+              "query": "spectrum_subregion_table",
+              "queryparams": {
+                "table": true,
+                "id": true
+              },
+              "table": {
+                "layout": "fitColumns",
+                "columns": [
+                  {
+                    "field": "name",
+                    "title": "Name"
+                  },
+                  {
+                    "field": "iso_a3",
+                    "title": "ISO A3",
+                    "width": 80
+                  },
+                  {
+                    "field": "pop_est",
+                    "title": "Population",
+                    "hozAlign": "right",
+                    "formatter": "money",
+                    "formatterParams": {
+                      "precision": 0
+                    }
+                  }
+                ]
               }
             }
           ],
@@ -703,6 +756,14 @@
                   }
                 }
               }
+            },
+            "cluster": {
+              "icon": {
+                "type": "dot",
+                "fillColor": "#13336B"
+              },
+              "clusterScale": 1,
+              "logScale": true
             }
           },
           "dataviews": {
@@ -778,12 +839,19 @@
                 }
               }
             }
+          },
+          "cluster": {
+            "distance": 30,
+            "maxDistance": 100,
+            "label": "store_name",
+            "panel": true
           }
         }
       },
       "plugins": [
         "https://geolytix.github.io/mapp/plugins/chartjs.js",
-        "https://geolytix.github.io/mapp/plugins/tabulator.js"
+        "https://geolytix.github.io/mapp/plugins/tabulator.js",
+        "https://geolytix.github.io/mapp/plugins/cluster_panel.js"
       ]
     }
   }
