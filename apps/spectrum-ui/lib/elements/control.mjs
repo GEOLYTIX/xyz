@@ -23,7 +23,6 @@ export default function control(params) {
   params.tabs = mapp.utils.html.node`<sp-tabs
     class="tabs"
     quiet
-    size="l"
     label="Controls">`;
   params.target.append(params.tabs);
 

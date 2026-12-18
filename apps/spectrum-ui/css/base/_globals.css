@@ -48,6 +48,29 @@ The :where() keeps the specificity of the universal selector.
   font-size: inherit;
 }
 
+/* The Spectrum elements keep the border-box sizing of the reset. */
+:where(
+    sp-action-button,
+    sp-button,
+    sp-checkbox,
+    sp-combobox,
+    sp-menu,
+    sp-menu-item,
+    sp-picker,
+    sp-popover,
+    sp-search,
+    sp-slider,
+    sp-slider-handle,
+    sp-switch,
+    sp-tab,
+    sp-tabs,
+    sp-tag,
+    sp-tags,
+    sp-toast
+  ) {
+  box-sizing: border-box;
+}
+
 a {
   text-decoration: none;
   font-weight: bold;

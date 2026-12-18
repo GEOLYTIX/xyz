@@ -3,13 +3,14 @@
 
   /* The control tabs are sp-tab elements in an sp-tabs element. */
   > sp-tabs.tabs {
-    padding: var(--spectrum-spacing-100) var(--spectrum-spacing-300) 0;
+    padding: 0 var(--spectrum-spacing-300);
     width: 100%;
 
     /* The tabs share the panel width. The selection indicator spans the tab. */
     > sp-tab {
       flex: 1;
       display: flex;
+      align-items: center;
       justify-content: center;
 
       > .material-symbols-outlined {

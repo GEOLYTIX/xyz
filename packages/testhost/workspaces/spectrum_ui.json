@@ -2,22 +2,57 @@
   "dbs": "DEVDB",
   "locale": {
     "layers": {
-      "osm": { "template": "osm" }
+      "osm": {
+        "template": "osm"
+      }
     }
   },
   "templates": {
-    "osm": { "src": "file:packages/testhost/workspaces/templates/osm.json" }
+    "osm": {
+      "src": "file:packages/testhost/workspaces/templates/osm.json"
+    }
   },
   "locales": {
     "spectrum": {
       "name": "Spectrum UI",
-      "view": { "lat": 50, "lng": 10, "z": 3 },
+      "view": {
+        "lat": 50,
+        "lng": 10,
+        "z": 3
+      },
       "gazetteer": {
-        "provider": "",
-        "placeholder": "Coordinates, eg. 51.5,-0.1"
+        "placeholder": "Search countries, stores, towns or postcodes",
+        "limit": 5,
+        "datasets": [
+          {
+            "title": "Country",
+            "layer": "countries",
+            "qterm": "name",
+            "leading_wildcard": true
+          },
+          {
+            "title": "Store",
+            "layer": "retail_points",
+            "qterm": "store_name",
+            "leading_wildcard": true
+          },
+          {
+            "title": "Town",
+            "layer": "retail_points",
+            "qterm": "town",
+            "label": "town"
+          },
+          {
+            "title": "Postcode",
+            "layer": "retail_points",
+            "qterm": "postcode"
+          }
+        ]
       },
       "layers": {
-        "osm": { "template": "osm" },
+        "osm": {
+          "template": "osm"
+        },
         "countries": {
           "name": "Countries",
           "display": true,
@@ -28,22 +63,36 @@
           "qID": "id",
           "meta": "Natural Earth countries for the Spectrum UI prototype (#3182).",
           "infoj": [
-            { "type": "key" },
+            {
+              "type": "key"
+            },
             {
               "title": "Name",
               "field": "name",
-              "filter": { "type": "in", "dropdown_search": true }
+              "filter": {
+                "type": "in",
+                "dropdown_search": true
+              }
             },
-            { "title": "ISO A3", "field": "iso_a3" },
+            {
+              "title": "ISO A3",
+              "field": "iso_a3"
+            },
             {
               "title": "Continent",
               "field": "continent",
-              "filter": { "type": "in", "dropdown": true }
+              "filter": {
+                "type": "in",
+                "dropdown": true
+              }
             },
             {
               "title": "Subregion",
               "field": "subregion",
-              "filter": { "type": "in", "dropdown_pills": true }
+              "filter": {
+                "type": "in",
+                "dropdown_pills": true
+              }
             },
             {
               "title": "Population",
@@ -60,15 +109,30 @@
           ],
           "filter": {
             "current": {
-              "continent": { "in": ["Europe", "Africa"] },
-              "pop_est": { "gte": 1000000, "lte": 200000000 }
+              "continent": {
+                "in": ["Europe", "Africa"]
+              },
+              "pop_est": {
+                "gte": 1000000,
+                "lte": 200000000
+              }
             }
           },
           "style": {
-            "default": { "strokeColor": "#333", "fillColor": "#9996" },
+            "default": {
+              "strokeColor": "#333",
+              "fillColor": "#9996"
+            },
             "hovers": {
-              "name": { "title": "Name", "field": "name", "display": true },
-              "continent": { "title": "Continent", "field": "continent" }
+              "name": {
+                "title": "Name",
+                "field": "name",
+                "display": true
+              },
+              "continent": {
+                "title": "Continent",
+                "field": "continent"
+              }
             },
             "themes": {
               "continent": {
@@ -76,12 +140,24 @@
                 "type": "categorized",
                 "field": "continent",
                 "cat": {
-                  "Europe": { "fillColor": "#4363d8" },
-                  "Africa": { "fillColor": "#f58231" },
-                  "Asia": { "fillColor": "#3cb44b" },
-                  "North America": { "fillColor": "#911eb4" },
-                  "South America": { "fillColor": "#f032e6" },
-                  "Oceania": { "fillColor": "#42d4f4" }
+                  "Europe": {
+                    "fillColor": "#4363d8"
+                  },
+                  "Africa": {
+                    "fillColor": "#f58231"
+                  },
+                  "Asia": {
+                    "fillColor": "#3cb44b"
+                  },
+                  "North America": {
+                    "fillColor": "#911eb4"
+                  },
+                  "South America": {
+                    "fillColor": "#f032e6"
+                  },
+                  "Oceania": {
+                    "fillColor": "#42d4f4"
+                  }
                 }
               },
               "mapcolor": {
@@ -89,13 +165,27 @@
                 "type": "categorized",
                 "field": "mapcolor7",
                 "cat": {
-                  "1": { "fillColor": "#e6194b" },
-                  "2": { "fillColor": "#3cb44b" },
-                  "3": { "fillColor": "#ffe119" },
-                  "4": { "fillColor": "#4363d8" },
-                  "5": { "fillColor": "#f58231" },
-                  "6": { "fillColor": "#911eb4" },
-                  "7": { "fillColor": "#46f0f0" }
+                  "1": {
+                    "fillColor": "#e6194b"
+                  },
+                  "2": {
+                    "fillColor": "#3cb44b"
+                  },
+                  "3": {
+                    "fillColor": "#ffe119"
+                  },
+                  "4": {
+                    "fillColor": "#4363d8"
+                  },
+                  "5": {
+                    "fillColor": "#f58231"
+                  },
+                  "6": {
+                    "fillColor": "#911eb4"
+                  },
+                  "7": {
+                    "fillColor": "#46f0f0"
+                  }
                 }
               }
             }
@@ -109,27 +199,43 @@
           "geom": "geom_p_4326",
           "srid": "4326",
           "qID": "id",
-          "params": { "viewport": true },
+          "params": {
+            "viewport": true
+          },
           "infoj": [
-            { "type": "key" },
+            {
+              "type": "key"
+            },
             {
               "title": "Retailer",
               "field": "retailer",
               "inline": true,
-              "filter": { "type": "in", "dropdown_pills": true }
+              "filter": {
+                "type": "in",
+                "dropdown_pills": true
+              }
             },
             {
               "title": "Fascia",
               "field": "fascia",
               "inline": true,
-              "filter": { "type": "in", "searchbox": true }
+              "filter": {
+                "type": "in",
+                "searchbox": true
+              }
             },
-            { "title": "Name", "field": "store_name", "inline": true },
+            {
+              "title": "Name",
+              "field": "store_name",
+              "inline": true
+            },
             {
               "title": "Size Band",
               "field": "size_band",
               "inline": true,
-              "filter": { "type": "in" }
+              "filter": {
+                "type": "in"
+              }
             },
             {
               "title": "Open Date",
@@ -141,21 +247,47 @@
             }
           ],
           "style": {
-            "default": { "icon": { "type": "dot", "fillColor": "#13336B" } },
+            "default": {
+              "icon": {
+                "type": "dot",
+                "fillColor": "#13336B"
+              }
+            },
             "theme": {
               "title": "Retailer",
               "type": "categorized",
               "field": "retailer",
               "cat": {
-                "Aldi": { "icon": { "type": "dot", "fillColor": "#00005F" } },
-                "Lidl": { "icon": { "type": "dot", "fillColor": "#FFF000" } },
+                "Aldi": {
+                  "icon": {
+                    "type": "dot",
+                    "fillColor": "#00005F"
+                  }
+                },
+                "Lidl": {
+                  "icon": {
+                    "type": "dot",
+                    "fillColor": "#FFF000"
+                  }
+                },
                 "Sainsburys": {
                   "label": "Sainsbury's",
-                  "icon": { "type": "dot", "fillColor": "#F06C00" }
+                  "icon": {
+                    "type": "dot",
+                    "fillColor": "#F06C00"
+                  }
                 },
-                "Tesco": { "icon": { "type": "dot", "fillColor": "#00539F" } },
+                "Tesco": {
+                  "icon": {
+                    "type": "dot",
+                    "fillColor": "#00539F"
+                  }
+                },
                 "Waitrose": {
-                  "icon": { "type": "dot", "fillColor": "#7F9C3B" }
+                  "icon": {
+                    "type": "dot",
+                    "fillColor": "#7F9C3B"
+                  }
                 }
               }
             }
