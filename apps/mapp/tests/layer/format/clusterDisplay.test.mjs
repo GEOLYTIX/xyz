@@ -1,7 +1,7 @@
 /**
 Tests the map display of a browser clustered layer against its style.
 
-The layer configuration is the JSON example of the [Layer cluster](../../../../../knowledge/workspace/layer/cluster.md) knowledge concept, so the concept's guidance on the cluster distance and the cluster style is checked with the render. The example's cluster and style replace those of the grocery retail_points layer, which queries the same devdb table.
+The layer configuration is the JSON example of the [Layer cluster](../../../../../knowledge/workspace/layer/cluster.md) knowledge concept, so the concept's guidance on the cluster distance and the cluster style is checked with the render. The example's cluster, style and infoj replace those of the grocery retail_points layer, which queries the same devdb table.
 */
 import { describe, expect, it } from 'vitest';
 import concept from '../../../../../knowledge/workspace/layer/cluster.md?raw';
@@ -18,7 +18,7 @@ const example = JSON.parse(
 ).locale.layers.retail_points;
 
 /**
-Renders the grocery retail_points layer with the cluster and style of the concept example, at a zoom level of the grocery view, with the highlight interaction.
+Renders the grocery retail_points layer with the cluster, style and infoj of the concept example, at a zoom level of the grocery view, with the highlight interaction.
 
 @param {number} z The zoom level.
 @param {Object} [cluster] Cluster keys which override the example.
@@ -32,6 +32,9 @@ async function render(z, cluster = {}, style = {}) {
   layer.cluster = { ...structuredClone(example.cluster), ...cluster };
   layer.style = { ...structuredClone(example.style), ...style };
 
+  // A cluster of a layer without infoj lists no locations.
+  layer.infoj = structuredClone(example.infoj);
+
   const mapview = await createMapview(locale, { ...locale.view, z });
 
   await addLayers(mapview);
@@ -42,7 +45,7 @@ async function render(z, cluster = {}, style = {}) {
 }
 
 /**
-Returns the cluster features with their map pixel, rendered icon scale and the features the highlight interaction finds at that pixel.
+Returns the cluster features with their map pixel, rendered icon scale and radius, and the features the highlight interaction finds at that pixel.
 */
 function clusters({ mapview, layer }) {
   const resolution = mapview.Map.getView().getResolution();
@@ -54,11 +57,15 @@ function clusters({ mapview, layer }) {
       feature.getGeometry().getCoordinates(),
     );
 
+    const image = [style(feature, resolution)].flat()[0].getImage();
+
     return {
       feature,
       size: feature.get('features').length,
       pixel,
-      scale: [style(feature, resolution)].flat()[0].getImage().getScale(),
+      scale: image.getScale(),
+      // Half the rendered icon, the image size by its scale.
+      radius: (Math.max(...image.getSize()) * image.getScale()) / 2,
       // The highlight interaction finds the features in its hit tolerance.
       hits: mapview.Map.getFeaturesAtPixel(pixel, {
         hitTolerance: mapview.interaction.hitTolerance,
@@ -72,6 +79,20 @@ function clusters({ mapview, layer }) {
 function ambiguous(list) {
   return list.filter(
     ({ feature, hits }) => hits.length !== 1 || hits[0] !== feature,
+  );
+}
+
+/** The pairs of clusters whose rendered icons overlap. */
+function overlapping(list) {
+  return list.flatMap((a, i) =>
+    list
+      .slice(i + 1)
+      .filter(
+        (b) =>
+          Math.hypot(a.pixel[0] - b.pixel[0], a.pixel[1] - b.pixel[1]) <
+          a.radius + b.radius,
+      )
+      .map((b) => [a, b]),
   );
 }
 
@@ -98,17 +119,34 @@ describe('vector cluster display', () => {
     expect(example.style.default.icon.scale ?? 1).toBe(1);
   });
 
-  it.each([8, 10, 13])(
-    'selects every cluster at its pixel on zoom %i',
+  // Openlayers draws a cluster at the centre of its features, so two dense clusters can drift into each other. No distance prevents it.
+  it.each([8, 9, 10, 11, 12, 13])(
+    'selects every cluster at its pixel unless its icon overlaps on zoom %i',
     async (z) => {
-      const view = await render(z);
-
-      const list = clusters(view);
+      const list = clusters(await render(z));
 
       expect(list.length).toBeGreaterThan(50);
-      expect(ambiguous(list)).toEqual([]);
+
+      const pairs = overlapping(list);
+
+      expect(pairs.length).toBeLessThanOrEqual(list.length / 20);
+
+      // A cluster only shares its pixel with another if their icons overlap.
+      const overlaps = new Set(pairs.flat().map(({ feature }) => feature));
+
+      ambiguous(list).forEach(({ feature }) => {
+        expect(overlaps.has(feature)).toBe(true);
+      });
     },
   );
+
+  it('draws overlapping icons which share their pixel on zoom 9', async () => {
+    const list = clusters(await render(9));
+
+    // The concept says icons can overlap, so the distance does not guarantee a selection.
+    expect(overlapping(list).length).toBeGreaterThan(0);
+    expect(ambiguous(list).length).toBeGreaterThan(0);
+  });
 
   it('does not keep clusters the distance apart', async () => {
     const view = await render(13, { distance: 25 });

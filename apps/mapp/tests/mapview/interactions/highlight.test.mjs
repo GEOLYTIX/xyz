@@ -513,12 +513,12 @@ describe('mapview interactions highlight', () => {
     /**
     Creates the smoke mapview with the default getFeature method of the highlight interaction.
     */
-    async function smoke() {
+    async function smoke(params) {
       const locale = await getLocale('smoke');
 
       const view = await createMapview(locale, { lat: 51.5, lng: -0.1, z: 10 });
 
-      view.interactions.highlight();
+      view.interactions.highlight(params);
 
       return view;
     }
@@ -642,6 +642,38 @@ describe('mapview interactions highlight', () => {
 
       expect(view.popup()).toBeFalsy();
       expect(nnearest).not.toHaveBeenCalled();
+      expect(get).not.toHaveBeenCalled();
+    });
+
+    // location.get() calls the getLocation method of the interaction before it requires an infoj.
+    it('gets a feature of a layer without an infoj for a getLocation method', async () => {
+      const view = await smoke({ getLocation: vi.fn() });
+
+      const get = vi.spyOn(mapp.location, 'get').mockImplementation(() => {});
+
+      const layer = { table: 'example.locations' };
+
+      view.interaction.getFeature({
+        F: new ol.Feature({ id: 2 }),
+        id: 2,
+        layer,
+      });
+
+      expect(get).toHaveBeenCalledWith({
+        id: 2,
+        layer,
+        table: 'example.locations',
+      });
+
+      get.mockClear();
+
+      // selectable false still opts out.
+      view.interaction.getFeature({
+        F: new ol.Feature({ id: 2 }),
+        id: 2,
+        layer: { ...layer, selectable: false },
+      });
+
       expect(get).not.toHaveBeenCalled();
     });
 

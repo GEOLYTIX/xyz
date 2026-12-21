@@ -76,8 +76,8 @@ MAPP library decorates the layer when it is added to a mapview.[^decorate]
 
 The highlight interaction highlights the features of every layer with a
 `qID`, which vector formats need to load. A click selects a feature only if
-the layer has `infoj`: without it the cursor stays, and neither a location
-nor a cluster popup or nearest locations list is opened.[^highlight]
+the layer has `infoj` or the interaction a `getLocation` method; otherwise
+no location, cluster popup or nearest locations list opens.[^highlight]
 `selectable: false` also skips hover, highlight style and the long click
 list. A [layer entry](../location/entry-types.md) sets it to show a clone of
 a locale layer with `infoj` as context only.
