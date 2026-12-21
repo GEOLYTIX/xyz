@@ -25,6 +25,11 @@
   - [Layer features](workspace/layer/features.md): `featureLocation`.
     [Layer display](workspace/layer/display.md): `viewConfig.drawer` and the
     legacy `drawer`, `popout`, `zoomBtn` and `classList`.
+  - [Layer features](workspace/layer/features.md): a layer entry sets
+    `featureSet` or `featureLookup` to `true` to take them from its data; the
+    entry refs to the layer keys had rejected the boolean.
+  - [View](workspace/locale/view.md): `extent.east` and `extent.west` may pass
+    ±180 to cross the antimeridian; the mask does not cut out that part.
 - [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
   required by the strict schema, also in a `dataview` entry. Selecting it by a
   `table` or `chart` object is a legacy fallback; the objects hold the options

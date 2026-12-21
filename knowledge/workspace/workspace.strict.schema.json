@@ -351,8 +351,9 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/locale/view.md",
-              "minimum": -180,
-              "maximum": 180,
+              "description": "Beyond 180 to cross the antimeridian eastward.",
+              "minimum": -360,
+              "maximum": 360,
               "default": 180
             },
             "mask": {
@@ -389,8 +390,9 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/locale/view.md",
-              "minimum": -180,
-              "maximum": 180,
+              "description": "Below -180 to cross the antimeridian westward.",
+              "minimum": -360,
+              "maximum": 360,
               "default": -180
             }
           },
@@ -1980,18 +1982,25 @@
           ]
         },
         "featureLookup": {
-          "type": [
-            "array",
-            "null"
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "x-xyz-concept": "knowledge/workspace/layer/features.md",
+                "description": "The properties of a feature.",
+                "x-xyz-open": true
+              }
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "items": {
-            "type": "object",
-            "x-xyz-concept": "knowledge/workspace/layer/features.md",
-            "description": "The properties of a feature.",
-            "x-xyz-open": true
-          },
           "x-xyz-concept": "knowledge/workspace/layer/features.md",
-          "description": "Objects whose ID property matches a feature ID; only matched features display, with the object's properties."
+          "description": "Objects whose ID property matches a feature ID; only matched features display, with the object's properties. On a layer entry, true takes the objects from the entry data."
         },
         "featureLookupId": {
           "type": [
@@ -2006,12 +2015,19 @@
           ]
         },
         "featureSet": {
-          "type": [
-            "array",
-            "null"
+          "anyOf": [
+            {
+              "type": "array"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
           ],
           "x-xyz-concept": "knowledge/workspace/layer/features.md",
-          "description": "Feature IDs to display; other features are not styled. An empty array displays all."
+          "description": "Feature IDs to display; other features are not styled. An empty array displays all. On a layer entry, true takes the IDs from the entry data."
         },
         "features": {
           "type": [

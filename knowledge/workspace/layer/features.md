@@ -11,11 +11,11 @@ x-xyz-keys:
     formats: [wkt, geojson, cluster, vector]
     description: Inline features, parsed with layer.featureFormat. A layer with features requests no data.
   - key: layer.featureSet
-    type: array
-    description: Feature IDs to display; other features are not styled. An empty array displays all.
+    type: [array, boolean]
+    description: Feature IDs to display; other features are not styled. An empty array displays all. On a layer entry, true takes the IDs from the entry data.
   - key: layer.featureLookup
-    type: array
-    description: Objects whose ID property matches a feature ID; only matched features display, with the object's properties.
+    type: [array, boolean]
+    description: Objects whose ID property matches a feature ID; only matched features display, with the object's properties. On a layer entry, true takes the objects from the entry data.
   - { key: "layer.featureLookup[]", type: object, open: true, description: The properties of a feature. }
   - key: layer.featureLookupId
     type: string
@@ -69,8 +69,12 @@ the ID must also be in `properties`. The MAPP library removes `edit` from the
 infoj entries.[^get]
 
 The zoom to extent button of a layer with a featureSet or featureLookup
-queries the extent of those IDs only.[^decorate] Location layer entries set
-featureSet and featureLookup from the location's data at runtime.
+queries the extent of those IDs only.[^decorate]
+
+**On a layer entry** of a location, `featureSet` or `featureLookup` is
+usually `true`. The entry then sets the array from its `data`, which comes
+from the entry `field` or its `query`. Without a query or data the entry is
+disabled.[^entry] On a layer, `true` is not read.
 
 ## Pitfalls
 
@@ -126,3 +130,4 @@ The devdb locations restricted to two IDs, and an inline GeoJSON point.
 [^mvt]: layer/format/mvt.mjs wktTileUrlFunction
 [^decorate]: decorate.mjs getExtent
 [^get]: location/get.mjs getFeatureResponse; decorate.mjs
+[^entry]: ui/locations/entries/layer.mjs checkData and featureData

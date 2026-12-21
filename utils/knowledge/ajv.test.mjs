@@ -315,6 +315,35 @@ const CASES = [
     strict: true,
   },
   {
+    name: 'a layer entry takes featureSet and featureLookup from its data',
+    workspace: {
+      locale: {
+        layers: {
+          a: {
+            ...LAYER,
+            infoj: [
+              { type: 'layer', layer: 'b', query: 'q', featureSet: true },
+              { type: 'layer', layer: 'c', field: 'f', featureLookup: true },
+            ],
+          },
+        },
+      },
+    },
+    open: true,
+    strict: true,
+  },
+  {
+    name: 'an extent across the antimeridian',
+    workspace: {
+      locale: {
+        extent: { north: -34, south: -47.5, west: 166.4, east: 184.6 },
+        layers: { a: LAYER },
+      },
+    },
+    open: true,
+    strict: true,
+  },
+  {
     name: 'an enum and a type union',
     workspace: {
       locale: { layers: { a: { ...LAYER, srid: 1.5, display: 'yes' } } },
