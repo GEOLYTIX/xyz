@@ -85,6 +85,9 @@ an error and is skipped.[^entries]
   keys to it, so the location can show related features, eg. a catchment.
   Its data comes from the entry value, `data`, or its `query`. The legacy
   types `mvt_clone` and `vector_layer` are mapped to `layer` with a warning.
+  The clone keeps the `qID` and `cluster` of the locale layer, so its
+  features are selectable; `"selectable": false` on the entry shows them as
+  context only, see [layer display](../layer/display.md#selecting-features).
 - `query_button` runs `query` and then reloads the `dependents` fields of the
   location; see [editing](editing.md).
 - Aliases share one method: `datetime` → `date`, `html` → `textarea`,

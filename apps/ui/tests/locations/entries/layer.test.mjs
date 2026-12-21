@@ -69,6 +69,20 @@ describe('ui/locations/entries/layer', () => {
     expect(mapLayers(mapview)).not.toContain(entry.L);
   });
 
+  it('makes the cluster layer clone non-selectable with selectable false', async () => {
+    const { entry, layer, mapview } = await layerEntry({ selectable: false });
+
+    // The clone keeps the qID and cluster of the locale layer.
+    expect(entry.qID).toBe(layer.qID);
+    expect(entry.cluster.distance).toBe(layer.cluster.distance);
+    expect(entry.selectable).toBe(false);
+
+    mapview.interactions.highlight({ getFeature: vi.fn() });
+
+    expect(mapview.interaction.layerFilter(entry.L)).toBe(false);
+    expect(mapview.interaction.layerFilter(layer.L)).toBe(true);
+  });
+
   it('assigns the zIndex of the location layer', async () => {
     const lidl = await lidlLocation();
 

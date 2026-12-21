@@ -112,6 +112,30 @@ describe('workspace keys:', () => {
         '  - { key: layer.z, type: number, minimum: 2, maximum: 1 }',
         /minimum exceeds maximum/,
       ],
+      [
+        '  - { key: layer.z, type: number, recommended: 10 }',
+        /recommended must be a mapping/,
+      ],
+      [
+        '  - { key: layer.z, type: number, recommended: { min: 10 } }',
+        /recommended must be a mapping/,
+      ],
+      [
+        '  - { key: layer.z, type: string, recommended: { minimum: 10 } }',
+        /recommended needs type number/,
+      ],
+      [
+        '  - { key: layer.z, type: number, recommended: { minimum: "10" } }',
+        /recommended minimum and maximum must be numbers/,
+      ],
+      [
+        '  - { key: layer.z, type: number, recommended: { minimum: 2, maximum: 1 } }',
+        /recommended minimum exceeds maximum/,
+      ],
+      [
+        '  - { key: layer.z, type: number, minimum: 1, recommended: { minimum: 0 } }',
+        /recommended must be within minimum and maximum/,
+      ],
       ['  - { key: layer.z, type: object, open: 1 }', /open must be true/],
       ['  - { key: layer.z, type: string, open: true }', /open needs type/],
       [

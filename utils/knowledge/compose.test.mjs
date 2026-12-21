@@ -3,7 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkComposed, composeFile, validateComposed } from './compose.mjs';
+import {
+  checkComposed,
+  composeFile,
+  localeFindings,
+  validateComposed,
+} from './compose.mjs';
 import { buildSchema, validateWorkspace } from './schema.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -258,6 +263,49 @@ describe('validateComposed with template shapes:', () => {
         'locales.uk.layers.a.style.default.icon.svg: deprecated; use style.icon.url',
       ],
     });
+  });
+
+  it('warns on a cluster distance below the recommended minimum', async () => {
+    const result = await composed(LAYER, {
+      template: 'base',
+      cluster: { distance: 5 },
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([
+      'locales.uk.layers.a.cluster.distance: 5 is below the recommended minimum 10',
+    ]);
+    // The minimum is the recommendation, not the icon size the concept advises.
+    expect(
+      await composed(LAYER, { template: 'base', cluster: { distance: 10 } }),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('names the rule and concept of a recommended range finding', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xyz-compose-'));
+    dirs.push(dir);
+    writeFileSync(
+      join(dir, 'workspace.json'),
+      JSON.stringify({
+        locales: {
+          uk: { layers: { a: { ...LAYER, cluster: { distance: 5 } } } },
+        },
+      }),
+    );
+    const { locales } = await composeFile('workspace.json', dir);
+    expect(
+      localeFindings(STRICT, locales[0]).filter(
+        ({ rule }) => rule === 'recommended',
+      ),
+    ).toEqual([
+      {
+        severity: 'warning',
+        rule: 'recommended',
+        path: 'locales.uk.layers.a.cluster.distance',
+        key: 'layer.cluster.distance',
+        message: '5 is below the recommended minimum 10',
+        concept: 'knowledge/workspace/layer/cluster.md',
+      },
+    ]);
   });
 
   it('passes database clustering on a wkt layer', async () => {

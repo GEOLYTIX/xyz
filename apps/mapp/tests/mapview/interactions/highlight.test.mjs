@@ -98,6 +98,29 @@ describe('mapview interactions highlight', () => {
     expect(view.interaction.layerFilter(new ol.layer.Vector())).toBe(false);
   });
 
+  it('filters out a layer with selectable false', async () => {
+    const view = await mapview();
+
+    const layer = view.layers.retail_points;
+
+    layer.selectable = false;
+
+    // The cluster layer has a qID and infoj but is not selectable.
+    expect(view.interaction.layerFilter(layer.L)).toBe(false);
+
+    const [{ pixel }] = clusters(view);
+
+    pointerEvent(view, 'pointermove', pixel);
+
+    expect(view.interaction.current).toBeUndefined();
+    expect(layer.highlight).toBeUndefined();
+    expect(target(view).style.cursor).not.toBe('pointer');
+
+    pointerClick(view, pixel);
+
+    expect(view.interaction.getFeature).not.toHaveBeenCalled();
+  });
+
   describe('pointermove', () => {
     it('highlights the feature at the pixel', async () => {
       const view = await mapview();
@@ -490,12 +513,12 @@ describe('mapview interactions highlight', () => {
     /**
     Creates the smoke mapview with the default getFeature method of the highlight interaction.
     */
-    async function smoke() {
+    async function smoke(params) {
       const locale = await getLocale('smoke');
 
       const view = await createMapview(locale, { lat: 51.5, lng: -0.1, z: 10 });
 
-      view.interactions.highlight();
+      view.interactions.highlight(params);
 
       return view;
     }
@@ -505,7 +528,7 @@ describe('mapview interactions highlight', () => {
 
       const get = vi.spyOn(mapp.location, 'get').mockImplementation(() => {});
 
-      const layer = { table: 'example.locations' };
+      const layer = { infoj: [], table: 'example.locations' };
 
       view.interaction.getFeature({
         F: new ol.Feature({ id: 2 }),
@@ -525,7 +548,7 @@ describe('mapview interactions highlight', () => {
 
       const get = vi.spyOn(mapp.location, 'get').mockImplementation(() => {});
 
-      const layer = { tableCurrent: () => 'example.current' };
+      const layer = { infoj: [], tableCurrent: () => 'example.current' };
 
       view.interaction.getFeature({ F: new ol.Feature(), id: 2, layer });
 
@@ -541,7 +564,11 @@ describe('mapview interactions highlight', () => {
 
       const get = vi.spyOn(mapp.location, 'get').mockImplementation(() => {});
 
-      const layer = { cluster: { label: 'name' }, table: 'example.locations' };
+      const layer = {
+        cluster: { label: 'name' },
+        infoj: [],
+        table: 'example.locations',
+      };
 
       const coordinates = view.Map.getView().getCenter();
 
@@ -578,6 +605,78 @@ describe('mapview interactions highlight', () => {
       expect(view.popup()).toBeFalsy();
     });
 
+    // location.get() returns without an infoj, so a cluster would open a popup or nnearest list which selects nothing.
+    it.each([
+      ['without an infoj', {}],
+      ['with selectable false', { infoj: [], selectable: false }],
+    ])('gets nothing for a feature of a layer %s', async (_, params) => {
+      const view = await smoke();
+
+      const nnearest = vi
+        .spyOn(mapp.location, 'nnearest')
+        .mockImplementation(() => {});
+
+      const get = vi.spyOn(mapp.location, 'get').mockImplementation(() => {});
+
+      const layer = {
+        cluster: { label: 'name' },
+        table: 'example.locations',
+        ...params,
+      };
+
+      // A cluster in the source, a cluster from the database and a location.
+      view.interaction.getFeature({
+        F: new ol.Feature({
+          count: 2,
+          features: [new ol.Feature({ id: 2 }), new ol.Feature({ id: 3 })],
+          geometry: new ol.geom.Point(view.Map.getView().getCenter()),
+        }),
+        layer,
+      });
+      view.interaction.getFeature({ F: new ol.Feature({ count: 5 }), layer });
+      view.interaction.getFeature({
+        F: new ol.Feature({ id: 2 }),
+        id: 2,
+        layer,
+      });
+
+      expect(view.popup()).toBeFalsy();
+      expect(nnearest).not.toHaveBeenCalled();
+      expect(get).not.toHaveBeenCalled();
+    });
+
+    // location.get() calls the getLocation method of the interaction before it requires an infoj.
+    it('gets a feature of a layer without an infoj for a getLocation method', async () => {
+      const view = await smoke({ getLocation: vi.fn() });
+
+      const get = vi.spyOn(mapp.location, 'get').mockImplementation(() => {});
+
+      const layer = { table: 'example.locations' };
+
+      view.interaction.getFeature({
+        F: new ol.Feature({ id: 2 }),
+        id: 2,
+        layer,
+      });
+
+      expect(get).toHaveBeenCalledWith({
+        id: 2,
+        layer,
+        table: 'example.locations',
+      });
+
+      get.mockClear();
+
+      // selectable false still opts out.
+      view.interaction.getFeature({
+        F: new ol.Feature({ id: 2 }),
+        id: 2,
+        layer: { ...layer, selectable: false },
+      });
+
+      expect(get).not.toHaveBeenCalled();
+    });
+
     it('gets the nearest location of a cluster which is not clustered in the source', async () => {
       const view = await smoke();
 
@@ -587,7 +686,7 @@ describe('mapview interactions highlight', () => {
 
       const get = vi.spyOn(mapp.location, 'get').mockImplementation(() => {});
 
-      const layer = { table: 'example.locations' };
+      const layer = { infoj: [], table: 'example.locations' };
 
       const F = new ol.Feature({ count: 5 });
 

@@ -62,9 +62,10 @@ export default function vector(layer) {
   layer.params ??= {};
   layer.params.fields ??= [];
 
-  layer.featureFormat ??= layer.format;
-
   clusterConfig(layer);
+
+  // Assigned after clusterConfig, which sets the cluster format for a resolution cluster layer.
+  layer.featureFormat ??= layer.format;
 
   layer.reload = reload;
   layer.setSource = setSource;

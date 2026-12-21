@@ -32,6 +32,10 @@ x-xyz-keys:
   - { key: layer.viewConfig.headerOrder, type: array, default: [zoomToFilteredExtentBtn, zoomBtn, popoutBtn, displayToggle] }
   - { key: layer.viewConfig.classList, type: string }
   - { key: layer.panelOrder, type: array }
+  - key: layer.selectable
+    type: boolean
+    default: true
+    description: With false, the highlight interaction neither highlights nor selects the layer's features, clustered or not.
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -43,6 +47,9 @@ sources:
   - id: listview
     resource: ../../../apps/ui/lib/layers/listview.mjs
   - resource: ../../../apps/xyz/mod/workspace/getLayer.js
+  - id: highlight
+    resource: ../../../apps/mapp/lib/mapview/interactions/highlight.mjs
+  - resource: ../../../apps/mapp/tests/mapview/interactions/highlight.test.mjs
 ---
 # Layer display and view
 
@@ -64,6 +71,16 @@ MAPP library decorates the layer when it is added to a mapview.[^decorate]
 - `zIndex` orders the layer canvas. Without one, layers get increasing values
   in locale order, so later layers draw on top. `promoteDisplay` draws the
   layer above all displayed layers whenever it is shown.
+
+## Selecting features
+
+The highlight interaction highlights the features of every layer with a
+`qID`, which vector formats need to load. A click selects a feature only if
+the layer has `infoj` or the interaction a `getLocation` method; otherwise
+no location, cluster popup or nearest locations list opens.[^highlight]
+`selectable: false` also skips hover, highlight style and the long click
+list. A [layer entry](../location/entry-types.md) sets it to show a clone of
+a locale layer with `infoj` as context only.
 
 ## Layer view
 
@@ -128,3 +145,4 @@ Two layers in one group; the second is not displayed when the map opens.
 [^decorate]: decorate.mjs
 [^view]: ui layers/view.mjs viewConfig
 [^listview]: ui layers/listview.mjs createGroup
+[^highlight]: mapview/interactions/highlight.mjs layerFilter and getFeature

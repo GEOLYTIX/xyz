@@ -130,10 +130,10 @@ an admin user, and validates each composed locale and layer with every strict
 requirement, as MAPP receives it. Incomplete or undocumented keys after
 composition, layers or sources which fail to compose, and `err` entries are
 errors in the examples and warnings in the test workspaces; a deprecated key,
-or one `formats` limits to another format, is a warning. `fetch` and module
-imports reject, `CUSTOM_TEMPLATES` and `SIGN_*` keys are not loaded, and no
-database is queried. Not checked: partial XYZ test assets, remote sources, unmerged
-templates, query SQL, view HTML, and roles; see [workspace check](workspace-check.md).
+one `formats` limits to another format, or a number outside its `recommended`
+range is a warning. `fetch` and module imports reject, `CUSTOM_TEMPLATES` and `SIGN_*`
+keys are not loaded, and no database is queried. Not checked: partial XYZ test assets,
+remote sources, unmerged templates, query SQL, view HTML, and roles; see [workspace check](workspace-check.md).
 
 The examples are combined into one workspace, so the combiner composes the
 `locale` defaults of an example into each of its named locales as XYZ does:

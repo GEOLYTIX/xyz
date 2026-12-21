@@ -1,5 +1,28 @@
 # Knowledge changes
 
+## 2026-12-21
+
+- [Layer display and view](workspace/layer/display.md) owns
+  `layer.selectable`. With `false` the highlight interaction neither
+  highlights nor selects the layer's features, clustered or not. [Layer
+  cluster](workspace/layer/cluster.md) and [entry
+  types](workspace/location/entry-types.md) link it for layer entries which
+  clone a clustered locale layer (ENG-974). A click on a feature or cluster
+  of a layer without `infoj` selects nothing.
+- [Layer cluster](workspace/layer/cluster.md): database clustering works on
+  a `wkt`, `geojson` or `vector` layer as described. The MAPP library parsed
+  the cluster rows with the configured format since `featureFormat` was
+  added; a test now loads them for each format.
+- `x-xyz-keys` entries take `recommended: { minimum, maximum }`, see
+  [authoring](workflows/authoring.md). `knowledge:check` warns on a composed
+  layer outside the range. [Layer cluster](workspace/layer/cluster.md)
+  recommends a `distance` of at least 10 pixels.
+- [Layer cluster](workspace/layer/cluster.md): an overlap at the edges of
+  cluster icons is harmless; an icon which mostly covers another is a
+  problem. At the recommended `distance` one pair of the example's clusters
+  does at zoom 9 and shares its pixel. The display test checks every zoom
+  from 8 to 13. The example has an `infoj`, which a click on a cluster needs.
+
 ## 2026-12-18
 
 - [Deployment workspace check](workflows/workspace-check.md): `--knowledge`
@@ -41,6 +64,14 @@
   the role gets, without a database, and what none of the roles reach.
   [Knowledge checks](workflows/checks.md) link it, and note that a deprecated
   key is a warning after composition.
+- [Layer cluster](workspace/layer/cluster.md) relates the cluster `distance`
+  to the rendered icon size: Openlayers draws clusters closer than
+  `distance`, so set it to about twice the icon diameter. The example is
+  rendered by a MAPP library test which checks that every cluster is
+  selectable at its pixel (#3218).
+- [Feature styles](workspace/layer/style/feature-style.md) gives the
+  `clusterScale` and `logScale` formulas; with `logScale` small clusters are
+  drawn smaller than a location.
 
 ## 2026-12-09
 
