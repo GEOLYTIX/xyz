@@ -80,11 +80,12 @@ Clustering exists to draw fewer icons and to keep each one selectable. Choose
 
 Set `distance` to about twice the diameter of a location icon, 48 to 50
 pixels for the built-in symbols at scale 1. The example is tested from zoom 8
-to 13, and a click lists a cluster's locations by `label`.[^display] Icons can
-still overlap: two dense clusters drift towards each other, and from zoom 8 to
-11 a few pairs overlap by up to half an icon. At zoom 9 one pair shares its
-pixel and can not be told apart; every other cluster is the only feature at
-its pixel. No `distance` prevents this; a larger one makes it rarer. At 25 pixels some clusters share their pixel with another. At 1
+to 13, and a click lists a cluster's locations by `label`.[^display] Icons
+with irregular shapes may overlap at their edges; a problem is an icon which
+mostly covers another, by more than half the smaller icon. Two dense clusters
+can drift into each other: at zoom 9 one pair does, shares its pixel and can
+not be told apart. Every other cluster is the only feature at its pixel. No
+`distance` prevents this; a larger one makes it rarer. At 25 pixels some clusters share their pixel with another. At 1
 pixel nearly every location is drawn as its own icon and more than half of
 them overlap. The [knowledge checks](../../workflows/checks.md) warn on a
 `distance` below 10, but do not render examples or compare `distance` with

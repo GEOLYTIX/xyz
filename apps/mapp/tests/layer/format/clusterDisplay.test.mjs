@@ -82,15 +82,19 @@ function ambiguous(list) {
   );
 }
 
-/** The pairs of clusters whose rendered icons overlap. */
-function overlapping(list) {
+/**
+The pairs of clusters whose rendered icons mostly overlap: by more than half the diameter of the smaller icon. Icons have irregular shapes, so an overlap at their edges does not hide one.
+*/
+function mostlyOverlapping(list) {
   return list.flatMap((a, i) =>
     list
       .slice(i + 1)
       .filter(
         (b) =>
-          Math.hypot(a.pixel[0] - b.pixel[0], a.pixel[1] - b.pixel[1]) <
-          a.radius + b.radius,
+          a.radius +
+            b.radius -
+            Math.hypot(a.pixel[0] - b.pixel[0], a.pixel[1] - b.pixel[1]) >
+          Math.min(a.radius, b.radius),
       )
       .map((b) => [a, b]),
   );
@@ -121,31 +125,42 @@ describe('vector cluster display', () => {
 
   // Openlayers draws a cluster at the centre of its features, so two dense clusters can drift into each other. No distance prevents it.
   it.each([8, 9, 10, 11, 12, 13])(
-    'selects every cluster at its pixel unless its icon overlaps on zoom %i',
+    'selects every cluster at its pixel unless its icon mostly overlaps another on zoom %i',
     async (z) => {
       const list = clusters(await render(z));
 
       expect(list.length).toBeGreaterThan(50);
 
-      const pairs = overlapping(list);
+      const pairs = mostlyOverlapping(list);
 
-      expect(pairs.length).toBeLessThanOrEqual(list.length / 20);
+      expect(pairs.length).toBeLessThanOrEqual(list.length / 100);
 
-      // A cluster only shares its pixel with another if their icons overlap.
-      const overlaps = new Set(pairs.flat().map(({ feature }) => feature));
+      // An overlap at the edges of the icons does not hide a cluster from a click.
+      const hidden = new Set(pairs.flat().map(({ feature }) => feature));
 
       ambiguous(list).forEach(({ feature }) => {
-        expect(overlaps.has(feature)).toBe(true);
+        expect(hidden.has(feature)).toBe(true);
       });
     },
   );
 
-  it('draws overlapping icons which share their pixel on zoom 9', async () => {
+  it('draws a pair of mostly overlapping icons which share their pixel on zoom 9', async () => {
     const list = clusters(await render(9));
 
-    // The concept says icons can overlap, so the distance does not guarantee a selection.
-    expect(overlapping(list).length).toBeGreaterThan(0);
+    // The concept says the distance does not prevent it.
+    expect(mostlyOverlapping(list).length).toBeGreaterThan(0);
     expect(ambiguous(list).length).toBeGreaterThan(0);
+  });
+
+  it('draws more mostly overlapping icons with a smaller distance', async () => {
+    const example = clusters(await render(8));
+
+    const list = clusters(await render(8, { distance: 25 }));
+
+    expect(mostlyOverlapping(list).length).toBeGreaterThan(list.length / 100);
+    expect(mostlyOverlapping(example).length).toBeLessThan(
+      mostlyOverlapping(list).length,
+    );
   });
 
   it('does not keep clusters the distance apart', async () => {
@@ -164,6 +179,7 @@ describe('vector cluster display', () => {
 
     // Nearly every store is drawn as its own icon.
     expect(list.length).toBeGreaterThan(4 * example.length);
+    expect(mostlyOverlapping(list).length).toBeGreaterThan(list.length / 10);
     expect(ambiguous(list).length).toBeGreaterThan(list.length / 2);
   });
 

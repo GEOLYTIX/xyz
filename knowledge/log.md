@@ -17,10 +17,11 @@
   [authoring](workflows/authoring.md). `knowledge:check` warns on a composed
   layer outside the range. [Layer cluster](workspace/layer/cluster.md)
   recommends a `distance` of at least 10 pixels.
-- [Layer cluster](workspace/layer/cluster.md): cluster icons can overlap at
-  the recommended `distance`; at zoom 9 one pair of the example's clusters
-  shares its pixel. The display test checks every zoom from 8 to 13. The
-  example has an `infoj`, which a click on a cluster needs.
+- [Layer cluster](workspace/layer/cluster.md): an overlap at the edges of
+  cluster icons is harmless; an icon which mostly covers another is a
+  problem. At the recommended `distance` one pair of the example's clusters
+  does at zoom 9 and shares its pixel. The display test checks every zoom
+  from 8 to 13. The example has an `infoj`, which a click on a cluster needs.
 
 ## 2026-12-18
 
