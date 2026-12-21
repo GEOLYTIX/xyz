@@ -145,7 +145,7 @@ The workflow checks the published version after the publish:
 - the published `dist.integrity` is the integrity of the tested tarball.
 - the version has a provenance attestation, and `npm audit signatures` verifies it.
 - the package test passes with the version installed from npmjs.com.
-- jsDelivr serves the same `mapp.js` and `mapp.css`. The workflow then purges the jsDelivr cache of the dist-tag urls, eg. `@next/dist/mapp.js`, which jsDelivr caches for 12 hours.
+- jsDelivr serves the same `mapp.js`, `openlayers.js` and `mapp.css`. The workflow then purges the jsDelivr cache of the dist-tag urls, eg. `@next/dist/mapp.js`, which jsDelivr caches for 12 hours.
 
 These checks can't undo the publish. If one fails, check the version, and if it is broken:
 

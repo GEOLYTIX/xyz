@@ -42,7 +42,7 @@ A map with the locale from the `locale` URL hook, its plugins and layers.
   <title>{{title}}</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- OpenLayers must be loaded before MAPP. -->
+  <!-- MAPP uses the ol global if OpenLayers is loaded before it. -->
   <script src="https://cdn.jsdelivr.net/npm/ol@v10.8.0/dist/ol.js"
     integrity="sha384-MW7s77hf0z6FJ3pLxOJ3STIrnMERs4FRQEDpqDrHpJX1mG0qr5Zd9glUb5XC4dA0"
     crossorigin="anonymous"></script>
@@ -105,8 +105,8 @@ variables; see [templates](../workspace/templates.md). A template named
 - **Head.** `data-dir="{{dir}}"` becomes `mapp.host`, the prefix of every
   API request.[^mapp] Use `{{dir}}/public/…` for the library files. Load
   `ui.js` after `mapp.js`; it adds `mapp.ui` and the ui plugins.[^ui]
-  Keep the OpenLayers version and `integrity` hash in step with
-  `_default.html`; MAPP warns about an older OpenLayers.
+  Load `{{dir}}/public/js/lib/ol.js` like `_default.html`, or the CDN
+  script with its `integrity` hash; see [Openlayers](../architecture/mapp-package.md#openlayers).
 - **Script.** Use a module script after the body. Module scripts run in
   order after parsing, so `mapp` and `mapp.ui` exist and top level `await`
   works.
@@ -114,8 +114,8 @@ variables; see [templates](../workspace/templates.md). A template named
   from the response of `/api/user/cookie`, as the default view does; the
   response is an `Error` without an ACL.
 - **Locale.** `layers=true` returns `locale.layers` as an array of composed
-  layers the user may see.[^locale] Without it `locale.layers` is an object
-  of uncomposed layers by key.
+  layers the user may see,[^locale] otherwise an object of uncomposed layers.
+  `shared_strings=true` sends repeated long strings, eg. SVG icons, once; call `mapp.utils.sharedStrings(locale)` before using it.
   Load single layers from `/api/workspace/layer?locale=…&layer=…`.
 - **Mapview.** `mapp.Mapview` needs `locale` and `target`. It returns a
   promise when plugins or SVG templates must load, so always `await` it.
