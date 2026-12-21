@@ -1,0 +1,112 @@
+body {
+  font-family: 'Titillium Web', sans-serif;
+  font-size: 0.8em;
+  color: var(--color-font);
+  background-color: var(--color-base);
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+Light DOM rules win over the :host rules of a shadow root. The reset must not
+apply to the Spectrum custom elements, eg. the padding of an sp-menu-item host.
+The :where() keeps the specificity of the universal selector.
+*/
+:where(
+    *:not(
+        sp-action-button,
+        sp-button,
+        sp-checkbox,
+        sp-combobox,
+        sp-menu,
+        sp-menu-item,
+        sp-picker,
+        sp-popover,
+        sp-search,
+        sp-slider,
+        sp-slider-handle,
+        sp-switch,
+        sp-tab,
+        sp-tabs,
+        sp-tag,
+        sp-tags,
+        sp-toast
+      )
+  ),
+*::after,
+*::before {
+  -webkit-box-sizing: border-box;
+  -moz-box-sizing: border-box;
+  -ms-box-sizing: border-box;
+  -o-box-sizing: border-box;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-spacing: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* The Spectrum elements keep the border-box sizing of the reset. */
+:where(
+    sp-action-button,
+    sp-button,
+    sp-checkbox,
+    sp-combobox,
+    sp-menu,
+    sp-menu-item,
+    sp-picker,
+    sp-popover,
+    sp-search,
+    sp-slider,
+    sp-slider-handle,
+    sp-switch,
+    sp-tab,
+    sp-tabs,
+    sp-tag,
+    sp-tags,
+    sp-toast
+  ) {
+  box-sizing: border-box;
+}
+
+a {
+  text-decoration: none;
+  font-weight: bold;
+  color: var(--color-primary);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+li {
+  list-style-type: none;
+}
+
+h1 {
+  font-size: 120%;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: 110%;
+  font-weight: 600;
+}
+
+h3 {
+  font-size: 105%;
+  font-weight: 600;
+}
+
+a > img {
+  height: 100%;
+}
+
+select {
+  &:focus {
+    outline: none;
+  }
+}

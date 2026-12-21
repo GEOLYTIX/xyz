@@ -1,0 +1,86 @@
+.tabview {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  background-color: var(--color-base);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+
+  &.disabled::after {
+    content: '';
+    height: 100%;
+    width: 100%;
+    position: absolute;
+    left: 0;
+    top: 0;
+    background-color: var(--color-base-tertiary);
+    opacity: 0.7;
+  }
+
+  /* Margin, not padding: sp-tabs places the selection indicator from the host edge. */
+  & > sp-tabs.tabs {
+    margin: 0 var(--spectrum-spacing-300);
+    min-width: 0;
+
+    /* The tab content is slotted into an inline label in the sp-tab shadow root. */
+    & > sp-tab {
+      & > .tab-label {
+        display: inline-block;
+        max-width: 250px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+      }
+
+      /* The colour of a location tab. */
+      & > .tab-swatch {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-inline-end: var(--spectrum-spacing-75);
+        border-radius: 50%;
+        vertical-align: middle;
+      }
+
+      & > .close_tab {
+        margin-inline-start: var(--spectrum-spacing-75);
+        vertical-align: middle;
+
+        /* The UI icon keeps its own size in the action button icon slot. */
+        & > sp-icon-cross75 {
+          inline-size: var(--spectrum-cross-icon-size-75, 8px);
+          block-size: var(--spectrum-cross-icon-size-75, 8px);
+        }
+      }
+    }
+  }
+
+  & > .panel {
+    position: relative;
+    background-color: var(--color-base);
+
+    & > .flex-col {
+      background-color: var(--color-base-secondary);
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+
+    & .dataview-target {
+      background-color: var(--color-base);
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    & > .dataview-target {
+      position: absolute;
+    }
+  }
+
+  & .dropdown > ul {
+    position: fixed;
+  }
+}

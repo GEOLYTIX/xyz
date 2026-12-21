@@ -1,0 +1,10 @@
+/* The ui pills are sp-tag elements in an sp-tags container. */
+sp-tags.pill-container {
+  display: flex;
+  flex-flow: row wrap;
+  gap: var(--spectrum-spacing-75);
+
+  &:empty {
+    display: none;
+  }
+}

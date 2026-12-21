@@ -1,0 +1,48 @@
+/* The ui chkbox is an sp-checkbox element. */
+sp-checkbox.checkbox {
+  display: flex;
+
+  &.inline {
+    display: inline-flex;
+  }
+
+  &.disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+}
+
+/* Native checkbox labels which are not created by the chkbox element. */
+label.checkbox {
+  display: block;
+  user-select: none;
+
+  &.disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  &:hover {
+    cursor: pointer;
+  }
+
+  &.inline {
+    display: inline-block;
+  }
+
+  & > span {
+    vertical-align: middle;
+  }
+
+  & > input {
+    display: none;
+  }
+
+  & > span.material-symbols-outlined:first-of-type:after {
+    content: 'check_box_outline_blank';
+  }
+
+  & input:checked + span.material-symbols-outlined:first-of-type:after {
+    content: 'select_check_box';
+  }
+}

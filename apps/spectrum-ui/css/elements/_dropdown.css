@@ -1,0 +1,60 @@
+/* The ui dropdown renders an sp-picker, an sp-combobox or a multiple selection sp-menu in an sp-popover. */
+.sp-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spectrum-spacing-100);
+  width: 100%;
+
+  & sp-picker,
+  & sp-combobox,
+  & overlay-trigger,
+  & overlay-trigger > sp-action-button {
+    width: 100%;
+  }
+
+  /* The label is slotted into the action button. The container query width pushes the chevron to the end of the button. */
+  & overlay-trigger > sp-action-button {
+    container-type: inline-size;
+  }
+
+  & .sp-dropdown-label {
+    display: inline-block;
+    /* The button content width less the chevron, its margin and the whitespace before it. */
+    width: calc(
+      100cqw -
+      var(--spectrum-chevron-icon-size-100, 10px) -
+      var(--spectrum-spacing-100) -
+      0.5em
+    );
+    vertical-align: middle;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The chevron UI icon points right; sp-picker rotates the same icon. */
+  & .sp-dropdown-chevron {
+    inline-size: var(--spectrum-chevron-icon-size-100, 10px);
+    block-size: var(--spectrum-chevron-icon-size-100, 10px);
+    margin-inline-start: var(--spectrum-spacing-100);
+    transform: rotate(90deg);
+    vertical-align: middle;
+  }
+}
+
+.sp-dropdown-popover sp-menu {
+  max-height: 40vh;
+  min-width: 200px;
+  overflow-y: auto;
+}
+
+/* The native select is used by dropdowns which are not created by the dropdown element. */
+.select-dropdown {
+  width: 100%;
+  color: var(--color-font);
+  background-color: var(--color-base-tertiary);
+  border: 1px solid var(--color-border);
+  padding: 5px;
+  border-radius: var(--container-border-radius);
+}

@@ -1,0 +1,97 @@
+.disabled > .drawer {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.drawer {
+  padding: 2px 2px 2px 5px;
+  margin-top: 2px;
+  background-color: var(--color-base-secondary);
+  color: var(--color-font);
+  border-radius: var(--container-border-radius);
+
+  &:not(.expandable) {
+    border: 1px solid var(--color-border);
+  }
+
+  &.expandable {
+    &:not(.empty) > .header:hover {
+      cursor: pointer;
+    }
+
+    &.empty > .header > .caret {
+      display: none;
+    }
+
+    & > .header {
+      & > .material-symbols-outlined.caret::after {
+        content: 'keyboard_arrow_down';
+        color: var(--color-font-mid);
+        line-height: 1.5em;
+      }
+    }
+
+    &:not(.expanded) {
+      & > *:not(.header) {
+        display: none !important;
+      }
+    }
+  }
+
+  &.expanded {
+    /* expanded drawers use border with no box shadow */
+    padding-bottom: 5px;
+    border: 1px solid var(--color-border);
+    box-shadow: none;
+
+    & > .header {
+      & > .material-symbols-outlined.caret::after {
+        content: 'keyboard_arrow_up';
+        color: var(--color-font-mid);
+        line-height: 1.5em;
+      }
+    }
+  }
+
+  &.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  & > .header {
+    display: flex;
+    align-items: center;
+    color: var(--color-font);
+
+    .material-symbols-outlined {
+      font-size: 1.5em;
+    }
+
+    /* Clicks on header content toggle the drawer. Controls, including the Spectrum elements in the header, eg. the layer display sp-switch, must receive their clicks. */
+    &
+      > :not(button):not(label):not(input):not(sp-switch):not(sp-checkbox):not(
+        sp-action-button
+      ) {
+      pointer-events: none;
+    }
+
+    & > div,
+    & > button {
+      margin-left: 5px;
+      width: 1.5em;
+      height: 1.5em;
+    }
+
+    & > :first-child {
+      overflow: hidden;
+      white-space: normal;
+      text-overflow: ellipsis;
+      flex-grow: 1;
+    }
+  }
+
+  p {
+    padding-left: 0.3em;
+    padding-right: 0.3em;
+  }
+}

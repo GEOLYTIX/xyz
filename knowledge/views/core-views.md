@@ -39,6 +39,7 @@ templates of the [view API](view-api.md).[^views]
 | `_default.html` | `default_view` | `/`, `${DIR}/`, `/view` |
 | `_login.html` | `login_view`, `register_view`, `password_reset_view` | `/api/user/login`, `/api/user/register` |
 | `_user.html` | `user_admin_view` | `/api/user/admin` for admins |
+| `_spectrum.html` | `spectrum_view` | `/view?template=spectrum_view` |
 
 ## Behaviour
 
@@ -49,6 +50,11 @@ the map for dataviews. It is the reference for a [custom view](custom-views.md).
 The **login view** shows the login form for `login_view` and the register
 form otherwise, with a language dropdown. The `msg` param shows a message,
 eg. after a failed login.[^login]
+
+The **spectrum view** is the default view with the prototype MAPP.UI port on
+Spectrum Web Components, `spectrum-ui.js`, inside an `sp-theme` element. It
+evaluates a component library and is not a supported view; see the
+[spectrum-ui README](../../apps/spectrum-ui/README.md).
 
 The **user admin view** lists the ACL users in a Tabulator table loaded from
 a CDN. It does not use the MAPP libraries.[^user]

@@ -22,6 +22,7 @@ yarn.lock
 public/js/lib/
 public/css/mapp.css
 public/css/ui.css
+public/css/spectrum-ui.css
 
 # The @geolytix/mapp npm package build, the packed tarball, and the installed package and local registry of the package test
 apps/mapp/dist/

@@ -1,0 +1,66 @@
+/*
+The spectrum-ui maps the mapp colour palette to Spectrum tokens.
+
+The tokens are custom properties of the <sp-theme> element. The colour properties
+are assigned on the sp-theme element and inherited by every mapp and ui element
+inside the theme. The view template renders the sp-theme element with
+display: contents to keep the body grid layout.
+
+The mapping follows the sp-theme color attribute. A custom colour theme assigned
+with the cssColourTheme utility overrides the mapping as inline style.
+*/
+sp-theme {
+  display: contents;
+
+  --color-primary: var(--spectrum-accent-content-color-default);
+
+  --color-base: var(--spectrum-gray-100);
+  --color-base-secondary: var(--spectrum-gray-75);
+  --color-base-tertiary: var(--spectrum-gray-50);
+  --color-base-quartenary: var(--spectrum-gray-75);
+
+  --color-border: var(--spectrum-gray-300);
+
+  --color-font: var(--spectrum-gray-800);
+  --color-font-mid: var(--spectrum-gray-600);
+  --color-font-contrast: var(--spectrum-gray-50);
+
+  --color-active: var(--spectrum-accent-content-color-default);
+  --color-hover: var(--spectrum-gray-200);
+  --color-changed: var(--spectrum-notice-color-200, #ffffa7);
+
+  --color-info: var(--spectrum-positive-content-color-default);
+  --color-danger: var(--spectrum-negative-content-color-default);
+
+  --container-border-radius: var(--spectrum-corner-radius-100);
+  --container-box-shadow: 0 1px 4px var(--spectrum-drop-shadow-color);
+
+  font-family: var(--spectrum-sans-font-family-stack);
+  font-size: var(--spectrum-font-size-100);
+  color: var(--color-font);
+}
+
+/* The body is outside the theme. The base background must follow the theme colour. */
+body:has(> sp-theme[color='dark']) {
+  background-color: rgb(29, 29, 29);
+}
+
+body:has(> sp-theme[color='light']) {
+  background-color: rgb(245, 245, 245);
+}
+
+/* The layer display toggle is an sp-switch. The material toggle icon must not be rendered. */
+sp-switch.toggle {
+  margin: 0;
+  min-height: auto;
+
+  &::after,
+  &.toggle-on::after {
+    content: none;
+  }
+
+  &.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
