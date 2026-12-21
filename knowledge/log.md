@@ -18,8 +18,47 @@
   layer outside the range. [Layer cluster](workspace/layer/cluster.md)
   recommends a `distance` of at least 10 pixels.
 
+## 2026-12-18
+
+- [Deployment workspace check](workflows/workspace-check.md): `--knowledge`
+  adds the keys of a plugin bundle, eg. `../xyz_plugins/v5.0.0`, to the
+  schema, so the plugin keys of a workspace are checked against their plugin
+  concept instead of reported as missing knowledge.
+
+## 2026-12-17
+
+- [@geolytix/mapp package](architecture/mapp-package.md): MAPP imports the
+  `ol` peer dependency and assigns the `ol` global if no `ol.js` script was
+  loaded before it. A page with the script keeps its instance.
+  [Custom views](views/custom-views.md) keep the script (#3208).
+- [Core views](views/core-views.md), [custom views](views/custom-views.md) and
+  [XYZ API](architecture/xyz-api.md): the `shared_strings` param of
+  `/api/workspace/locale` returns repeated long strings once, and
+  `mapp.utils.sharedStrings(locale)` restores them. `$string` is a reserved key.
+- [Theme categories](workspace/layer/style/theme-categories.md): categorized
+  themes match categories from an index. The `value` or `field` of a category
+  must not be changed in place after the first render. A number `value` does not
+  match a text feature value.
+
+## 2026-12-16
+
+- [Location infoj](workspace/location/infoj.md): a `fieldfx` references the
+  location id as `%{id}`. In the built-in `location_get` template, `$1` is
+  always the id, also on a layer with a default filter (#3222).
+- [Layer filter](workspace/layer/filter.md): a SQL string `default` is inserted
+  in parentheses, so an `OR` in the string can't bypass the location id.
+
 ## 2026-12-15
 
+- [Deployment workspace check](workflows/workspace-check.md): `pnpm
+  workspace:check` composes a deployment workspace offline, with `SRC_*`
+  sources mapped to local folders. It validates the composed locales and
+  layers against the strict schema, with the concept of each key and its
+  deprecated keys. It then runs the [role check](workflows/role-check.md): for
+  each role, whether the XYZ API's query handler accepts the queries of what
+  the role gets, without a database, and what none of the roles reach.
+  [Knowledge checks](workflows/checks.md) link it, and note that a deprecated
+  key is a warning after composition.
 - [Layer cluster](workspace/layer/cluster.md) relates the cluster `distance`
   to the rendered icon size: Openlayers draws clusters closer than
   `distance`, so set it to about twice the icon diameter. The example is

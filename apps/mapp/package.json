@@ -1,6 +1,6 @@
 {
   "name": "@geolytix/mapp",
-  "version": "5.1.1",
+  "version": "5.1.2",
   "description": "Interactive Openlayers mapviews with layers and locations from an XYZ API.",
   "keywords": [
     "geolytix",
@@ -39,6 +39,7 @@
   "scripts": {
     "build": "vite build && pnpm css && node scripts/copyPublic.mjs",
     "css": "vite build --config vite.css.config.mjs",
+    "openlayers": "node scripts/openlayersModule.mjs",
     "pack:check": "node scripts/pack.mjs",
     "pack:install": "node scripts/installPackage.mjs",
     "test": "vitest run",

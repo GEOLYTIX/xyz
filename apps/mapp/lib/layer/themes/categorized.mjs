@@ -7,6 +7,11 @@ The layer theme module exports a method for categorized themes.
 */
 
 /**
+The category indexes keyed by the theme.categories array. The WeakMap keeps the indexes out of the theme, which may be cloned or stored in a user locale.
+*/
+const categoryIndexes = new WeakMap();
+
+/**
 @function categorized
 
 @description
@@ -35,10 +40,7 @@ export default function categorized(theme, feature) {
 
   const catValue = feature.properties[theme.field];
 
-  const cat = theme.categories.find(
-    (cat) =>
-      cat.value === encodeURIComponent(catValue) || cat.value === catValue,
-  );
+  const cat = findCategory(categoryIndex(theme.categories).values, catValue);
 
   if (!cat) return;
 
@@ -80,12 +82,10 @@ function themeFieldsLookup(theme, feature) {
     const catValue = feature.properties[field];
 
     // Find category matching field and catValue
-    const cat = theme.categories
-      .filter((cat) => cat.field === field)
-      .find(
-        (cat) =>
-          cat.value === encodeURIComponent(catValue) || cat.value === catValue,
-      );
+    const cat = findCategory(
+      categoryIndex(theme.categories).fields.get(field),
+      catValue,
+    );
 
     if (!cat) continue;
 
@@ -111,4 +111,65 @@ function themeFieldsLookup(theme, feature) {
 
   // Do not assign theme.field is theme.fields are parsed.
   return true;
+}
+
+/**
+@function categoryIndex
+
+@description
+The categoryIndex method returns the index to look up the categories by value, and by field and value for themes with multiple fields.
+
+The theme method is called for every feature on each render, and for every feature in a cluster source. Iterating over the categories for each feature would block the browser for themes with many categories.
+
+The index references the category objects. A change to the style of a category, eg. from a legend toggle, does not require a new index. The index is created again if the categories array has been replaced or its length has changed. The value or field of an indexed category must not be changed in place.
+
+@param {Array} categories The theme.categories array.
+@returns {Object} The index with a values Map, and a fields Map of values Maps.
+*/
+function categoryIndex(categories) {
+  let index = categoryIndexes.get(categories);
+
+  if (index?.length === categories.length) return index;
+
+  index = {
+    fields: new Map(),
+    length: categories.length,
+    values: new Map(),
+  };
+
+  categories.forEach((cat, order) => {
+    const entry = { cat, order };
+
+    if (!index.fields.has(cat.field)) index.fields.set(cat.field, new Map());
+
+    for (const values of [index.values, index.fields.get(cat.field)]) {
+      // The first category is matched if multiple categories have the same value.
+      if (!values.has(cat.value)) values.set(cat.value, entry);
+    }
+  });
+
+  categoryIndexes.set(categories, index);
+
+  return index;
+}
+
+/**
+@function findCategory
+
+@description
+The findCategory method returns the first category with either the feature value or the URI encoded feature value.
+
+@param {Map} [values] The indexed categories by their value. Undefined if a theme field has no categories.
+@param {*} catValue The feature property value.
+@returns {Object} The matching category or undefined.
+*/
+function findCategory(values, catValue) {
+  if (!values) return;
+
+  const match = values.get(catValue);
+  const encoded = values.get(encodeURIComponent(catValue));
+
+  if (!match || !encoded) return (match || encoded)?.cat;
+
+  return match.order < encoded.order ? match.cat : encoded.cat;
 }
