@@ -1,0 +1,33 @@
+{
+  "display": true,
+  "format": "wkt",
+  "table": "geodata.uk_glx_open_retail_points",
+  "geom": "geom_p_4326",
+  "srid": "4326",
+  "qID": "id",
+  "infoj": [{ "field": "store_name", "title": "Name" }],
+  "dataviews": {
+    "count": {
+      "dataview": "Json",
+      "query": "store_count",
+      "queryparams": { "table": true }
+    },
+    "sizes": {
+      "dataview": "Json",
+      "query": "store_sizes",
+      "queryparams": { "table": true }
+    },
+    "module": {
+      "dataview": "Json",
+      "query": "store_module",
+      "queryparams": { "table": true }
+    }
+  },
+  "style": {
+    "default": { "icon": { "type": "dot", "svg": "dot.svg" } }
+  },
+  "roles": {
+    "*": true,
+    "analyst": { "infoj": [{ "field": "size_band", "title": "Size" }] }
+  }
+}

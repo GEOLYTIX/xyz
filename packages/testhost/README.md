@@ -9,6 +9,7 @@ The host starts an in-memory [devdb](../devdb/README.md) PGlite database and the
 | `/views/{view}/` | The test views in [views/](views/) |
 | `/mapp/lib` | `apps/mapp/lib` source modules |
 | `/mapp/css` | `apps/mapp/css` source stylesheets |
+| `/ol/dist` | `dist` of the `ol` dev dependency of `apps/mapp` |
 | `/api` | The XYZ API with the host workspace |
 
 The package is listed in `.vercelignore` like devdb and is never deployed.
@@ -72,7 +73,7 @@ The test suites of the libraries keep their workspaces next to the tests, eg. [a
 
 ## Source modules
 
-The XYZ views, eg. the default view at `/view`, load the built bundles `public/js/lib/mapp.js` and `ui.js` and the stylesheets `public/css/mapp.css` and `ui.css`. The testhost redirects these urls to the MAPP and MAPP.UI source modules and stylesheets, which it serves at `/mapp/lib`, `/mapp/css`, `/ui/lib` and `/ui/css`. The views run the current source without a build.
+The XYZ views, eg. the default view at `/view`, load the built bundles `public/js/lib/mapp.js` and `ui.js`, the Openlayers script `public/js/lib/ol.js` and the stylesheets `public/css/mapp.css` and `ui.css`. The testhost redirects these urls to the MAPP and MAPP.UI source modules and stylesheets, which it serves at `/mapp/lib`, `/mapp/css`, `/ui/lib` and `/ui/css`, and to `ol/dist/ol.js` of the `ol` dev dependency at `/ol/dist`. The views run the current source without a build.
 
 ## Vector tiles
 
@@ -120,3 +121,13 @@ pnpm testview   # http://127.0.0.1:3001/views/cdn/?version=next
 ```
 
 The view has no `data-dir`, so the `mapp.host` is set to the testhost origin after the import. The view creates one mapview with the `osm` base layer and the `locations_categorized` layer of the testview workspace, and sets `document.body.dataset.ready` once the mapview has rendered.
+
+### importmap
+
+The [importmap view](views/importmap/) runs the [testview](#testview) without the `ol.js` script. Its import map resolves `ol/` to `https://esm.sh/ol@10.8.0/`, so the MAPP library imports the `ol` modules and assigns them as the `ol` global. It checks the import fallback of the MAPP library in a page without a bundler.
+
+```bash
+pnpm testview   # http://127.0.0.1:3001/views/importmap/
+```
+
+The browser requests each Openlayers module from esm.sh, several hundred in total, where the testview requests the `ol.js` script once.

@@ -22,7 +22,11 @@ export default defineConfig({
     minify: isDevelopmentBuild ? false : 'oxc',
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
     rolldownOptions: {
+      // The ol peer dependency is resolved by the site.
+      external: [/^ol\//],
       output: {
+        // The openlayers module is only loaded without an ol global.
+        chunkFileNames: '[name].js',
         // build.minify alone does not compress whitespace in lib mode; the
         // rolldown output option enables full minification.
         minify: !isDevelopmentBuild,

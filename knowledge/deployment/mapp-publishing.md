@@ -30,9 +30,10 @@ the XYZ apps are not published.
 
 ## Package
 
-The package contains `apps/mapp/dist` only: `mapp.js`, its source map and
-`mapp.css`, exported as `.` and `./css`. Openlayers (`ol`) is a peer
-dependency. The version is the XYZ release version, kept in step by the bump
+The package contains `apps/mapp/dist` only: `mapp.js` and `openlayers.js`
+with their source maps, and `mapp.css`. `mapp.js` and `mapp.css` are exported
+as `.` and `./css`. Openlayers (`ol`) is a peer dependency, which
+`openlayers.js` imports. The version is the XYZ release version, kept in step by the bump
 scripts and checked by `node utils/check-version.js`.
 
 `pnpm --filter=@geolytix/mapp pack:check` (`scripts/pack.mjs`) stages the

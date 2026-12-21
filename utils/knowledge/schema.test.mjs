@@ -96,6 +96,35 @@ function fixture(
 }
 
 describe('workspace schema:', () => {
+  it('adds the keys of a further bundle which the root does not document', () => {
+    const root = fixture();
+    const plugins = mkdtempSync(join(tmpdir(), 'xyz-plugins-'));
+    roots.push(plugins);
+    mkdirSync(join(plugins, 'knowledge'));
+    writeFileSync(
+      join(plugins, 'knowledge/plugin.md'),
+      `---
+type: Plugin
+title: Plugin
+description: Plugin.
+x-xyz-keys:
+  - { key: layer.display, type: string }
+  - { key: layer.plugin, type: boolean }
+---
+# Plugin
+`,
+    );
+    const layer = buildSchema(root, { bundles: [plugins] }).$defs.layer;
+    expect(layer.properties.plugin['x-xyz-concept']).toMatch(
+      /^\.\.\/.+\/knowledge\/plugin\.md$/,
+    );
+    // The root keeps its own key.
+    expect(layer.properties.display['x-xyz-concept']).toBe(
+      'knowledge/workspace/locales.md',
+    );
+    expect(buildSchema(root).$defs.layer.properties.plugin).toBeUndefined();
+  });
+
   it('links key groups with ref and keeps type unions', () => {
     const schema = buildSchema(fixture());
     expect(schema.properties.locale.anyOf[0].$ref).toBe('#/$defs/locale');
@@ -564,6 +593,7 @@ describe('workspace schema:', () => {
         [{ type: 'dot', custom: 1 }],
       ])
         expect(result({ icon: value, marker: value })).toEqual({
+          details: [],
           errors: [],
           undocumented: [],
         });
