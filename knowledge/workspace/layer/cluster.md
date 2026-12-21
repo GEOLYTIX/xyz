@@ -31,6 +31,8 @@ sources:
   - id: display
     resource: ../../../apps/mapp/tests/layer/format/clusterDisplay.test.mjs
   - resource: ../../../apps/mapp/lib/mapview/interactions/highlight.mjs
+  - id: vector-test
+    resource: ../../../apps/mapp/tests/layer/format/vector.test.mjs
 ---
 # Layer cluster
 
@@ -53,7 +55,9 @@ The MAPP library then sets `format` to `cluster`, `params.viewport` and
   `"4326"`.
 - Configure `resolution` and `hexgrid` on a `wkt`, `geojson` or `vector`
   layer. The `cluster` format is set by the MAPP library in the browser, so
-  a composed workspace still has the configured format.
+  a composed workspace still has the configured format. The cluster rows are
+  parsed with the `cluster` feature format unless `featureFormat` is
+  configured.[^vector-test]
 - `label` names the field which lists the locations of a clicked cluster.
 - Cluster icons and their scaling belong to the layer style: `style.cluster`
   grows icons with `clusterScale`, the largest cluster to `1 + clusterScale`
@@ -87,6 +91,9 @@ checks](../../workflows/checks.md) do not render examples or compare
 - The schema minimum of `distance` is 1, but a `distance` below the icon size
   draws a mass of overlapping icons without geography which can not be
   selected. Larger icons need a larger `distance`.
+- A cluster of a layer with `infoj` stays selectable when the layer is cloned
+  by a layer entry. Set `selectable: false` on the entry to stop it; see
+  [layer display](display.md#selecting-features).
 - Database clustering always restricts queries to the viewport, so it needs
   `geom` and `srid` and returns nothing without a map extent.
 - The `4326` check compares the string `"4326"`; a numeric `srid` of 4326
@@ -130,3 +137,4 @@ the 24 pixel dot. Clusters grow up to twice the size of a location.
 [^templates]: templates/cluster.js and cluster_hex.js
 [^highlight]: mapview/interactions/highlight.mjs
 [^display]: tests/layer/format/clusterDisplay.test.mjs renders the example
+[^vector-test]: mapp tests/layer/format/vector.test.mjs

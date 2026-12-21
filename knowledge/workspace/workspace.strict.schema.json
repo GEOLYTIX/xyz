@@ -2256,6 +2256,15 @@
           },
           "x-xyz-concept": "knowledge/workspace/roles.md"
         },
+        "selectable": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/layer/display.md",
+          "description": "With false, the highlight interaction neither highlights nor selects the layer's features, clustered or not.",
+          "default": true
+        },
         "source": {
           "type": [
             "string",

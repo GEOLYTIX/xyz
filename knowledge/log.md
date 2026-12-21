@@ -1,5 +1,19 @@
 # Knowledge changes
 
+## 2026-12-21
+
+- [Layer display and view](workspace/layer/display.md) owns
+  `layer.selectable`. With `false` the highlight interaction neither
+  highlights nor selects the layer's features, clustered or not. [Layer
+  cluster](workspace/layer/cluster.md) and [entry
+  types](workspace/location/entry-types.md) link it for layer entries which
+  clone a clustered locale layer (ENG-974). A click on a feature or cluster
+  of a layer without `infoj` selects nothing.
+- [Layer cluster](workspace/layer/cluster.md): database clustering works on
+  a `wkt`, `geojson` or `vector` layer as described. The MAPP library parsed
+  the cluster rows with the configured format since `featureFormat` was
+  added; a test now loads them for each format.
+
 ## 2026-12-15
 
 - [Layer cluster](workspace/layer/cluster.md) relates the cluster `distance`
