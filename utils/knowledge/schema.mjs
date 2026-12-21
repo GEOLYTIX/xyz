@@ -167,6 +167,7 @@ function annotations(entry) {
     result['x-xyz-deprecated'] = entry.deprecated;
   if (entry.default !== undefined) result.default = entry.default;
   if (entry.formats) result['x-xyz-formats'] = list(entry.formats);
+  if (entry.recommended) result['x-xyz-recommended'] = entry.recommended;
   if (entry.requires) result['x-xyz-requires'] = list(entry.requires);
   if (entry.required) result['x-xyz-required'] = entry.required;
   if (entry.open) result['x-xyz-open'] = true;
@@ -361,7 +362,7 @@ export function buildSchema(root, { strict = false } = {}) {
     $id: `${SCHEMA_URL}${strict ? STRICT_SCHEMA_PATH : SCHEMA_PATH}`,
     title: strict ? 'XYZ workspace (strict)' : 'XYZ workspace',
     description: strict
-      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; a layer or locale with a template or templates key is exempt from requirements. x-xyz-requires and x-xyz-formats are advisory annotations.'
+      ? 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema, for generating workspaces. Documented objects are closed and required keys are enforced; a layer or locale with a template or templates key is exempt from requirements. x-xyz-requires, x-xyz-formats and x-xyz-recommended are advisory annotations.'
       : 'Generated from the x-xyz-keys of the knowledge concepts by pnpm knowledge:schema. Unknown keys are allowed but undocumented.',
     ...workspace,
     $defs,

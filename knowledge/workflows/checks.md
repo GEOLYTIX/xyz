@@ -130,8 +130,8 @@ an admin user, and validates each composed locale and layer with every strict
 requirement, as MAPP receives it. Incomplete or undocumented keys after
 composition, layers or sources which fail to compose, and `err` entries are
 errors in the examples and warnings in the test workspaces; a key `formats`
-limits to another format is a warning. `fetch` rejects, `CUSTOM_TEMPLATES`
-and `SIGN_*` keys are not loaded, and no database is queried. Not checked:
+limits to another format, and a number outside its `recommended` range, are
+warnings. `fetch` rejects, `CUSTOM_TEMPLATES` and `SIGN_*` keys are not loaded, and no database is queried. Not checked:
 the partial XYZ test assets, remote sources, templates no object merges,
 query SQL, view HTML, and what a single role receives.
 

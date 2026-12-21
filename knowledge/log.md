@@ -13,6 +13,10 @@
   a `wkt`, `geojson` or `vector` layer as described. The MAPP library parsed
   the cluster rows with the configured format since `featureFormat` was
   added; a test now loads them for each format.
+- `x-xyz-keys` entries take `recommended: { minimum, maximum }`, see
+  [authoring](workflows/authoring.md). `knowledge:check` warns on a composed
+  layer outside the range. [Layer cluster](workspace/layer/cluster.md)
+  recommends a `distance` of at least 10 pixels.
 
 ## 2026-12-15
 

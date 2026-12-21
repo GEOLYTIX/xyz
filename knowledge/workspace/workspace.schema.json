@@ -1025,13 +1025,16 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/layer/cluster.md",
-              "description": "Browser clustering distance in pixels; below 1 the cluster configuration is removed. Excludes resolution.",
+              "description": "Browser clustering distance in pixels; below 1 the cluster configuration is removed. About twice the icon diameter keeps clusters selectable; below 10 is warned on. Excludes resolution.",
               "minimum": 1,
               "x-xyz-formats": [
                 "wkt",
                 "geojson",
                 "vector"
-              ]
+              ],
+              "x-xyz-recommended": {
+                "minimum": 10
+              }
             },
             "hexgrid": {
               "type": [

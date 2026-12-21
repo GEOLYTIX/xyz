@@ -65,8 +65,9 @@ x-xyz-keys:
   accepts other values. Use `enum` only for a set plugins cannot extend. See
   [extension points](../plugins/extension-points.md).
 - `pattern` (a regular expression for strings) and `minimum`/`maximum` (for
-  numbers) constrain values where the code fails outside them. Constrain
-  array items with an entry for the item, eg. `locale.mapviewControls[]`.
+  numbers) constrain values where the code fails outside them; composed layers
+  warn outside `recommended: { minimum, maximum }`, where it works poorly.
+  Constrain array items with an entry for the item, eg. `locale.mapviewControls[]`.
 - `required` is `true`, or names the sibling values (`when`) or set sibling
   keys (`with`) which make the key required, and the siblings which satisfy
   it instead (`or`): `{ when: { layer.format: tiles } }`, `{ with: [layer.draw] }`.
@@ -111,10 +112,9 @@ across the ui, mapp and XYZ apps.
 ## Environment Variable concepts
 
 List the variables a concept documents in `x-xyz-variables`, an XYZ extension
-field. Entries are exact names or a `PREFIX_*` family, eg.
-`x-xyz-variables: [OTEL_*]`.
-Group variables that are configured together into one concept, and link the
-module that reads them as `resource` with its tests in `sources`.
+field. Entries are exact names or a `PREFIX_*` family, eg. `x-xyz-variables:
+[OTEL_*]`. Group variables that are configured together into one concept, and
+link the module that reads them as `resource` with its tests in `sources`.
 
 ## Provenance and review
 

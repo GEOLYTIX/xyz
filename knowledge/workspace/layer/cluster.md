@@ -10,8 +10,9 @@ x-xyz-keys:
   - key: layer.cluster.distance
     type: number
     minimum: 1
+    recommended: { minimum: 10 }
     formats: [wkt, geojson, vector]
-    description: Browser clustering distance in pixels; below 1 the cluster configuration is removed. Excludes resolution.
+    description: Browser clustering distance in pixels; below 1 the cluster configuration is removed. About twice the icon diameter keeps clusters selectable; below 10 is warned on. Excludes resolution.
   - key: layer.cluster.resolution
     type: number
     formats: [wkt, geojson, cluster, vector]
@@ -90,7 +91,9 @@ checks](../../workflows/checks.md) do not render examples or compare
 
 - The schema minimum of `distance` is 1, but a `distance` below the icon size
   draws a mass of overlapping icons without geography which can not be
-  selected. Larger icons need a larger `distance`.
+  selected. Larger icons need a larger `distance`. `knowledge:check` warns
+  on a `distance` below 10 in the examples and test workspaces; no icon is
+  that small.
 - A cluster of a layer with `infoj` stays selectable when the layer is cloned
   by a layer entry. Set `selectable: false` on the entry to stop it; see
   [layer display](display.md#selecting-features).

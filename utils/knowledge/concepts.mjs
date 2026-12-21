@@ -87,6 +87,7 @@ const ENTRY_FIELDS = [
   'pattern',
   'minimum',
   'maximum',
+  'recommended',
   'open',
   'ref',
   'repeatable',
@@ -260,8 +261,46 @@ function checkConstraints(entry, types) {
       fail(`${field} needs type number or integer`);
   }
   if (entry.minimum > entry.maximum) fail('minimum exceeds maximum');
+  checkRecommended(entry, types);
   checkObjectFields(entry, types);
   checkRequired(entry);
+}
+
+/**
+Throw on a malformed recommended field: a mapping of minimum and maximum
+numbers within the minimum and maximum of the key. A value outside it is
+valid but warned on in composed layers.
+*/
+function checkRecommended(entry, types) {
+  if (entry.recommended === undefined) return;
+  const fail = failure(entry);
+  const { recommended } = entry;
+  if (
+    recommended === null ||
+    typeof recommended !== 'object' ||
+    Array.isArray(recommended)
+  )
+    fail('recommended must be a mapping of minimum and maximum');
+  const fields = Object.keys(recommended);
+  if (
+    !fields.length ||
+    !fields.every((f) => ['minimum', 'maximum'].includes(f))
+  )
+    fail('recommended must be a mapping of minimum and maximum');
+  if (!types.includes('number') && !types.includes('integer'))
+    fail('recommended needs type number or integer');
+  if (!fields.every((field) => Number.isFinite(recommended[field])))
+    fail('recommended minimum and maximum must be numbers');
+  if (recommended.minimum > recommended.maximum)
+    fail('recommended minimum exceeds maximum');
+  const below = (value) => entry.minimum !== undefined && value < entry.minimum;
+  const above = (value) => entry.maximum !== undefined && value > entry.maximum;
+  if (
+    fields.some(
+      (field) => below(recommended[field]) || above(recommended[field]),
+    )
+  )
+    fail('recommended must be within minimum and maximum');
 }
 
 /** Throw on a malformed open or repeatable field. */

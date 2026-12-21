@@ -23,6 +23,7 @@ export const ANNOTATIONS = [
   'x-xyz-deprecated',
   'x-xyz-formats',
   'x-xyz-open',
+  'x-xyz-recommended',
   'x-xyz-required',
   'x-xyz-requires',
 ];

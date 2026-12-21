@@ -246,6 +246,21 @@ describe('validateComposed with template shapes:', () => {
     });
   });
 
+  it('warns on a cluster distance below the recommended minimum', async () => {
+    const result = await composed(LAYER, {
+      template: 'base',
+      cluster: { distance: 5 },
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([
+      'locales.uk.layers.a.cluster.distance: 5 is below the recommended minimum 10; see knowledge/workspace/layer/cluster.md',
+    ]);
+    // The minimum is the recommendation, not the icon size the concept advises.
+    expect(
+      await composed(LAYER, { template: 'base', cluster: { distance: 10 } }),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
   it('passes database clustering on a wkt layer', async () => {
     // MAPP switches the format to cluster in the browser, not composition.
     expect(

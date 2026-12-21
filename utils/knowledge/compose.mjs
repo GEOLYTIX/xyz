@@ -195,14 +195,43 @@ layer without a string format is skipped; the missing format is an error.
 */
 export function formatFindings(schema, layer) {
   if (typeof layer.format !== 'string') return [];
+  return layerFindings(schema, layer, (key, child, property) => {
+    const formats = property['x-xyz-formats'];
+    if (formats && !formats.includes(layer.format))
+      return `${key}: only read for format ${formats.join(', ')}, not ${layer.format}`;
+  });
+}
+
+/**
+@function recommendedFindings
+
+@description
+The numeric values of a composed layer outside the range the concepts
+recommend with `x-xyz-recommended`, eg. a cluster distance below the icon
+size. The value is valid, so this is a warning; the concept says why.
+
+@param {Object} schema The strict schema from buildSchema.
+@param {Object} layer A composed layer.
+@returns {Array<string>} Messages with paths relative to the layer.
+*/
+export function recommendedFindings(schema, layer) {
+  return layerFindings(schema, layer, (key, child, property) => {
+    const range = property['x-xyz-recommended'];
+    if (!range || typeof child !== 'number') return;
+    if (range.minimum !== undefined && child < range.minimum)
+      return `${key}: ${child} is below the recommended minimum ${range.minimum}; see ${property['x-xyz-concept']}`;
+    if (range.maximum !== undefined && child > range.maximum)
+      return `${key}: ${child} is above the recommended maximum ${range.maximum}; see ${property['x-xyz-concept']}`;
+  });
+}
+
+/** Visit the declared keys of a layer and collect the messages of check. */
+function layerFindings(schema, layer, check) {
   const findings = [];
   const visit = (value, node, path) => {
     for (const [key, child, property] of declared(value, node)) {
-      const formats = property['x-xyz-formats'];
-      if (formats && !formats.includes(layer.format))
-        findings.push(
-          `${path}${key}: only read for format ${formats.join(', ')}, not ${layer.format}`,
-        );
+      const message = check(key, child, property);
+      if (message) findings.push(`${path}${message}`);
       visit(child, property, `${path}${key}.`);
     }
   };
@@ -231,8 +260,8 @@ function declared(value, node) {
 Validate a composed workspace against the strict schema: each layer with
 all requirements of a layer, and each locale without its layers. A layer
 which fails to compose, a locale which fails, and err entries are errors;
-warn entries, and keys limited to other formats than the layer's, are
-warnings.
+warn entries, keys limited to other formats than the layer's, and values
+outside a recommended range are warnings.
 
 @param {Object} schema The strict schema from buildSchema.
 @param {Object} composed The result of composeFile.
@@ -261,8 +290,11 @@ export function validateComposed(schema, composed) {
         'layer',
       ).errors)
         errors.push(error.replace(/^layer/, path));
-      // Formats are advisory: a key on another format is ignored, not fatal.
-      for (const finding of formatFindings(schema, layer))
+      // Formats and recommended ranges are advisory: the layer still works.
+      for (const finding of [
+        ...formatFindings(schema, layer),
+        ...recommendedFindings(schema, layer),
+      ])
         warnings.push(`${path}.${finding}`);
     }
     for (const error of entries(item, 'err')) errors.push(`${label}: ${error}`);
