@@ -208,6 +208,29 @@ x-xyz-keys:
     ).toEqual(['layer.srid: expected string or integer, got number']);
   });
 
+  it('rejects null for a key or map entry with nullable false', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: layer.tables, type: object }',
+        [
+          '  - { key: layer.tables, type: object }',
+          '  - { key: layer.tables.*, type: [string, object], nullable: false }',
+          '  - { key: layer.meta, type: string, nullable: false }',
+        ].join('\n'),
+      ),
+    );
+    const schema = buildSchema(root, { strict: true });
+    const errors = (value) => validateWorkspace(schema, value, 'layer').errors;
+    expect(errors({ name: 'a', tables: { 5: 'a' } })).toEqual([]);
+    expect(errors({ name: 'a', tables: { 5: null } })).toEqual([
+      'layer.tables.5: expected string or object, got null',
+    ]);
+    expect(errors({ name: 'a', meta: null })).toEqual([
+      'layer.meta: expected string, got null',
+    ]);
+  });
+
   it('accepts null as unset for optional keys and scalar map entries only', () => {
     const root = fixture(
       undefined,

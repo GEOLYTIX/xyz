@@ -43,6 +43,10 @@
   is split from it, with a table which maps each guess of the fallback to the
   `dataview` which keeps the renderer; a `required` finding of
   [the workspace check](workflows/workspace-check.md) points there.
+- [Dataviews](workspace/dataviews.md): `false` drops a dataview which a
+  template adds. `null` makes the panel throw, so the new key field
+  `nullable: false` ([authoring](workflows/authoring.md)) makes the schemas
+  reject it.
 - The schemas accept flags in `layer.dataviews`, a `theme.cat` array,
   `strokeColor: false`, an `icon_scaling.icon` object and an
   `icon_scaling.clusterScale` number.

@@ -133,6 +133,10 @@ describe('workspace keys:', () => {
         /minimum exceeds maximum/,
       ],
       ['  - { key: layer.z, type: object, open: 1 }', /open must be true/],
+      [
+        '  - { key: layer.z, type: object, nullable: true }',
+        /nullable must be false/,
+      ],
       ['  - { key: layer.z, type: string, open: true }', /open needs type/],
       [
         '  - { key: layer.z, type: object, repeatable: 1 }',

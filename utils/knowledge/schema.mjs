@@ -238,15 +238,18 @@ function requiredRules(node) {
 
 const SCALARS = new Set(['string', 'number', 'integer', 'boolean']);
 
-/** An optional key, which accepts null as unset. */
-const nullableKey = (node) => !requiredRule(node.entry ?? {});
+/** An optional key accepts null as unset, unless the code fails on null. */
+const nullableKey = (node) =>
+  node.entry?.nullable !== false && !requiredRule(node.entry ?? {});
 
 /**
 A map entry with scalar values, eg. a zoom table, or a role which may be a
 flag, accepts null; composition treats a null role as a gate like true.
-Entries which are only objects, eg. the layers of a locale, do not.
+Entries which are only objects, eg. the layers of a locale, and entries with
+nullable: false, which the code fails on, do not.
 */
 const nullableEntry = (node) =>
+  node.entry?.nullable !== false &&
   list(node.entry?.type).some((type) => SCALARS.has(type));
 
 /** The structural part of a node: properties, named entries and items. */

@@ -1223,13 +1223,10 @@
               },
               {
                 "type": "boolean"
-              },
-              {
-                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/workspace/dataviews.md",
-            "description": "A dataview; a boolean is skipped, eg. false for one from a template."
+            "description": "A dataview; a boolean is skipped, eg. false to drop one from a template. The panel fails on null."
           },
           "x-xyz-concept": "knowledge/workspace/dataviews.md"
         },

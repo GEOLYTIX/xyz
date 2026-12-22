@@ -70,7 +70,7 @@ x-xyz-keys:
   it instead (`or`): `{ when: { layer.format: tiles } }`, `{ with: [layer.draw] }`.
   It describes the composed object: a layer or locale with a `template(s)`
   key or inside one, and layers of a locale with a `locale.layer`, are exempt.
-  Optional keys accept `null`, as unset; required keys do not.
+  Optional keys accept `null` as unset; `nullable: false` refuses it.
 - `open: true` keeps a documented object open in the strict schema, eg. for
   library options. An object with no documented keys is always open.
 - `repeatable: true` lets a key of types object and array also be an array of

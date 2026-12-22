@@ -87,6 +87,7 @@ const ENTRY_FIELDS = [
   'pattern',
   'minimum',
   'maximum',
+  'nullable',
   'open',
   'ref',
   'refs',
@@ -295,9 +296,11 @@ function checkRefs(entry, types) {
     fail(`refs value ${unknown} is not in its enum or examples`);
 }
 
-/** Throw on a malformed open or repeatable field. */
+/** Throw on a malformed open, repeatable or nullable field. */
 function checkObjectFields(entry, types) {
   const fail = failure(entry);
+  if (entry.nullable !== undefined && entry.nullable !== false)
+    fail('nullable must be false');
   if (entry.open !== undefined && entry.open !== true)
     fail('open must be true');
   if (entry.open && !types.includes('object')) fail('open needs type object');

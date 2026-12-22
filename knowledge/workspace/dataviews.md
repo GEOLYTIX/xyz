@@ -7,7 +7,7 @@ tags: [workspace, dataview, table, chart, ui]
 status: draft
 x-xyz-keys:
   - { key: layer.dataviews, type: object }
-  - { key: layer.dataviews.*, type: [object, boolean], ref: dataview, description: 'A dataview; a boolean is skipped, eg. false for one from a template.' }
+  - { key: layer.dataviews.*, type: [object, boolean], ref: dataview, nullable: false, description: 'A dataview; a boolean is skipped, eg. false to drop one from a template. The panel fails on null.' }
   - { key: layer.dataviews.drawer, type: boolean }
   - { key: layer.dataviews.popout, type: boolean }
   - { key: layer.dataviews.classList, type: string }
@@ -97,6 +97,9 @@ query in a dialog; the plugins add `download_csv` and others.
 
 - The query template must use `${table}`, `${filter}` and `${viewport}` for
   the matching params to apply.
+- `false` drops a dataview which a template adds. `null` makes the panel
+  throw, and the layer view is not built, so the strict schema rejects it;
+  replace it with `false`.[^panel]
 
 # Examples
 
