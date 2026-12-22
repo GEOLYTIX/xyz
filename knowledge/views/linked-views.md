@@ -17,6 +17,7 @@ x-xyz-keys:
   - { key: entry.link_class, type: string, description: CSS classes added to a link. }
   - { key: entry.data_id, type: string, default: report-link, description: The data-id attribute of a link. }
   - { key: entry.dialog, type: boolean, description: 'Open a link in an iframe dialog, on mobile too; overrides report.dialog.' }
+  - { key: entry.report_params, type: object, open: true, description: 'Report config of a report entry; not read by the core, see report_params.' }
   - { key: layer.reports, type: object }
   - { key: layer.reports.*, type: [object, boolean], open: true, description: 'A link with the keys of a link entry, and template for report.template; a boolean is skipped.' }
   - { key: layer.reports.*.template, type: string }
@@ -26,6 +27,7 @@ x-xyz-keys:
   - { key: layer.reports.popout, type: boolean }
   - { key: layer.reports.classList, type: string }
   - { key: layer.reports.dialog, type: [boolean, object], open: true }
+  - { key: layer.report_params, type: object, open: true, description: 'Config of the report scripts, eg. title and pages; not read by the core.' }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Application-Views/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -120,6 +122,9 @@ location.flyTo();
 - `location.flyTo()` fits the map to the location's geometries.
 - A JSON layer with `format: geojson` and `features` can show geometries
   from the location's entries on the report map.
+- `layer.report_params` configures report scripts; the core only carries it.
+  The standard report modules merge the `report_params` of the report entry
+  which links the opened template into the layer's, one config per report.
 - `@media print` and `@page` rules in the view's style block lay out the
   printed pages.
 

@@ -2708,6 +2708,15 @@
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
           "x-xyz-open": true
         },
+        "report_params": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/views/linked-views.md",
+          "description": "Config of the report scripts, eg. title and pages; not read by the core.",
+          "x-xyz-open": true
+        },
         "reports": {
           "type": [
             "object",
@@ -7103,6 +7112,15 @@
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md"
         },
+        "report_params": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/views/linked-views.md",
+          "description": "Report config of a report entry; not read by the core, see report_params.",
+          "x-xyz-open": true
+        },
         "srid": {
           "type": [
             "string",
@@ -7196,6 +7214,9 @@
         "reload": {
           "$ref": "#/$defs/dataview-partial/properties/reload"
         },
+        "report_params": {
+          "$ref": "#/$defs/entry-shared/properties/report_params"
+        },
         "srid": {
           "$ref": "#/$defs/entry-shared/properties/srid"
         },
@@ -7272,6 +7293,9 @@
         },
         "reload": {
           "$ref": "#/$defs/entry-shared/properties/reload"
+        },
+        "report_params": {
+          "$ref": "#/$defs/layer-partial/properties/report_params"
         },
         "srid": {
           "$ref": "#/$defs/layer-partial/properties/srid"

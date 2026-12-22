@@ -52,6 +52,9 @@
     [cluster style](workspace/layer/style/feature-style.md) repeats the type of
     its icon; `panel` and `cluster_panel` in it are not read, the cluster
     panel is configured in `layer.cluster.panel`.
+  - [Report views](views/linked-views.md): `report_params` of a layer or a
+    report entry is open config of the report scripts, which the core only
+    carries.
 - [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
   required by the strict schema, also in a `dataview` entry. Selecting it by a
   `table` or `chart` object is a legacy fallback; the objects hold the options
