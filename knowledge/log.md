@@ -36,6 +36,11 @@
     ±180 to cross the antimeridian; the mask, the gazetteer check and
     probably viewport queries do not handle that part
     ([#3238](https://github.com/GEOLYTIX/xyz/issues/3238)).
+  - [Filter dialog](workspace/layer/filter-dialog.md) is split from the
+    [layer filter](workspace/layer/filter.md), with the `filter.dialog`
+    options. The legacy `multi_filter` keys are deprecated, each naming the
+    filter key which replaces it, and a table maps them for migration; the
+    core reads only whether `multi_filter` is set.
 - [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
   required by the strict schema, also in a `dataview` entry. Selecting it by a
   `table` or `chart` object is a legacy fallback; the objects hold the options

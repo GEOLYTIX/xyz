@@ -2101,7 +2101,50 @@
             "dialog": {
               "anyOf": [
                 {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "btn_label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                      "default": "Filtering"
+                    },
+                    "btn_title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                      "description": "The title of the button; defaults to btn_label."
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                      "description": "A Material Symbols name for the button.",
+                      "default": "filter_alt"
+                    },
+                    "showOnLayerDisplay": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                      "description": "Shows the dialog again when the layer is displayed."
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                      "default": "Filtering"
+                    }
+                  }
                 },
                 {
                   "type": "boolean"
@@ -2110,7 +2153,8 @@
                   "type": "null"
                 }
               ],
-              "x-xyz-concept": "knowledge/workspace/layer/filter.md",
+              "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+              "description": "Dialog options; other options are passed to mapp.ui.elements.dialog.",
               "x-xyz-open": true
             },
             "drawer": {
@@ -2410,12 +2454,92 @@
             {
               "type": "object",
               "properties": {
+                "btn_hover": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read.",
+                  "deprecated": true,
+                  "x-xyz-deprecated": "layer.filter.dialog.btn_title"
+                },
+                "btn_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read.",
+                  "deprecated": true,
+                  "x-xyz-deprecated": "layer.filter.dialog.btn_label"
+                },
+                "dropdown_placeholder": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read; the dropdown shows the filter_select dictionary text.",
+                  "deprecated": true
+                },
+                "layer_filter": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read.",
+                  "deprecated": true
+                },
+                "showOnLayerDisplay": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read.",
+                  "deprecated": true,
+                  "x-xyz-deprecated": "layer.filter.dialog.showOnLayerDisplay"
+                },
                 "target": {
                   "type": [
                     "string",
                     "null"
                   ],
-                  "x-xyz-concept": "knowledge/workspace/layer/filter.md"
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read; the panel is always a dialog.",
+                  "deprecated": true
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read.",
+                  "deprecated": true,
+                  "x-xyz-deprecated": "layer.filter.dialog.title"
+                },
+                "viewport": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read.",
+                  "deprecated": true,
+                  "x-xyz-deprecated": "layer.filter.viewport"
+                },
+                "viewport_description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+                  "description": "Not read.",
+                  "deprecated": true,
+                  "x-xyz-deprecated": "layer.filter.viewport_description"
                 }
               },
               "unevaluatedProperties": false
@@ -2424,7 +2548,10 @@
               "type": "null"
             }
           ],
-          "x-xyz-concept": "knowledge/workspace/layer/filter.md"
+          "x-xyz-concept": "knowledge/workspace/layer/filter-dialog.md",
+          "description": "Turns the filter panel into a dialog listing all entry fields.",
+          "deprecated": true,
+          "x-xyz-deprecated": "layer.filter.dialog"
         },
         "mvt_cache": {
           "type": [

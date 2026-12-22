@@ -283,6 +283,28 @@ describe('validateComposed with template shapes:', () => {
     });
   });
 
+  it('warns on the legacy multi_filter keys with their filter successors', async () => {
+    // The core reads only whether multi_filter is set.
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        multi_filter: {
+          target: 'dialog',
+          viewport: true,
+          showOnLayerDisplay: true,
+        },
+      }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.multi_filter: deprecated; use layer.filter.dialog',
+        'locales.uk.layers.a.multi_filter.target: deprecated',
+        'locales.uk.layers.a.multi_filter.viewport: deprecated; use layer.filter.viewport',
+        'locales.uk.layers.a.multi_filter.showOnLayerDisplay: deprecated; use layer.filter.dialog.showOnLayerDisplay',
+      ],
+    });
+  });
+
   it('passes database clustering on a wkt layer', async () => {
     // MAPP switches the format to cluster in the browser, not composition.
     expect(
