@@ -20,5 +20,6 @@ the XYZ API coerces or ignores can still fail it.
 - [Roles](roles.md) - Restricting locales, layers and entries to user roles, and role-specific configuration. See [fine-grained authorization](../security/fine-grained-authorization.md) for the overall model.
 - [Layer keys](layer/index.md) - Keys of a layer object.
 - [Dataviews](dataviews.md) - JSON, table and chart views of query results for a layer or location.
+  - [Dataview renderers](dataview-renderers.md) - The required `dataview` key, the plugin renderer options, and the migration of a missing `dataview`.
 - [Location](location/index.md) - Location views: infoj entries, their types, display and editing.
 - [Filter expressions](filter-expressions.md) - JSON filters turned into SQL conditions; use when writing a default or role filter.

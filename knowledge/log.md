@@ -33,7 +33,10 @@
 - [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
   required by the strict schema, also in a `dataview` entry. Selecting it by a
   `table` or `chart` object is a legacy fallback; the objects hold the options
-  which the plugins document.
+  which the plugins document. [Dataview renderers](workspace/dataview-renderers.md)
+  is split from it, with a table which maps each guess of the fallback to the
+  `dataview` which keeps the renderer; a `required` finding of
+  [the workspace check](workflows/workspace-check.md) points there.
 - The schemas accept flags in `layer.dataviews`, a `theme.cat` array,
   `strokeColor: false`, an `icon_scaling.icon` object and an
   `icon_scaling.clusterScale` number.

@@ -5850,7 +5850,7 @@
             "object",
             "null"
           ],
-          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "x-xyz-concept": "knowledge/workspace/dataview-renderers.md",
           "description": "Options of the chartjs renderer; the chartjs plugin documents them.",
           "x-xyz-open": true
         },
@@ -5871,7 +5871,7 @@
         },
         "dataview": {
           "type": "string",
-          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "x-xyz-concept": "knowledge/workspace/dataview-renderers.md",
           "description": "The renderer in mapp.ui.utils. Plugins add values to it; see plugins/extension-points.md.",
           "examples": [
             "Json",
@@ -5913,7 +5913,7 @@
             "object",
             "null"
           ],
-          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "x-xyz-concept": "knowledge/workspace/dataview-renderers.md",
           "x-xyz-open": true
         },
         "query": {
@@ -6085,7 +6085,7 @@
             "object",
             "null"
           ],
-          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "x-xyz-concept": "knowledge/workspace/dataview-renderers.md",
           "description": "Options of the tabulator renderer; the Tabulator plugin documents them.",
           "x-xyz-open": true
         },
@@ -6332,7 +6332,7 @@
         },
         "dataview": {
           "type": "string",
-          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "x-xyz-concept": "knowledge/workspace/dataview-renderers.md",
           "x-xyz-required": {
             "when": {
               "entry.type": "dataview"

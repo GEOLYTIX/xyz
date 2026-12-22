@@ -64,7 +64,7 @@ adding the method; the workspace key then accepts it.
 | `mapp.ui.layers.filters` | `(layer, filter)` | `entry.filter.type`[^filters] |
 | `mapp.ui.layers.panels` | `(layer)`, returns a panel | a layer key[^view] |
 | `mapp.ui.elements.drawing` | `(layer)` or `(entry)`, returns an element | a key of `layer.draw` or `entry.draw`[^draw] |
-| `mapp.ui.utils[name].create` | `(dataview)` | `dataview.dataview`, or `chart` and `table`[^dataview] |
+| `mapp.ui.utils[name].create` | `(dataview)` | `dataview.dataview`; see [dataview renderers](../workspace/dataview-renderers.md)[^dataview] |
 | `mapp.layer`, `mapp.plugins` | `(layer)` | a layer key[^decorate] |
 | `mapp.plugins` | `(config, mapview)` | a locale key; see [plugins](authoring.md) |
 

@@ -87,7 +87,7 @@ key, if any, the `count` of places, and up to five `paths` as examples:
 | `source` | error | A source could not be loaded. |
 | `compose` | error | A locale or layer failed to compose, eg. a missing template. |
 | `schema` | error | A composed value fails the strict schema, eg. its type or pattern. |
-| `required` | error | A composed locale or layer lacks a required key. |
+| `required` | error | A composed locale or layer lacks a required key; its concept says how to set it, eg. [`dataview`](../workspace/dataview-renderers.md#migrating-a-missing-dataview). |
 | `undocumented` | error | No concept documents the key. It is a v4 key no v5 module reads, a plugin key without `--knowledge`, or a key the bundle lacks. |
 | `xyz` | error or warning | An `err` or `warn` entry of the composition. |
 | `deprecated` | warning | A concept marks the key deprecated, and names its successor. |
