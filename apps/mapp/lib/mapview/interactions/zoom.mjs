@@ -56,7 +56,10 @@ export default function zoom(params, mapview = this) {
   mapview.interaction.interaction.on('drawend', (e) => {
     mapview.fitView(e.feature.getGeometry().getExtent());
 
-    finish();
+    // Openlayers dispatches a dblclick in the pointerup which ends the box if the two clicks are less than 250ms apart.
+    // The Draw interaction blocks the dblclick from the DoubleClickZoom interaction as long as it is on the map.
+    // The interaction is therefore finished in the next task, after the pointerup.
+    setTimeout(finish);
   });
 
   mapview.Map.addInteraction(mapview.interaction.interaction);
