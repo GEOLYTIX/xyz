@@ -14,6 +14,7 @@ x-xyz-keys:
   - { key: style.icon.anchor, type: array, default: [0.5, 0.5], description: "Icon anchor as [x, y] fractions of the icon size." }
   - { key: style.icon.legendScale, type: number, default: 1, description: 'Scales the legend symbol of an icon array; only read from its first icon.' }
   - { key: style.icon.legendAnchor, type: array, default: [0.5, 0.5], description: 'Anchor of an icon in the legend symbol of an icon array, as fractions.' }
+  - { key: style.icon.align, type: string, deprecated: true, description: Not read; only the retired ui_elements plugin read it. Remove it. }
   - { key: style.icon.fillColor, type: string, description: 'Fill of the dot, target, triangle, square, diamond and semiCircle symbols.' }
   - { key: style.icon.layers, type: object, description: 'Inner rings of the dot-like symbols, a map of size fractions (0 to 1) to colours.' }
   - { key: style.icon.layers.*, type: string }

@@ -305,6 +305,28 @@ describe('validateComposed with template shapes:', () => {
     });
   });
 
+  it('warns on keys which nothing reads', async () => {
+    // Found in deployment workspaces; an agent removes them.
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        infoj: [{ field: 'a', note: 'for people', property: 'x' }],
+        style: {
+          default: { icon: { type: 'dot', align: 'center' } },
+          label: { field: 'a', declutter: true },
+        },
+      }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.infoj[0].note: deprecated',
+        'locales.uk.layers.a.infoj[0].property: deprecated',
+        'locales.uk.layers.a.style.default.icon.align: deprecated',
+        'locales.uk.layers.a.style.label.declutter: deprecated',
+      ],
+    });
+  });
+
   it('passes database clustering on a wkt layer', async () => {
     // MAPP switches the format to cluster in the browser, not composition.
     expect(

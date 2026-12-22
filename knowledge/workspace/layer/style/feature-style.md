@@ -13,6 +13,7 @@ x-xyz-keys:
   - { key: layer.style.cluster, type: object, ref: style, requires: [layer.cluster] }
   - { key: layer.style.cluster.clusterScale, type: number, default: 1 }
   - { key: layer.style.cluster.logScale, type: boolean, description: Grow cluster icons with the natural log of the cluster size. }
+  - { key: layer.style.cluster.type, type: string, deprecated: layer.style.cluster.icon.type, description: 'Not read; remove it, or move it to the cluster icon when it has none.' }
   - { key: layer.style.cluster.zoomInScale, type: number, deprecated: layer.style.zoomInScale }
   - { key: layer.style.cluster.zoomOutScale, type: number, deprecated: layer.style.zoomOutScale }
   - { key: layer.style.zoomInScale, type: number }

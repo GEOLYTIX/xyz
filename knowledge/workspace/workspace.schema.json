@@ -2662,6 +2662,16 @@
                       "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
                       "description": "Grow cluster icons with the natural log of the cluster size."
                     },
+                    "type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
+                      "description": "Not read; remove it, or move it to the cluster icon when it has none.",
+                      "deprecated": true,
+                      "x-xyz-deprecated": "layer.style.cluster.icon.type"
+                    },
                     "zoomInScale": {
                       "type": [
                         "number",
@@ -3007,6 +3017,15 @@
                       "x-xyz-requires": [
                         "layer.cluster"
                       ]
+                    },
+                    "declutter": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/labels-hovers.md",
+                      "description": "Not read; labels are not decluttered. Remove it.",
+                      "deprecated": true
                     },
                     "display": {
                       "type": [
@@ -3580,6 +3599,15 @@
             {
               "type": "object",
               "properties": {
+                "align": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                  "description": "Not read; only the retired ui_elements plugin read it. Remove it.",
+                  "deprecated": true
+                },
                 "anchor": {
                   "type": [
                     "array",
@@ -3772,6 +3800,15 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "align": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
+                    "description": "Not read; only the retired ui_elements plugin read it. Remove it.",
+                    "deprecated": true
+                  },
                   "anchor": {
                     "type": [
                       "array",
@@ -5078,6 +5115,15 @@
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
           "description": "Lower bound of numeric and integer entries, for editing and the range filter."
         },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+          "description": "Not read; a comment left for people. Remove it.",
+          "deprecated": true
+        },
         "nullValue": {
           "anyOf": [
             {
@@ -5138,6 +5184,15 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/entry-display.md"
+        },
+        "property": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/infoj.md",
+          "description": "Not read. Remove it.",
+          "deprecated": true
         },
         "queryCheck": {
           "type": [

@@ -44,6 +44,13 @@
   - [Workspace and locales](workspace/locales.md): a partial layer which a
     nested locale completes is incomplete when the locale is requested on its
     own; the workspace check validates composed layers.
+  - Keys which nothing reads are deprecated, so the check warns and an agent
+    can remove them: `note` and `property` of an
+    [infoj entry](workspace/location/infoj.md), `align` of an
+    [icon](workspace/layer/style/icons.md) and `declutter` of a
+    [label](workspace/layer/style/labels-hovers.md). `type` of a
+    [cluster style](workspace/layer/style/feature-style.md) repeats the type of
+    its icon.
 - [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
   required by the strict schema, also in a `dataview` entry. Selecting it by a
   `table` or `chart` object is a legacy fallback; the objects hold the options

@@ -20,6 +20,8 @@ x-xyz-keys:
   - { key: entry.field, type: string }
   - { key: entry.fieldfx, type: string }
   - { key: entry.template, type: [boolean, string], description: Take the field expression from the workspace template named like the field. }
+  - { key: entry.note, type: string, deprecated: true, description: Not read; a comment left for people. Remove it. }
+  - { key: entry.property, type: string, deprecated: true, description: Not read. Remove it. }
   - { key: entry.default, type: [string, number, boolean, object, array] }
   - { key: entry.nullValue, type: [string, number, boolean, object, array] }
   - { key: entry.jsonb_field, type: string }
