@@ -15,6 +15,8 @@ sources:
   - id: dataview
     resource: ../../apps/ui/lib/Dataview.mjs
   - resource: ../../apps/ui/lib/utils/jsonDataview.mjs
+  - id: skip
+    resource: ../../apps/ui/lib/locations/infoj.mjs
   - resource: ../../apps/ui/tests/Dataview.test.mjs
   - resource: ../../apps/ui/tests/utils/jsonDataview.test.mjs
 ---
@@ -52,7 +54,7 @@ selects, so the dataview renders as before:
 | `chart`, and no `table` or `columns` | Add `"dataview": "chartjs"` |
 | A `table` object | Add `"dataview": "tabulator"`, also when it has a `chart` |
 | `columns` | Move it to `table.columns` and add `"dataview": "tabulator"` |
-| None of them | Already broken; set the renderer intended, or remove it |
+| None of them, and the entry is not skipped | Already broken; set the renderer intended, or remove it |
 
 Set `dataview` where the dataview is defined, in the layer template or
 workspace file which the composed path comes from, rather than on each layer
@@ -65,6 +67,12 @@ which uses the template.
   renderer intended; the strict schema reports it as a type error.
 - A table or chart without its plugin fails to render. Check that the locale
   loads the plugin.
+- An entry with `skipEntry` is never created, so no renderer is guessed and
+  nothing fails.[^skip] An entry which only carries a query template does
+  not need to be a dataview: remove `type` and keep the `query` which names
+  the template, since composition registers an inline query template only
+  when its object names its key; see [templates](templates.md). Set the
+  renderer when a role merges `skipEntry`, since other roles create the entry.
 
 # Examples
 
@@ -92,3 +100,4 @@ A location dataview, which shows the location's fields as JSON.
 ```
 
 [^dataview]: ui Dataview.mjs checkDataview
+[^skip]: ui locations/infoj.mjs entrySkip

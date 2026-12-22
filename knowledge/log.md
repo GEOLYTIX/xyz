@@ -41,6 +41,10 @@
     options. The legacy `multi_filter` keys are deprecated, each naming the
     filter key which replaces it, and a table maps them for migration; the
     core reads only whether `multi_filter` is set.
+  - [Dataview renderers](workspace/dataview-renderers.md): an entry with
+    `skipEntry` is never created, so a missing renderer does not break it; an
+    entry which only carries a query template keeps its `query` and drops
+    `type`.
   - [Workspace and locales](workspace/locales.md): a partial layer which a
     nested locale completes is incomplete when the locale is requested on its
     own; the workspace check validates composed layers.
