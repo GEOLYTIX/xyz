@@ -57,11 +57,14 @@ function oninput(e, params) {
   // Assign stringValue from input target.
   params.stringValue = e.target.value;
 
-  if (params.numericChecks(e.target.value, params)) {
+  // The locale format must be removed before the numeric checks, eg. 1,5 is 1.5 in de-DE. The range input value has no format.
+  const value = params.onRangeInput
+    ? params.stringValue
+    : mapp.utils.unformatStringValue(params);
+
+  if (params.numericChecks(value, params)) {
     // Assign numeric newValue.
-    params.newValue = params.onRangeInput
-      ? params.stringValue
-      : mapp.utils.unformatStringValue(params);
+    params.newValue = value;
     // The numericCheck passes.
     delete params.invalid;
     e.target.classList.remove('invalid');
@@ -109,28 +112,37 @@ function oninput(e, params) {
 @function numericChecks
 
 @description
-The numericChecks method checks whether a provided numeric value is a number, larger than params.min, and smaller than params.max.
+The numericChecks method checks whether a provided numeric value is a number, not smaller than params.min, and not larger than params.max.
 
-@param {Object} value The numeric value to check.
+The value is the unformatted input value, or the value string of a range input. An empty input is null and passes the checks, unless the input is from a range input.
+
+A min or max of 0 is a limit.
+
+@param {number|string|null} value The numeric value to check.
 @param {Object} params The config object argument.
-@property {numeric} params.min Value must be larger than min.
-@property {numeric} params.max Value must be smaller than max.
+@property {numeric} [params.min] Value must not be smaller than min.
+@property {numeric} [params.max] Value must not be larger than max.
+@property {boolean} [params.onRangeInput] The value is from a range input.
 
 @returns {Boolean} true if checks are passed.
 */
 function numericChecks(value, params) {
-  // Check whether value is a null.
-  if (params.onRangeInput && value === null) return false;
-  // Check whether value is a number.
-  if (Number.isNaN(Number(value))) return false;
+  // An empty input clears the value. A range input always has a value.
+  if (value === null) return !params.onRangeInput;
 
-  if (params.min && value < params.min) {
+  value = Number(value);
+
+  // Check whether value is a number.
+  if (Number.isNaN(value)) return false;
+
+  if (params.min !== undefined && params.min !== null && value < params.min) {
     // The value is smaller than min.
     return false;
   }
 
-  if (params.max) {
-    return value <= params.max;
+  if (params.max !== undefined && params.max !== null && value > params.max) {
+    // The value is larger than max.
+    return false;
   }
 
   return true;

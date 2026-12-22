@@ -84,19 +84,36 @@ describe('ui/elements/numericInput', () => {
     expect(config.callback).toHaveBeenCalledWith();
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3033: the numericChecks method checks params.min only if it is truthy. A min of 0 is ignored and negative values are valid.
-  it.fails('marks a value smaller than a min of 0 as invalid', () => {
-    const config = params({ value: 1, min: 0 });
+  // https://github.com/GEOLYTIX/xyz/issues/3033
+  it.each([
+    ['smaller than a min of 0', '-5', { min: 0 }],
+    ['larger than a max of 0', '5', { max: 0 }],
+  ])('marks a value which is %s as invalid', (_, value, limits) => {
+    const config = params({ value: -1, ...limits });
 
     const node = numericInput(config);
 
-    type(node, '-5');
+    type(node, value);
 
     expect(config.invalid).toBe(true);
   });
 
-  // Known bug https://github.com/GEOLYTIX/xyz/issues/3034: the numericChecks method checks the input string before the locale format is removed. A decimal with a decimal comma, eg. 1,5 in de-DE, is not a number and invalid.
-  it.fails('accepts a decimal with the decimal separator of the locale', () => {
+  it.each([
+    ['the min', '0', { min: 0, max: 10 }, 0],
+    ['the max', '0', { min: -10, max: 0 }, 0],
+  ])('accepts a value equal to %s', (_, value, limits, expected) => {
+    const config = params({ value: -1, ...limits });
+
+    const node = numericInput(config);
+
+    type(node, value);
+
+    expect(config.invalid).toBeUndefined();
+    expect(config.callback).toHaveBeenCalledWith(expected);
+  });
+
+  // https://github.com/GEOLYTIX/xyz/issues/3034
+  it('accepts a decimal with the decimal separator of the locale', () => {
     const config = params({
       value: 1,
       formatterParams: { locale: 'de-DE' },
@@ -110,6 +127,65 @@ describe('ui/elements/numericInput', () => {
     expect(config.callback).toHaveBeenCalledWith(1.5);
   });
 
+  it('accepts a value with the thousand separator of the locale', () => {
+    const config = params({ value: 1, max: 2000 });
+
+    const node = numericInput(config);
+
+    type(node, '1,500');
+
+    expect(config.invalid).toBeUndefined();
+    expect(config.callback).toHaveBeenCalledWith(1500);
+  });
+
+  it('checks the unformatted value against the limits', () => {
+    const config = params({
+      value: 1,
+      max: 10,
+      formatterParams: { locale: 'de-DE' },
+    });
+
+    const node = numericInput(config);
+
+    // 10,5 is 10.5 in de-DE and larger than the max.
+    type(node, '10,5');
+
+    expect(config.invalid).toBe(true);
+  });
+
+  it('passes null to the callback for an empty input', () => {
+    const config = params({ value: 5, min: 1 });
+
+    const node = numericInput(config);
+
+    type(node, '');
+
+    expect(config.invalid).toBeUndefined();
+    expect(config.callback).toHaveBeenCalledWith(null);
+  });
+
+  it('round trips a locale formatted value with prefix and suffix', () => {
+    const config = params({
+      value: 1234.5,
+      prefix: '€',
+      suffix: ' m',
+      formatterParams: { locale: 'de-DE' },
+    });
+
+    const node = numericInput(config);
+
+    expect(node.value).toBe('€1.234,5 m');
+
+    node.dispatchEvent(new Event('focus'));
+
+    expect(node.value).toBe('1234.5');
+
+    type(node, '2.345,6 m', 'change');
+
+    expect(config.callback).toHaveBeenCalledWith(2345.6);
+    expect(node.value).toBe('€2.345,6 m');
+  });
+
   it('uses the numericChecks param', () => {
     const numericChecks = vi.fn(() => false);
 
@@ -117,9 +193,10 @@ describe('ui/elements/numericInput', () => {
 
     const node = numericInput(config);
 
-    type(node, '2');
+    type(node, '1,500');
 
-    expect(numericChecks).toHaveBeenCalledWith('2', config);
+    // The numericChecks method is called with the unformatted value.
+    expect(numericChecks).toHaveBeenCalledWith(1500, config);
     expect(config.invalid).toBe(true);
   });
 
