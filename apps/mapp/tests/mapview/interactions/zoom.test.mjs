@@ -5,6 +5,7 @@ import {
   getLocale,
   pixelPosition,
   pointerClick,
+  pointerEvent,
 } from '../../helpers.mjs';
 
 /**
@@ -81,11 +82,48 @@ describe('mapview interactions zoom', () => {
     expect(extent[2]).toBeCloseTo(maxX, 3);
     expect(extent[3]).toBeCloseTo(maxY, 3);
 
-    // The interaction is finished after the box is drawn.
+    // The interaction is finished in the task after the box is drawn.
+    expect(mapInteractions(view)).toContain(interaction);
+
+    await new Promise((resolve) => setTimeout(resolve));
+
     expect(mapInteractions(view)).not.toContain(interaction);
     expect(mapLayers(view)).not.toContain(Layer);
     expect(view.Map.getTargetElement().style.cursor).toBe('auto');
     expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks the dblclick of a box drawn with two quick clicks', async () => {
+    const view = await mapview();
+
+    const fitView = vi.spyOn(view, 'fitView').mockImplementation(() => {});
+
+    const olView = view.Map.getView();
+
+    const resolution = olView.getResolution();
+
+    view.interactions.zoom({});
+
+    const { interaction } = view.interaction;
+
+    pointerClick(view, [100, 100]);
+
+    // Openlayers dispatches a dblclick after the click if the clicks are less than 250ms apart.
+    pointerEvent(view, 'pointermove', [300, 250], { buttons: 0 });
+    pointerEvent(view, 'pointerdown', [300, 250], { buttons: 1 });
+    pointerEvent(view, 'pointerup', [300, 250], { buttons: 0 });
+    pointerEvent(view, 'click', [300, 250], { buttons: 0 });
+    pointerEvent(view, 'dblclick', [300, 250], { buttons: 0 });
+
+    expect(fitView).toHaveBeenCalledTimes(1);
+
+    // The DoubleClickZoom interaction would animate the view.
+    expect(olView.getAnimating()).toBe(false);
+    expect(olView.getResolution()).toBe(resolution);
+
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(mapInteractions(view)).not.toContain(interaction);
   });
 
   it('removes the interaction and layer on finish', async () => {
@@ -115,6 +153,9 @@ describe('mapview interactions zoom', () => {
     await userEvent.click(target, { position: pixelPosition([300, 250]) });
 
     expect(fitView).toHaveBeenCalledTimes(1);
+
+    // The view must not be animated by a dblclick of two clicks less than 250ms apart.
+    expect(view.Map.getView().getAnimating()).toBe(false);
 
     const [minX, minY, maxX, maxY] = fitView.mock.calls[0][0];
 
