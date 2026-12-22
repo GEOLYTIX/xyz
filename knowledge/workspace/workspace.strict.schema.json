@@ -5291,26 +5291,256 @@
             "null"
           ],
           "properties": {
+            "compactDisplay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.compactDisplay"
+            },
+            "currency": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.currency"
+            },
+            "currencyDisplay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.currencyDisplay"
+            },
+            "decimal": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read; a Tabulator option. The locale sets the decimal separator.",
+              "deprecated": true
+            },
             "locale": {
               "type": [
                 "string",
                 "null"
               ],
-              "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
               "description": "Language tag, eg. de-DE; defaults to the mapp.language if there are no formatterParams, otherwise to the browser language."
+            },
+            "maximumFractionDigits": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.maximumFractionDigits"
+            },
+            "maximumSignificantDigits": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.maximumSignificantDigits"
+            },
+            "minimumFractionDigits": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.minimumFractionDigits"
+            },
+            "minimumIntegerDigits": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.minimumIntegerDigits"
+            },
+            "minimumSignificantDigits": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.minimumSignificantDigits"
+            },
+            "negativeSign": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read; a Tabulator option. options.signDisplay sets the sign.",
+              "deprecated": true
+            },
+            "notation": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.notation"
             },
             "options": {
               "type": [
                 "object",
                 "null"
               ],
-              "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
               "description": "Options of Intl.NumberFormat.",
               "x-xyz-open": true
+            },
+            "precision": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read; a Tabulator option.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.round"
+            },
+            "signDisplay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.signDisplay"
+            },
+            "style": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.style"
+            },
+            "symbol": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read; a Tabulator option. Set options.style currency and options.currency.",
+              "deprecated": true
+            },
+            "symbolAfter": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read; a Tabulator option. The locale places the currency symbol.",
+              "deprecated": true
+            },
+            "thousand": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read; a Tabulator option. The locale sets the grouping; options.useGrouping turns it off.",
+              "deprecated": true
+            },
+            "unit": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.unit"
+            },
+            "unitDisplay": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.unitDisplay"
+            },
+            "useGrouping": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "x-xyz-concept": "knowledge/workspace/location/number-format.md",
+              "description": "Not read.",
+              "deprecated": true,
+              "x-xyz-deprecated": "entry.formatterParams.options.useGrouping"
             }
           },
           "unevaluatedProperties": false,
-          "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+          "x-xyz-concept": "knowledge/workspace/location/number-format.md",
           "description": "Number format; null shows the number unformatted."
         },
         "hideHelp": {
@@ -5596,7 +5826,7 @@
             "integer",
             "null"
           ],
-          "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+          "x-xyz-concept": "knowledge/workspace/location/number-format.md",
           "description": "Maximum fraction digits unless formatterParams.options sets them; defaults to 2 and to 0 for an integer.",
           "minimum": 0
         },

@@ -7,8 +7,12 @@
   - [Entry types](workspace/location/entry-types.md): a `layer` entry has the
     keys of a layer and a `dataview` entry those of a dataview, with the new
     `refs` field of `entry.type`; `round`, and `locale` and `options` of a
-    date. `formatterParams` holds `locale` and `options`; number format
-    options directly in it are not read.
+    date.
+  - [Number format](workspace/location/number-format.md) is split from entry
+    types. `formatterParams` holds `locale` and `options`; number format
+    options and the Tabulator `precision` directly in it are not read. They
+    are deprecated keys, so the check warns, and the concept says how to move
+    them into `options`, which changes the display.
   - [Entry display](workspace/location/entry-display.md): `locationHeader`.
   - [Report views](views/linked-views.md) owns the keys of report links and
     `layer.reports`. A link reads `icon`, not `icon_name`.

@@ -260,6 +260,29 @@ describe('validateComposed with template shapes:', () => {
     });
   });
 
+  it('warns on number options directly in formatterParams', async () => {
+    // The formatter reads only locale and options; the rest is migrated.
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        infoj: [
+          {
+            field: 'a',
+            type: 'numeric',
+            formatterParams: { style: 'percent', precision: 0, symbol: '£' },
+          },
+        ],
+      }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.infoj[0].formatterParams.style: deprecated; use entry.formatterParams.options.style',
+        'locales.uk.layers.a.infoj[0].formatterParams.precision: deprecated; use entry.round',
+        'locales.uk.layers.a.infoj[0].formatterParams.symbol: deprecated',
+      ],
+    });
+  });
+
   it('passes database clustering on a wkt layer', async () => {
     // MAPP switches the format to cluster in the browser, not composition.
     expect(

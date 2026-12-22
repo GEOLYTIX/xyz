@@ -6,10 +6,6 @@ resource: ../../../apps/ui/lib/locations/entries/_entries.mjs
 tags: [workspace, location, infoj, ui]
 status: draft
 x-xyz-keys:
-  - { key: entry.formatterParams, type: object, description: 'Number format; null shows the number unformatted.' }
-  - { key: entry.formatterParams.locale, type: string, description: 'Language tag, eg. de-DE; defaults to the mapp.language if there are no formatterParams, otherwise to the browser language.' }
-  - { key: entry.formatterParams.options, type: object, open: true, description: Options of Intl.NumberFormat. }
-  - { key: entry.round, type: integer, minimum: 0, description: Maximum fraction digits unless formatterParams.options sets them; defaults to 2 and to 0 for an integer. }
   - { key: entry.locale, type: string, description: 'Language tag of a date, eg. en-GB; defaults to the browser language.' }
   - { key: entry.options, type: object, open: true, description: Options of Intl.DateTimeFormat for a date or datetime which is not edited. }
   - { key: entry.url, type: string }
@@ -45,8 +41,6 @@ sources:
   - resource: ../../../apps/ui/lib/locations/entries/query_button.mjs
   - resource: ../../../apps/ui/lib/locations/entries/cloudinary.mjs
   - resource: ../../../apps/ui/lib/locations/entries/numeric.mjs
-  - id: numeric
-    resource: ../../../apps/mapp/lib/utils/numericFormatter.mjs
   - resource: ../../../apps/mapp/lib/utils/temporal.mjs
   - resource: ../../../apps/ui/lib/locations/entries/ping.mjs
   - resource: ../../../apps/ui/lib/locations/entries/tab.mjs
@@ -85,8 +79,8 @@ an error and is skipped.[^entries]
 
 ## Notes
 
-- `numeric` shows up to two fraction digits, or `round`. `formatterParams`
-  sets more, eg. `{ "options": { "style": "percent" } }`.[^numeric]
+- `numeric` and `integer` format the value with `formatterParams` and `round`;
+  see [number format](number-format.md).
 - `layer` clones the locale layer named in `layer` and applies the entry's
   keys to it, so the location can show related features, eg. a catchment. Keys
   which a layer also has, eg. `filter` and `style`, are those of the layer.
@@ -143,4 +137,3 @@ Numeric, boolean, title and link entries on the retail points.
 ```
 
 [^entries]: ui locations/infoj.mjs and entries/_entries.mjs
-[^numeric]: mapp utils/numericFormatter.mjs
