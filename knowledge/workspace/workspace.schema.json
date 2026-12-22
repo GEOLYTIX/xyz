@@ -2654,6 +2654,23 @@
                       "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
                       "default": 1
                     },
+                    "cluster_panel": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
+                      "description": "Not read; the cluster panel is configured in layer.cluster.panel. Remove it.",
+                      "deprecated": true,
+                      "x-xyz-open": true
+                    },
                     "logScale": {
                       "type": [
                         "boolean",
@@ -2661,6 +2678,23 @@
                       ],
                       "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
                       "description": "Grow cluster icons with the natural log of the cluster size."
+                    },
+                    "panel": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
+                      "description": "Not read; the cluster panel is configured in layer.cluster.panel. Remove it.",
+                      "deprecated": true,
+                      "x-xyz-open": true
                     },
                     "type": {
                       "type": [

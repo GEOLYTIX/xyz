@@ -50,7 +50,8 @@
     [icon](workspace/layer/style/icons.md) and `declutter` of a
     [label](workspace/layer/style/labels-hovers.md). `type` of a
     [cluster style](workspace/layer/style/feature-style.md) repeats the type of
-    its icon.
+    its icon; `panel` and `cluster_panel` in it are not read, the cluster
+    panel is configured in `layer.cluster.panel`.
 - [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
   required by the strict schema, also in a `dataview` entry. Selecting it by a
   `table` or `chart` object is a legacy fallback; the objects hold the options
