@@ -34,10 +34,48 @@ export default function numericInput(params) {
     placeholder=${params.placeholder}
     value=${value}
     onchange=${(e) => oninput(e, params)}
-    onfocus=${(e) => (e.target.value = mapp.utils.unformatStringValue({ ...params, stringValue: e.target.value }))}
+    onfocus=${(e) => onfocus(e, params)}
     oninput=${(e) => oninput(e, params)}>`;
 
   return numericInput;
+}
+
+/**
+@function onfocus
+
+@description
+Removes the prefix, suffix and thousand separators from the input value on focus.
+
+The value keeps the locale decimal separator, eg. 1,5 in de-DE, so an edit of the focused value is unformatted with the same locale. A 1.5 in de-DE would be unformatted as 15.
+
+@param {Object} e The focus event from the input element.
+@param {Object} params The config object argument.
+@property {Object} [params.formatterParams] The locale for the decimal separator.
+*/
+function onfocus(e, params) {
+  const value = mapp.utils.unformatStringValue({
+    ...params,
+    stringValue: e.target.value,
+  });
+
+  // An empty or invalid input is not changed.
+  if (value === null || Number.isNaN(value)) return;
+
+  let editValue = String(value);
+
+  const locale = params.formatterParams?.locale;
+
+  if (locale) {
+    const decimalSeparator = new Intl.NumberFormat(locale)
+      .formatToParts(1.1)
+      .find((part) => part.type === 'decimal')?.value;
+
+    if (decimalSeparator) {
+      editValue = editValue.replace('.', decimalSeparator);
+    }
+  }
+
+  e.target.value = editValue;
 }
 
 /**
@@ -62,6 +100,9 @@ function oninput(e, params) {
     ? params.stringValue
     : mapp.utils.unformatStringValue(params);
 
+  // The range input value has no trailing decimal separator to preserve.
+  if (params.onRangeInput) delete params.lastCharacter;
+
   if (params.numericChecks(value, params)) {
     // Assign numeric newValue.
     params.newValue = value;
@@ -70,7 +111,8 @@ function oninput(e, params) {
     e.target.classList.remove('invalid');
 
     // Updated sliderElement value only if validated.
-    if (params.sliderElement) {
+    // A cleared input is not synchronised, the range thumb stays at the last numeric value.
+    if (params.sliderElement && params.newValue !== null) {
       // Set styling param for the track.
       params.sliderElement.style.setProperty(
         `--${e.target.dataset.id}`,
@@ -84,6 +126,8 @@ function oninput(e, params) {
   } else {
     // The numericCheck fails.
     params.invalid = true;
+    // The trailing decimal separator of a rejected value must not be appended to a later value.
+    delete params.lastCharacter;
     e.target.classList.add('invalid');
   }
 
