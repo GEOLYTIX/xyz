@@ -33,7 +33,9 @@
     `featureSet` or `featureLookup` to `true` to take them from its data; the
     entry refs to the layer keys had rejected the boolean.
   - [View](workspace/locale/view.md): `extent.east` and `extent.west` may pass
-    ±180 to cross the antimeridian; the mask does not cut out that part.
+    ±180 to cross the antimeridian; the mask, the gazetteer check and
+    probably viewport queries do not handle that part
+    ([#3238](https://github.com/GEOLYTIX/xyz/issues/3238)).
 - [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
   required by the strict schema, also in a `dataview` entry. Selecting it by a
   `table` or `chart` object is a legacy fallback; the objects hold the options

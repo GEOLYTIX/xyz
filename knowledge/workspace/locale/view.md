@@ -53,6 +53,10 @@ sources:
     x-xyz-revision: 3fc379b7ada42dff57f19e9f28694868e5a17cac
   - id: mapview
     resource: ../../../apps/mapp/lib/mapview/_mapview.mjs
+  - id: gazetteer
+    resource: ../../../apps/mapp/lib/utils/gazetteer.mjs
+  - id: bounds
+    resource: ../../../apps/mapp/lib/mapview/getBounds.mjs
   - id: listview
     resource: ../../../apps/ui/lib/locations/listview.mjs
   - resource: ../../../apps/mapp/tests/mapview
@@ -97,8 +101,14 @@ The MAPP library creates the mapview from the locale.[^mapview]
 - Latitudes and longitudes are degrees; an extent with `north` below `south`
   or `east` below `west` falls back to the world. Zooms have no upper
   limit here; without `maxZoom` Openlayers stops at zoom 28.
-- The mask is a world polygon from -180 to 180 with the extent as a hole.
-  The part of an extent beyond ±180 is not cut out of the mask.
+- An extent past ±180 has limits
+  ([#3238](https://github.com/GEOLYTIX/xyz/issues/3238)):
+  - The mask is a world polygon from -180 to 180 with the extent as a hole,
+    so the part past ±180 stays greyed out, eg. the Chatham Islands.
+  - The gazetteer warns about a result past the antimeridian, eg. at -176.5,
+    as outside the extent.[^gazetteer]
+  - Untested: a `viewport` query past the antimeridian sends x values beyond
+    the world, and may miss features stored at the other side.[^bounds]
 - The extent does not change the minimum zoom; set `minZoom` to stop users
   zooming out past the extent.
 
@@ -132,3 +142,5 @@ A UK locale with a masked extent, metric scale bar and zoom range.
 
 [^mapview]: mapp mapview/_mapview.mjs viewConfig, viewExtent, mapviewControls, viewMask
 [^listview]: ui locations/listview.mjs
+[^gazetteer]: mapp utils/gazetteer.mjs
+[^bounds]: mapp mapview/getBounds.mjs
