@@ -5578,6 +5578,14 @@
           "x-xyz-concept": "knowledge/views/linked-views.md",
           "description": "Material Symbol of a link; defaults to description for a report."
         },
+        "icon_class": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/views/linked-views.md",
+          "description": "CSS classes added to the icon of a link."
+        },
         "icon_name": {
           "type": [
             "string",

@@ -15,7 +15,7 @@
     them into `options`, which changes the display.
   - [Entry display](workspace/location/entry-display.md): `locationHeader`.
   - [Report views](views/linked-views.md) owns the keys of report links and
-    `layer.reports`. A link reads `icon`, not `icon_name`.
+    `layer.reports`. A link reads `icon` and `icon_class`, not `icon_name`.
   - [Point icons](workspace/layer/style/icons.md): `legendScale` and
     `legendAnchor`. [Icon scaling](workspace/layer/style/icon-scaling.md) is
     split from it.
