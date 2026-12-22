@@ -92,6 +92,52 @@ describe('ui/locations/entries/numeric', () => {
     });
   });
 
+  // https://github.com/GEOLYTIX/xyz/issues/3033
+  describe('limits', () => {
+    it('keeps a min and max of 0 as edit limits', () => {
+      const { entry } = stubEntry({
+        type: 'integer',
+        edit: {},
+        value: 5,
+        min: 0,
+      });
+
+      numeric(entry);
+
+      expect(entry.edit.min).toBe(0);
+
+      const { entry: negative } = stubEntry({
+        type: 'integer',
+        edit: {},
+        value: -5,
+        max: 0,
+      });
+
+      numeric(negative);
+
+      expect(negative.edit.max).toBe(0);
+    });
+
+    it('marks a negative value as invalid with a min of 0', () => {
+      const { changes, entry } = stubEntry({
+        type: 'integer',
+        formatterParams: null,
+        edit: {},
+        value: 5,
+        min: 0,
+      });
+
+      const node = numeric(entry);
+
+      node.value = '-5';
+      node.dispatchEvent(new Event('input'));
+
+      expect(node.classList).toContain('invalid');
+      expect(entry.newValue).toBeUndefined();
+      expect(changes).toHaveLength(1);
+    });
+  });
+
   describe('step', () => {
     it('keeps a configured step', () => {
       const { entry } = rangeEntry({ type: 'numeric', value: 10, step: 5 });
