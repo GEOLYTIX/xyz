@@ -155,7 +155,7 @@ export function unformatStringValue(params) {
     }
 
     // The whole cleaned string must be a number, eg. 1.2.3 is NaN and not truncated to 1.2.
-    return cleanedValue === '' ? NaN : Number(cleanedValue);
+    return cleanedValue === '' ? Number.NaN : Number(cleanedValue);
   }
 
   if (stringValue === '') return null;
