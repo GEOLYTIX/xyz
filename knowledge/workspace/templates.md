@@ -88,7 +88,7 @@ Inside a template or a nested object, a `template` object with a `key` is an
 inline query template. It is added to `workspace.templates` only when a
 sibling property names its key, eg. `"query": "my_query"`, and its object and
 parents pass their roles checks; admin compositions never add it.[^compose]
-A query runs it only if the user's composed layer or locale names its key.[^query]
+A query should name it in the user's layer or locale; see `INLINE_QUERY_TEMPLATES`.[^query]
 
 ## Query templates
 

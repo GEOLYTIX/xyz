@@ -32,7 +32,7 @@ The [SQL] query method requests a query template from the getTemplate method and
 
 The layerQuery() method must be awaited to check whether params are referenced in a role restricted JSON layer.
 
-An inline query template, defined in a layer or locale, is only executed if the layer or locale composed for the requesting user references its key, see the inlineTemplateAccess method. A 403 is sent otherwise. With the INLINE_QUERY_TEMPLATES=legacy xyzEnv a warning is logged instead and the query is executed.
+An inline query template, defined in a layer or locale, should only be executed if the layer or locale composed for the requesting user references its key, see the inlineTemplateAccess method. A warning is logged for a request which does not reference it. With the INLINE_QUERY_TEMPLATES=strict xyzEnv a 403 is sent instead.
 
 A template with an authorize method is checked with the request params, including the request body and the layer composed for the requesting user. The location write templates are authorized by the layer config, eg. location_update requires editable infoj entries. A 403 is sent if the authorize method returns an Error. With the LOCATION_WRITES=legacy xyzEnv a warning is logged instead and the query is executed.
 
@@ -248,9 +248,9 @@ function authorizeTemplate(req, template) {
 @description
 An inline query template is defined in a layer or locale and registered in the shared workspace.templates{} object, which every user can request. The template may come from a role restricted object, eg. an infoj entry, which is registered by the composition for a user with the role.
 
-The template is only executed if the object composed for the requesting user references the template key. The layer composed by the layerQuery method is checked first, then the locale of the locale param, or the workspace.locale without a locale param. The composition removes objects which the user may not access, so their references are removed with them.
+The template should only be executed if the object composed for the requesting user references the template key. The layer composed by the layerQuery method is checked first, then the locale of the locale param, or the workspace.locale without a locale param. The composition removes objects which the user may not access, so their references are removed with them.
 
-The INLINE_QUERY_TEMPLATES=legacy xyzEnv permits requests for inline query templates which are not referenced. A warning is logged for each such request.
+A request for an inline query template which is not referenced is executed and a warning is logged, so that views and plugins which query an inline template without its layer or locale keep working in a patch release. The INLINE_QUERY_TEMPLATES=strict xyzEnv denies such requests.
 
 @param {req} req HTTP request.
 @param {object} template Request template.
@@ -282,18 +282,15 @@ async function inlineTemplateAccess(req, template) {
     if (!(locale instanceof Error) && referencesKey(locale, key)) return;
   }
 
-  const denied = new Error(
+  const unreferenced = new Error(
     `${key} query template is not referenced in the layer or locale of the request.`,
   );
 
-  if (xyzEnv.INLINE_QUERY_TEMPLATES === 'legacy') {
-    console.warn(
-      `INLINE_QUERY_TEMPLATES=legacy permitted an unreferenced query template. ${denied.message}`,
-    );
-    return;
-  }
+  if (xyzEnv.INLINE_QUERY_TEMPLATES === 'strict') return unreferenced;
 
-  return denied;
+  console.warn(
+    `${unreferenced.message} Set INLINE_QUERY_TEMPLATES=strict to deny the request.`,
+  );
 }
 
 /**
@@ -301,6 +298,11 @@ async function inlineTemplateAccess(req, template) {
 
 @description
 The method checks whether any string value of an object, its nested objects or arrays equals the key.
+
+These are not references and are skipped:
+- The key property, which identifies an object.
+- An inline query template object (_type 'template'), eg. a query template requested as layer param, which getLayer resolves from the workspace templates.
+- The layers of a locale, which are not composed for the user by getLocale without the layers param, as in the parseTemplates method of composeObj.
 
 @param {*} obj The composed layer or locale.
 @param {string} key The template key.
@@ -310,9 +312,12 @@ The method checks whether any string value of an object, its nested objects or a
 function referencesKey(obj, key, seen = new WeakSet()) {
   if (typeof obj !== 'object' || obj === null || seen.has(obj)) return false;
 
+  if (obj._type === 'template') return false;
+
   seen.add(obj);
 
-  for (const val of Object.values(obj)) {
+  for (const [prop, val] of Object.entries(obj)) {
+    if (prop === 'key' || prop === 'layers') continue;
     if (val === key) return true;
     if (referencesKey(val, key, seen)) return true;
   }

@@ -1,7 +1,7 @@
 ---
 type: Environment Variable
 title: Access control list
-description: PRIVATE or PUBLIC connects the user ACL and turns on authentication; AUTH_PATH and LEGACY_ROLES change login and role checks; LOCATION_WRITES=legacy and INLINE_QUERY_TEMPLATES=legacy permit writes and inline queries the composed layer does not allow.
+description: PRIVATE or PUBLIC connects the user ACL and turns on authentication; AUTH_PATH and LEGACY_ROLES change login and role checks; LOCATION_WRITES=legacy permits location writes without a layer config; INLINE_QUERY_TEMPLATES=strict denies inline queries the composed layer or locale does not reference.
 resource: ../../apps/xyz/mod/user/acl.js
 tags: [xyz, environment, security, auth, acl, roles]
 status: draft
@@ -36,7 +36,7 @@ sources:
 | `AUTH_PATH` | none | Path of the login provider, eg. `/saml`. |
 | `LEGACY_ROLES` | none | Enables the legacy role check. |
 | `LOCATION_WRITES` | none | `legacy` permits location writes which the layer config does not allow. |
-| `INLINE_QUERY_TEMPLATES` | none | `legacy` permits inline query templates which the composed layer or locale does not reference. |
+| `INLINE_QUERY_TEMPLATES` | none | `strict` denies inline query templates which the composed layer or locale does not reference. |
 
 ## ACL connection
 
@@ -123,14 +123,18 @@ a warning.
 
 ## INLINE_QUERY_TEMPLATES
 
-Since v5.1.3 an inline query template, defined in a layer or locale (see
-[templates](../workspace/templates.md)), only runs if the layer of the
-`layer` param, or else the locale of the `locale` param, references its key
-as composed for the requesting user. Without a `locale` param the default
-locale is checked. Any other request gets a `403`, even after the template
-was registered by another user's composition.
+An inline query template, defined in a layer or locale (see
+[templates](../workspace/templates.md)), is registered for every user once one
+user's composition passes its roles checks. Since v5.1.3 the query module
+checks whether the layer of the `layer` param, or else the locale of the
+`locale` param, references its key as composed for the requesting user.
+Without a `locale` param the default locale is checked. The uncomposed
+`layers` of a locale, `key` values and query templates requested as a layer
+are not references.
 
-`INLINE_QUERY_TEMPLATES=legacy` executes such requests and logs a warning
-for each one. It is a temporary provision for views and plugins which query
-an inline template without its layer or locale; send the param and unset the
-variable. Any other value is ignored. The legacy mode is to be removed in v5.2.
+A request which does not reference the template is executed and logs a
+warning, so views and plugins which query an inline template without its
+layer or locale keep working. `INLINE_QUERY_TEMPLATES=strict` sends a `403`
+for such requests instead. Set it once the warnings stop, so that a user
+without access to the layer cannot execute its role restricted queries. Any
+other value is ignored.

@@ -148,6 +148,16 @@
           "roles": { "analyst": true }
         },
         {
+          "field": "secret_module",
+          "query": "inline_secret_module",
+          "template": {
+            "key": "inline_secret_module",
+            "src": "file:./tests/assets/queries/secret_module.js",
+            "module": true
+          },
+          "roles": { "analyst": true }
+        },
+        {
           "field": "open",
           "query": "inline_open",
           "template": {
@@ -165,7 +175,21 @@
           "template": "SELECT 'locale' AS access"
         }
       },
-      "layers": {}
+      "layers": {
+        "inline_direct": {
+          "table": "example.locations",
+          "qID": "id",
+          "geom": "geom",
+          "srid": 4326,
+          "infoj": [
+            {
+              "field": "secret",
+              "query": "inline_secret",
+              "roles": { "analyst": true }
+            }
+          ]
+        }
+      }
     }
   },
   "locale": {
