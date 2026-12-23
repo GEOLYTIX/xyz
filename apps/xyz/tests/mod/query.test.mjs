@@ -1,5 +1,14 @@
 import { createMocks } from 'node-mocks-http';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { startDevDb } from '../../../../packages/devdb/index.js';
 import { mockConsole } from '../scaffold.mjs';
 
@@ -53,6 +62,7 @@ const { default: dbs } = await import('../../mod/utils/dbs.js');
 const { default: checkWorkspaceCache } = await import(
   '../../mod/workspace/cache.js'
 );
+const { default: getLocale } = await import('../../mod/workspace/getLocale.js');
 
 await checkWorkspaceCache(true);
 
@@ -102,6 +112,125 @@ describe('Query: template access', () => {
       });
     },
   );
+});
+
+describe('Query: inline query templates (#3008)', () => {
+  const analyst = { roles: ['analyst'] };
+
+  // The registered inline query templates are cleared with the workspace cache.
+  beforeEach(() => checkWorkspaceCache(true));
+
+  it('executes a template referenced in the layer composed for the user', async () => {
+    const res = await request({
+      template: 'inline_secret',
+      layer: 'inline_layer',
+      user: analyst,
+    });
+
+    expect(res).toEqual({ status: 200, data: { access: 'secret' } });
+  });
+
+  it('does not register a template before the roles key of a denied entry', async () => {
+    const res = await request({
+      template: 'inline_secret',
+      layer: 'inline_layer',
+      user: { roles: ['other'] },
+    });
+
+    expect(res).toEqual({
+      status: 400,
+      data: 'Template: inline_secret not found.',
+    });
+  });
+
+  it.each([
+    ['without a layer', {}],
+    ['with a layer which does not reference it', { layer: 'locations' }],
+    [
+      'with the layer for a user without the role',
+      { layer: 'inline_layer', user: { roles: ['other'] } },
+    ],
+    ['with the layer for an anonymous user', { layer: 'inline_layer' }],
+  ])(
+    'does not execute a template registered for another user %s',
+    async (_, params) => {
+      // The analyst request registers the template in the shared workspace.templates.
+      await request({
+        template: 'inline_secret',
+        layer: 'inline_layer',
+        user: analyst,
+      });
+
+      const res = await request({ template: 'inline_secret', ...params });
+
+      expect(res).toEqual({
+        status: 403,
+        data: 'inline_secret query template is not referenced in the layer or locale of the request.',
+      });
+    },
+  );
+
+  it('executes an open template for any user with the layer', async () => {
+    const res = await request({
+      template: 'inline_open',
+      layer: 'inline_layer',
+    });
+
+    expect(res).toEqual({ status: 200, data: { access: 'open' } });
+  });
+
+  it('executes a template referenced in the locale of the locale param', async () => {
+    // The locale composition registers the template.
+    await getLocale({ locale: 'inline_locale' });
+
+    const res = await request({
+      template: 'inline_locale_query',
+      locale: 'inline_locale',
+    });
+
+    expect(res).toEqual({ status: 200, data: { access: 'locale' } });
+  });
+
+  it('does not execute a locale template without its locale', async () => {
+    await getLocale({ locale: 'inline_locale' });
+
+    const res = await request({ template: 'inline_locale_query' });
+
+    expect(res.status).toBe(403);
+  });
+
+  describe('INLINE_QUERY_TEMPLATES=legacy', () => {
+    const warnings = [];
+
+    beforeAll(() => {
+      xyzEnv.INLINE_QUERY_TEMPLATES = 'legacy';
+      vi.spyOn(console, 'warn').mockImplementation((msg) => warnings.push(msg));
+    });
+
+    afterEach(() => {
+      warnings.length = 0;
+    });
+
+    afterAll(() => {
+      delete xyzEnv.INLINE_QUERY_TEMPLATES;
+      vi.mocked(console.warn).mockRestore();
+    });
+
+    it('executes an unreferenced template and logs a warning', async () => {
+      await request({
+        template: 'inline_secret',
+        layer: 'inline_layer',
+        user: analyst,
+      });
+
+      const res = await request({ template: 'inline_secret' });
+
+      expect(res).toEqual({ status: 200, data: { access: 'secret' } });
+      expect(warnings.at(-1)).toMatch(
+        /^INLINE_QUERY_TEMPLATES=legacy permitted/,
+      );
+    });
+  });
 });
 
 describe('Query: dbs connection', () => {

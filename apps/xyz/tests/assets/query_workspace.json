@@ -131,6 +131,41 @@
       "geom": "geom",
       "srid": 4326,
       "infoj": [{ "field": "name" }]
+    },
+    "inline_layer": {
+      "table": "example.locations",
+      "qID": "id",
+      "geom": "geom",
+      "srid": 4326,
+      "infoj": [
+        {
+          "field": "secret",
+          "query": "inline_secret",
+          "template": {
+            "key": "inline_secret",
+            "template": "SELECT 'secret' AS access"
+          },
+          "roles": { "analyst": true }
+        },
+        {
+          "field": "open",
+          "query": "inline_open",
+          "template": {
+            "key": "inline_open",
+            "template": "SELECT 'open' AS access"
+          }
+        }
+      ]
+    },
+    "inline_locale": {
+      "gazetteer": {
+        "query": "inline_locale_query",
+        "template": {
+          "key": "inline_locale_query",
+          "template": "SELECT 'locale' AS access"
+        }
+      },
+      "layers": {}
     }
   },
   "locale": {
@@ -347,10 +382,12 @@
             "edit": true
           }
         ]
-      }
+      },
+      "inline_layer": { "template": "inline_layer" }
     }
   },
   "locales": {
+    "inline_locale": { "template": "inline_locale" },
     "inherited_filter": {
       "layer": {
         "filter": { "default": { "category": { "match": "city" } } }

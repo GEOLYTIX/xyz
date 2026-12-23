@@ -7,6 +7,7 @@ The query module exports the [SQL] query method to pass queries to dbs connectio
 @requires /utils/telemetry
 @requires /workspace/cache
 @requires /workspace/getLayer
+@requires /workspace/getLocale
 @requires /workspace/getTemplate
 
 @module /query
@@ -19,6 +20,7 @@ import { setRequestAttributes } from './utils/telemetry.js';
 import workspaceCache from './workspace/cache.js';
 import composeObj from './workspace/composeObj.js';
 import getLayer from './workspace/getLayer.js';
+import getLocale from './workspace/getLocale.js';
 import getTemplate from './workspace/getTemplate.js';
 
 /**
@@ -29,6 +31,8 @@ import getTemplate from './workspace/getTemplate.js';
 The [SQL] query method requests a query template from the getTemplate method and checks whether the requesting user is permitted to execute the query.
 
 The layerQuery() method must be awaited to check whether params are referenced in a role restricted JSON layer.
+
+An inline query template, defined in a layer or locale, is only executed if the layer or locale composed for the requesting user references its key, see the inlineTemplateAccess method. A 403 is sent otherwise. With the INLINE_QUERY_TEMPLATES=legacy xyzEnv a warning is logged instead and the query is executed.
 
 A template with an authorize method is checked with the request params, including the request body and the layer composed for the requesting user. The location write templates are authorized by the layer config, eg. location_update requires editable infoj entries. A 403 is sent if the authorize method returns an Error. With the LOCATION_WRITES=legacy xyzEnv a warning is logged instead and the query is executed.
 
@@ -102,6 +106,16 @@ export default async function query(req, res) {
       .status(401)
       .setHeader('Content-Type', 'text/plain')
       .send(`${req.params.template} query requires admin credentials.`);
+    return;
+  }
+
+  const unreferenced = await inlineTemplateAccess(req, template);
+
+  if (unreferenced) {
+    res
+      .status(403)
+      .setHeader('Content-Type', 'text/plain')
+      .send(unreferenced.message);
     return;
   }
 
@@ -215,6 +229,85 @@ function authorizeTemplate(req, template) {
   }
 
   return denied;
+}
+
+/**
+@function inlineTemplateAccess
+@async
+
+@description
+An inline query template is defined in a layer or locale and registered in the shared workspace.templates{} object, which every user can request. The template may come from a role restricted object, eg. an infoj entry, which is registered by the composition for a user with the role.
+
+The template is only executed if the object composed for the requesting user references the template key. The layer composed by the layerQuery method is checked first, then the locale of the locale param, or the workspace.locale without a locale param. The composition removes objects which the user may not access, so their references are removed with them.
+
+The INLINE_QUERY_TEMPLATES=legacy xyzEnv permits requests for inline query templates which are not referenced. A warning is logged for each such request.
+
+@param {req} req HTTP request.
+@param {object} template Request template.
+@property {string} [template._type] The template is an inline query template if the _type is 'template'.
+@property {object} [params.layer] The layer composed for the user by the layerQuery method.
+@property {string|array} [params.locale] The locale key, or the keys of a nested locale.
+@returns {Promise<Error|undefined>} The Error of a denied request.
+*/
+async function inlineTemplateAccess(req, template) {
+  if (template._type !== 'template') return;
+
+  const key = req.params.template;
+
+  if (referencesKey(req.params.layer, key)) return;
+
+  const localeParam = req.params.locale;
+
+  // The locale is composed from locale keys only. Without a locale param, the workspace.locale is composed, as in the getLayer method.
+  if (
+    localeParam === undefined ||
+    typeof localeParam === 'string' ||
+    Array.isArray(localeParam)
+  ) {
+    const locale = await getLocale({
+      locale: localeParam,
+      user: req.params.user,
+    });
+
+    if (!(locale instanceof Error) && referencesKey(locale, key)) return;
+  }
+
+  const denied = new Error(
+    `${key} query template is not referenced in the layer or locale of the request.`,
+  );
+
+  if (xyzEnv.INLINE_QUERY_TEMPLATES === 'legacy') {
+    console.warn(
+      `INLINE_QUERY_TEMPLATES=legacy permitted an unreferenced query template. ${denied.message}`,
+    );
+    return;
+  }
+
+  return denied;
+}
+
+/**
+@function referencesKey
+
+@description
+The method checks whether any string value of an object, its nested objects or arrays equals the key.
+
+@param {*} obj The composed layer or locale.
+@param {string} key The template key.
+@param {WeakSet} [seen] Objects which have been checked.
+@returns {boolean} Whether the obj references the key.
+*/
+function referencesKey(obj, key, seen = new WeakSet()) {
+  if (typeof obj !== 'object' || obj === null || seen.has(obj)) return false;
+
+  seen.add(obj);
+
+  for (const val of Object.values(obj)) {
+    if (val === key) return true;
+    if (referencesKey(val, key, seen)) return true;
+  }
+
+  return false;
 }
 
 /**

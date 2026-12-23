@@ -919,9 +919,11 @@ const TEST_DATA_KEYS = {
   'apps/xyz/tests/assets/_workspace.json': ['locale.layer.locale_layer'],
   // A nested source of the workspace cache test.
   'apps/xyz/tests/assets/cache_sources/shared_layer.json': ['layer.nested'],
-  // A table named in the layer, which the query tests may not write to.
+  // A table named in the layer, which the query tests may not write to, and
+  // an inline query template of a locale, which the query tests execute.
   'apps/xyz/tests/assets/query_workspace.json': [
     'locale.layers.*.infoj[].table',
+    'locale.gazetteer.template',
   ],
 };
 
