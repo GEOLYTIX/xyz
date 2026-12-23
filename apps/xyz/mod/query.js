@@ -89,36 +89,6 @@ export default async function query(req, res) {
     return;
   }
 
-  // A layer template must have a layer param.
-  if (template.layer && !req.params.layer) {
-    res
-      .status(400)
-      .setHeader('Content-Type', 'text/plain')
-      .send(
-        `${req.params.template} query requires a valid layer request parameter.`,
-      );
-    return;
-  }
-
-  // The template requires the admin role for the user.
-  if (template.admin && !req.params.user?.admin) {
-    res
-      .status(401)
-      .setHeader('Content-Type', 'text/plain')
-      .send(`${req.params.template} query requires admin credentials.`);
-    return;
-  }
-
-  const unreferenced = await inlineTemplateAccess(req, template);
-
-  if (unreferenced) {
-    res
-      .status(403)
-      .setHeader('Content-Type', 'text/plain')
-      .send(unreferenced.message);
-    return;
-  }
-
   if (req.body) {
     // Assign body to params to enable reserved %{body} parameter.
     req.params.body = req.params.stringifyBody
@@ -126,11 +96,11 @@ export default async function query(req, res) {
       : req.body;
   }
 
-  const denied = authorizeTemplate(req, template);
+  const denied = await templateAccess(req, template);
 
   if (denied) {
     res
-      .status(403)
+      .status(denied.status)
       .setHeader('Content-Type', 'text/plain')
       .send(denied.message);
     return;
@@ -199,6 +169,46 @@ export default async function query(req, res) {
   const rows = await dbs_connections[template.dbs](params);
 
   sendRows(res, template, rows);
+}
+
+/**
+@function templateAccess
+@async
+
+@description
+Checks whether the requesting user may execute the query template.
+
+- A layer template requires a layer param [400].
+- An admin template requires an admin user [401].
+- An inline query template must be referenced in the layer or locale composed for the user, see the inlineTemplateAccess method [403].
+- A template with an authorize method must permit the request params, see the authorizeTemplate method [403].
+
+@param {req} req HTTP request.
+@param {object} template Request template.
+@property {boolean} [template.layer] The template requires a layer param.
+@property {boolean} [template.admin] The template requires an admin user.
+@returns {Promise<{status: number, message: string}|undefined>} The status and message of a denied request.
+*/
+async function templateAccess(req, template) {
+  if (template.layer && !req.params.layer) {
+    return {
+      status: 400,
+      message: `${req.params.template} query requires a valid layer request parameter.`,
+    };
+  }
+
+  if (template.admin && !req.params.user?.admin) {
+    return {
+      status: 401,
+      message: `${req.params.template} query requires admin credentials.`,
+    };
+  }
+
+  const denied =
+    (await inlineTemplateAccess(req, template)) ||
+    authorizeTemplate(req, template);
+
+  if (denied) return { status: 403, message: denied.message };
 }
 
 /**
