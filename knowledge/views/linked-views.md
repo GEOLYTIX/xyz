@@ -19,14 +19,14 @@ x-xyz-keys:
   - { key: entry.dialog, type: boolean, description: 'Open a link in an iframe dialog, on mobile too; overrides report.dialog.' }
   - { key: entry.report_params, type: object, open: true, description: 'Report config of a report entry; not read by the core, see report_params.' }
   - { key: layer.reports, type: object }
-  - { key: layer.reports.*, type: [object, boolean], open: true, description: 'A link with the keys of a link entry, and template for report.template; a boolean is skipped.' }
+  - { key: layer.reports.*, type: [object, boolean], open: true, nullable: false, description: 'A link with the keys of a link entry, and template for report.template; a boolean is skipped. The panel fails on null.' }
   - { key: layer.reports.*.template, type: string }
   - { key: layer.reports.*.label, type: string, description: Defaults to the key of the report. }
   - { key: layer.reports.*.params, type: object, open: true }
-  - { key: layer.reports.drawer, type: boolean }
-  - { key: layer.reports.popout, type: boolean }
-  - { key: layer.reports.classList, type: string }
-  - { key: layer.reports.dialog, type: [boolean, object], open: true }
+  - { key: layer.reports.drawer, type: boolean, nullable: false }
+  - { key: layer.reports.popout, type: boolean, nullable: false }
+  - { key: layer.reports.classList, type: string, nullable: false, description: 'Taken for a report, which fails the layer view (#3145); omit it until that is fixed.' }
+  - { key: layer.reports.dialog, type: [boolean, object], open: true, nullable: false, description: 'true, or the options of the reports dialog; an object is also taken for a report, which warns (#3145).' }
   - { key: layer.report_params, type: object, open: true, description: 'Config of the report scripts, eg. title and pages; not read by the core.' }
 sources:
   - id: wiki

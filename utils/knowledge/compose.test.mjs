@@ -349,6 +349,24 @@ describe('validateComposed with template shapes:', () => {
       validateWorkspace(STRICT, { templates: { q: { module: true } } }).errors,
     ).toEqual(['templates.q: missing src (required when module is true)']);
   });
+
+  it('rejects null for an entry or option of the reports and dataviews panels', () => {
+    // The panels throw on null and the layer view is not built.
+    const layer = {
+      ...LAYER,
+      reports: { site: null, drawer: null, dialog: null },
+      dataviews: { chart: null, drawer: null, hide: null },
+    };
+    expect(validateWorkspace(STRICT, layer, 'layer').errors).toEqual([
+      'layer.reports.site: expected object or boolean, got null',
+      'layer.reports.drawer: expected boolean, got null',
+      'layer.reports.dialog: expected boolean or object, got null',
+      'layer.dataviews.chart: expected object or boolean, got null',
+      'layer.dataviews.chart: expected object, got null',
+      'layer.dataviews.drawer: expected boolean, got null',
+      'layer.dataviews.hide: expected boolean, got null',
+    ]);
+  });
 });
 
 describe('the keys of a typed entry:', () => {

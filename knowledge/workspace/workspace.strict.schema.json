@@ -1369,10 +1369,7 @@
           ],
           "properties": {
             "classList": {
-              "type": [
-                "string",
-                "null"
-              ],
+              "type": "string",
               "x-xyz-concept": "knowledge/workspace/dataviews.md"
             },
             "dialog": {
@@ -1382,34 +1379,23 @@
                 },
                 {
                   "type": "object"
-                },
-                {
-                  "type": "null"
                 }
               ],
               "x-xyz-concept": "knowledge/workspace/dataviews.md",
+              "description": "true, or the options of the dataviews dialog; an object is also taken for a dataview, which logs a missing renderer error.",
               "x-xyz-open": true
             },
             "drawer": {
-              "type": [
-                "boolean",
-                "null"
-              ],
+              "type": "boolean",
               "x-xyz-concept": "knowledge/workspace/dataviews.md"
             },
             "hide": {
-              "type": [
-                "boolean",
-                "null"
-              ],
+              "type": "boolean",
               "x-xyz-concept": "knowledge/workspace/dataviews.md",
               "description": "Create the dataviews without the panel which lists them."
             },
             "popout": {
-              "type": [
-                "boolean",
-                "null"
-              ],
+              "type": "boolean",
               "x-xyz-concept": "knowledge/workspace/dataviews.md"
             }
           },
@@ -2724,11 +2710,9 @@
           ],
           "properties": {
             "classList": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "x-xyz-concept": "knowledge/views/linked-views.md"
+              "type": "string",
+              "x-xyz-concept": "knowledge/views/linked-views.md",
+              "description": "Taken for a report, which fails the layer view (#3145); omit it until that is fixed."
             },
             "dialog": {
               "anyOf": [
@@ -2737,26 +2721,18 @@
                 },
                 {
                   "type": "object"
-                },
-                {
-                  "type": "null"
                 }
               ],
               "x-xyz-concept": "knowledge/views/linked-views.md",
+              "description": "true, or the options of the reports dialog; an object is also taken for a report, which warns (#3145).",
               "x-xyz-open": true
             },
             "drawer": {
-              "type": [
-                "boolean",
-                "null"
-              ],
+              "type": "boolean",
               "x-xyz-concept": "knowledge/views/linked-views.md"
             },
             "popout": {
-              "type": [
-                "boolean",
-                "null"
-              ],
+              "type": "boolean",
               "x-xyz-concept": "knowledge/views/linked-views.md"
             }
           },
@@ -2792,13 +2768,10 @@
               },
               {
                 "type": "boolean"
-              },
-              {
-                "type": "null"
               }
             ],
             "x-xyz-concept": "knowledge/views/linked-views.md",
-            "description": "A link with the keys of a link entry, and template for report.template; a boolean is skipped.",
+            "description": "A link with the keys of a link entry, and template for report.template; a boolean is skipped. The panel fails on null.",
             "x-xyz-open": true
           },
           "unevaluatedProperties": false,

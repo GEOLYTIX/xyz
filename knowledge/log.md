@@ -69,7 +69,10 @@
 - [Dataviews](workspace/dataviews.md): `false` drops a dataview which a
   template adds. `null` makes the panel throw, so the new key field
   `nullable: false` ([authoring](workflows/authoring.md)) makes the schemas
-  reject it.
+  reject it. The panel options of the dataviews and the entries and options
+  of [the reports](views/linked-views.md) reject `null` too. A `classList` of
+  the reports fails the layer view, and a `dialog` object of either panel is
+  also taken for an entry ([#3145](https://github.com/GEOLYTIX/xyz/issues/3145)).
 - [The workspace check](workflows/workspace-check.md) follows the keys which
   the type of an entry adds, so a missing `dataview` links its concept and a
   deprecated key below a `layer` entry warns.

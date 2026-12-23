@@ -8,11 +8,11 @@ status: draft
 x-xyz-keys:
   - { key: layer.dataviews, type: object }
   - { key: layer.dataviews.*, type: [object, boolean], ref: dataview, nullable: false, description: 'A dataview; a boolean is skipped, eg. false to drop one from a template. The panel fails on null.' }
-  - { key: layer.dataviews.drawer, type: boolean }
-  - { key: layer.dataviews.popout, type: boolean }
-  - { key: layer.dataviews.classList, type: string }
-  - { key: layer.dataviews.dialog, type: [boolean, object], open: true }
-  - { key: layer.dataviews.hide, type: boolean, description: 'Create the dataviews without the panel which lists them.' }
+  - { key: layer.dataviews.drawer, type: boolean, nullable: false }
+  - { key: layer.dataviews.popout, type: boolean, nullable: false }
+  - { key: layer.dataviews.classList, type: string, nullable: false }
+  - { key: layer.dataviews.dialog, type: [boolean, object], open: true, nullable: false, description: 'true, or the options of the dataviews dialog; an object is also taken for a dataview, which logs a missing renderer error.' }
+  - { key: layer.dataviews.hide, type: boolean, nullable: false, description: 'Create the dataviews without the panel which lists them.' }
   - { key: dataview.title, type: string }
   - { key: dataview.label, type: string }
   - { key: dataview.target, type: string }
