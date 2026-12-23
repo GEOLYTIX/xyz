@@ -1,5 +1,14 @@
 import { createMocks } from 'node-mocks-http';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { startDevDb } from '../../../../packages/devdb/index.js';
 import { mockConsole } from '../scaffold.mjs';
 
@@ -53,6 +62,7 @@ const { default: dbs } = await import('../../mod/utils/dbs.js');
 const { default: checkWorkspaceCache } = await import(
   '../../mod/workspace/cache.js'
 );
+const { default: getLocale } = await import('../../mod/workspace/getLocale.js');
 
 await checkWorkspaceCache(true);
 
@@ -104,6 +114,167 @@ describe('Query: template access', () => {
   );
 });
 
+describe('Query: inline query templates (#3008)', () => {
+  const analyst = { roles: ['analyst'] };
+
+  const warnings = [];
+
+  // The analyst request registers the template in the shared workspace.templates.
+  const registerSecret = () =>
+    request({
+      template: 'inline_secret',
+      layer: 'inline_layer',
+      user: analyst,
+    });
+
+  beforeAll(() => {
+    vi.spyOn(console, 'warn').mockImplementation((msg) => warnings.push(msg));
+  });
+
+  // The registered inline query templates are cleared with the workspace cache.
+  beforeEach(() => checkWorkspaceCache(true));
+
+  afterEach(() => {
+    warnings.length = 0;
+  });
+
+  afterAll(() => {
+    vi.mocked(console.warn).mockRestore();
+  });
+
+  it('executes a template referenced in the layer composed for the user', async () => {
+    expect(await registerSecret()).toEqual({
+      status: 200,
+      data: { access: 'secret' },
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  it('does not register a template before the roles key of a denied entry', async () => {
+    const res = await request({
+      template: 'inline_secret',
+      layer: 'inline_layer',
+      user: { roles: ['other'] },
+    });
+
+    expect(res).toEqual({
+      status: 400,
+      data: 'Template: inline_secret not found.',
+    });
+  });
+
+  it('executes an open template for any user with the layer', async () => {
+    const res = await request({
+      template: 'inline_open',
+      layer: 'inline_layer',
+    });
+
+    expect(res).toEqual({ status: 200, data: { access: 'open' } });
+    expect(warnings).toEqual([]);
+  });
+
+  it('executes a template referenced in the locale of the locale param', async () => {
+    // The locale composition registers the template.
+    await getLocale({ locale: 'inline_locale' });
+
+    const res = await request({
+      template: 'inline_locale_query',
+      locale: 'inline_locale',
+    });
+
+    expect(res).toEqual({ status: 200, data: { access: 'locale' } });
+    expect(warnings).toEqual([]);
+  });
+
+  const unreferenced = [
+    ['without a layer', {}],
+    ['with a layer which does not reference it', { layer: 'locations' }],
+    [
+      'with the layer for a user without the role',
+      { layer: 'inline_layer', user: { roles: ['other'] } },
+    ],
+    ['with the layer for an anonymous user', { layer: 'inline_layer' }],
+  ];
+
+  it.each(unreferenced)(
+    'executes a template registered for another user %s and logs a warning',
+    async (_, params) => {
+      await registerSecret();
+
+      const res = await request({ template: 'inline_secret', ...params });
+
+      expect(res).toEqual({ status: 200, data: { access: 'secret' } });
+      expect(warnings).toEqual([
+        'inline_secret query template is not referenced in the layer or locale of the request. Set INLINE_QUERY_TEMPLATES=strict to deny the request.',
+      ]);
+    },
+  );
+
+  describe('INLINE_QUERY_TEMPLATES=strict', () => {
+    beforeAll(() => {
+      xyzEnv.INLINE_QUERY_TEMPLATES = 'strict';
+    });
+
+    afterAll(() => {
+      delete xyzEnv.INLINE_QUERY_TEMPLATES;
+    });
+
+    it.each(unreferenced)(
+      'does not execute a template registered for another user %s',
+      async (_, params) => {
+        await registerSecret();
+
+        const res = await request({ template: 'inline_secret', ...params });
+
+        expect(res).toEqual({
+          status: 403,
+          data: 'inline_secret query template is not referenced in the layer or locale of the request.',
+        });
+      },
+    );
+
+    it('does not take the template requested as layer for a reference', async () => {
+      const params = {
+        template: 'inline_secret_module',
+        layer: 'inline_layer',
+      };
+
+      expect(await request({ ...params, user: analyst })).toEqual({
+        status: 200,
+        data: { access: 'module' },
+      });
+
+      // getLayer resolves a layer param which is not a locale layer from the workspace templates.
+      const res = await request({ ...params, layer: 'inline_secret_module' });
+
+      expect(res.status).toBe(403);
+    });
+
+    it('does not take the uncomposed layers of the locale for a reference', async () => {
+      await registerSecret();
+
+      // A role restricted entry of a layer defined in the locale references the template.
+      const res = await request({
+        template: 'inline_secret',
+        locale: 'inline_locale',
+      });
+
+      expect(res.status).toBe(403);
+    });
+
+    it('does not execute a locale template without its locale', async () => {
+      await getLocale({ locale: 'inline_locale' });
+
+      const res = await request({ template: 'inline_locale_query' });
+
+      expect(res.status).toBe(403);
+    });
+
+    it('executes a template referenced in the layer composed for the user', async () => {
+      expect((await registerSecret()).status).toBe(200);
+    });
+  });
+});
 describe('Query: dbs connection', () => {
   it('returns 400 for a dbs which is not a DBS_* connection', async () => {
     expect(await request({ template: 'bogus_dbs' })).toEqual({

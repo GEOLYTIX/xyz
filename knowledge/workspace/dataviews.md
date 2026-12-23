@@ -104,6 +104,7 @@ query in a dialog; the plugins add `download_csv` and others.
   loads the plugin.
 - The query template must use `${table}`, `${filter}` and `${viewport}` for
   the matching params to apply.
+- Without a layer, set `mapview` or `queryparams.locale` for an inline query.
 
 # Examples
 

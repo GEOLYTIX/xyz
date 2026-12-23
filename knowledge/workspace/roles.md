@@ -75,6 +75,8 @@ Nested scopes join with dots: a user with the role `europe.france` may access ob
 template whose scope the user lacks is not merged.[^scopes] The
 `include_props` and `exclude_props` of a [template](templates.md) never
 remove its `role` or `roles`, so filtering cannot lift a gate.[^compose] An
+inline query template in an object a user may not access is not registered
+for later queries; see [templates](templates.md). An
 authorization provider can replace these checks; see the security concepts.
 
 ## Pitfalls

@@ -110,6 +110,11 @@ when its value is lower than the tile's zoom.[^mvt]
   or the string `"3857"`. See [layer formats](formats.md).
 - A `viewport` query fails with 400 without `geom` and `srid`, or when
   `srid` is not an integer or a string of digits.[^query]
+- A request for an inline query template, eg. an infoj entry `query` with a
+  `template` object, should send the layer or locale which references it as
+  composed for the user. Otherwise a warning is logged, and with
+  `INLINE_QUERY_TEMPLATES=strict` the request gets 403. See
+  [access control](../../environment/access-control.md).[^query]
 
 # Examples
 
@@ -135,7 +140,7 @@ zoom 6.
 }
 ```
 
-[^query]: query.js layerQuery and templateTables
+[^query]: query.js layerQuery, templateTables and inlineTemplateAccess
 [^getlayer]: getLayer.js
 [^decorate]: decorate.mjs tableCurrent, geomCurrent and changeEnd
 [^mvt]: templates/mvt.js

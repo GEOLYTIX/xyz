@@ -86,8 +86,9 @@ A template with a `role` is only merged for users with that role; see [roles](ro
 
 Inside a template or a nested object, a `template` object with a `key` is an
 inline query template. It is added to `workspace.templates` only when a
-sibling property names its key, eg. `"query": "my_query"`; otherwise it is
-not registered, and composition adds a warning.[^compose]
+sibling property names its key, eg. `"query": "my_query"`, and its object and
+parents pass their roles checks; admin compositions never add it.[^compose]
+A query should name it in the user's layer or locale; see `INLINE_QUERY_TEMPLATES`.[^query]
 
 ## Query templates
 
@@ -145,4 +146,4 @@ A layer template reused by a locale, and a query template shown in a dataview.
 
 [^gettemplate]: workspace/getTemplate.js
 [^compose]: workspace/composeObj.js mergeTemplateIntoObj
-[^query]: query.js getQueryFromTemplate
+[^query]: query.js getQueryFromTemplate, inlineTemplateAccess

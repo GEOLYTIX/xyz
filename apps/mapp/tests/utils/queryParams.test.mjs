@@ -75,6 +75,24 @@ describe('utils/queryParams', () => {
     expect(params.layer).toBe('loc_layer');
   });
 
+  it('assigns the locale param from the mapview of an object without a layer', () => {
+    const params = queryParams({ query: 'tpl', mapview: stubMapview() });
+
+    expect(params.locale).toBe('test_locale');
+    expect(params.layer).toBeUndefined();
+  });
+
+  it('prefers the locale of the layer mapview over the mapview', () => {
+    const layer = { key: 'roads', mapview: stubMapview() };
+
+    const params = queryParams({
+      layer,
+      mapview: { locale: { key: 'other_locale' } },
+    });
+
+    expect(params.locale).toBe('test_locale');
+  });
+
   it('keeps explicit locale and layer strings', () => {
     const layer = { key: 'roads', mapview: stubMapview() };
 

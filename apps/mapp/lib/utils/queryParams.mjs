@@ -19,6 +19,7 @@ The queryParams method is particularly useful for calculating the current [viewp
 @param {Object} _this Object from which the query originates, eg. layer, dataview entry.
 @property {Object} [_this.queryparams] Parameter object for the query.
 @property {layer} [_this.layer] A dataview associated with a mapp layer will have a layer reference.
+@property {mapview} [_this.mapview] The locale param falls back to the mapview locale key of an object without a layer or location locale, eg. a dataview without a layer. The XYZ API only executes an inline query template which is referenced in the layer or locale of the request.
 @returns {object} A params object to create a params string.
 */
 export default function queryParams(_this) {
@@ -48,7 +49,10 @@ export default function queryParams(_this) {
   if (typeof params.locale !== 'string') {
     // set locale param from mapview or location if not provided as string.
     params.locale =
-      layer?.mapview?.locale?.key || _this.location?.locale || undefined;
+      layer?.mapview?.locale?.key ||
+      _this.location?.locale ||
+      _this.mapview?.locale?.key ||
+      undefined;
   }
 
   if (typeof params.layer !== 'string') {

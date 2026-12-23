@@ -1,11 +1,11 @@
 ---
 type: Environment Variable
 title: Access control list
-description: PRIVATE or PUBLIC connects the user ACL and turns on authentication; AUTH_PATH and LEGACY_ROLES change login and role checks; LOCATION_WRITES=legacy permits location writes without a layer config.
+description: PRIVATE or PUBLIC connects the user ACL and turns on authentication; AUTH_PATH and LEGACY_ROLES change login and role checks; LOCATION_WRITES=legacy permits location writes without a layer config; INLINE_QUERY_TEMPLATES=strict denies inline queries the composed layer or locale does not reference.
 resource: ../../apps/xyz/mod/user/acl.js
 tags: [xyz, environment, security, auth, acl, roles]
 status: draft
-x-xyz-variables: [PRIVATE, PUBLIC, AUTH_PATH, LEGACY_ROLES, LOCATION_WRITES]
+x-xyz-variables: [PRIVATE, PUBLIC, AUTH_PATH, LEGACY_ROLES, LOCATION_WRITES, INLINE_QUERY_TEMPLATES]
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Process-Environment/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -25,6 +25,7 @@ sources:
   - resource: ../../apps/xyz/tests/mod/utils/processEnv.test.mjs
   - resource: ../../apps/xyz/tests/mod/workspace/getLayer.test.mjs
   - resource: ../../apps/xyz/tests/mod/workspace/templates/_locationAccess.test.mjs
+  - resource: ../../apps/xyz/tests/mod/query.test.mjs
 ---
 # Access control list
 
@@ -35,6 +36,7 @@ sources:
 | `AUTH_PATH` | none | Path of the login provider, eg. `/saml`. |
 | `LEGACY_ROLES` | none | Enables the legacy role check. |
 | `LOCATION_WRITES` | none | `legacy` permits location writes which the layer config does not allow. |
+| `INLINE_QUERY_TEMPLATES` | none | `strict` denies inline query templates which the composed layer or locale does not reference. |
 
 ## ACL connection
 
@@ -118,3 +120,21 @@ The legacy mode still applies the layer `filter.default`. It does not restore
 replacing a json field which is only editable through `json_key` entries:
 `location_update` merges only the editable keys and drops the others without
 a warning.
+
+## INLINE_QUERY_TEMPLATES
+
+An inline query template, defined in a layer or locale (see
+[templates](../workspace/templates.md)), is registered for every user once one
+user's composition passes its roles checks. Since v5.1.3 the query module
+checks whether the layer of the `layer` param, or else the locale of the
+`locale` param, references its key as composed for the requesting user.
+Without a `locale` param the default locale is checked. The uncomposed
+`layers` of a locale, `key` values and query templates requested as a layer
+are not references.
+
+A request which does not reference the template is executed and logs a
+warning, so views and plugins which query an inline template without its
+layer or locale keep working. `INLINE_QUERY_TEMPLATES=strict` sends a `403`
+for such requests instead. Set it once the warnings stop, so that a user
+without access to the layer cannot execute its role restricted queries. Any
+other value is ignored.

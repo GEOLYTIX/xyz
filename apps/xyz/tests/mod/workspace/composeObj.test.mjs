@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import composeObj from '../../../mod/workspace/composeObj.js';
+import workspaceCache from '../../../mod/workspace/cache.js';
+import composeObj, {
+  collectQueryTemplates,
+} from '../../../mod/workspace/composeObj.js';
 
 globalThis.xyzEnv = {
   WORKSPACE: 'file:./tests/assets/_workspace.json',
@@ -637,5 +640,86 @@ describe('composeObj', async () => {
     const response = await composeObj(obj);
 
     expect(response.infoj.length).toEqual(3);
+  });
+
+  describe('query templates of role restricted objects (#3008)', () => {
+    // An infoj entry which lists its query template before its roles.
+    const entry = (key) => ({
+      field: 'secret',
+      query: key,
+      template: { key, template: 'SELECT secret FROM example.secrets' },
+      roles: { analyst: true },
+    });
+
+    const registered = async (key) =>
+      Object.hasOwn((await workspaceCache()).templates, key);
+
+    it('are not registered for a user without the role', async () => {
+      const layer = await composeObj(
+        { infoj: [entry('secret_no_role')] },
+        { roles: ['other'] },
+      );
+
+      expect(layer.infoj).toEqual([]);
+      expect(await registered('secret_no_role')).toBe(false);
+    });
+
+    it('are not registered if a parent object is denied', async () => {
+      const layer = await composeObj(
+        {
+          nested: {
+            infoj: [{ ...entry('secret_parent'), roles: undefined }],
+            roles: { analyst: true },
+          },
+        },
+        { roles: ['other'] },
+      );
+
+      expect(layer.nested).toBeUndefined();
+      expect(await registered('secret_parent')).toBe(false);
+    });
+
+    it('are not registered if the root object is denied', async () => {
+      const layer = await composeObj(
+        {
+          infoj: [{ ...entry('secret_root'), roles: undefined }],
+          roles: { analyst: true },
+        },
+        { roles: ['other'] },
+      );
+
+      expect(layer).toBeInstanceOf(Error);
+      expect(await registered('secret_root')).toBe(false);
+    });
+
+    it('are registered for a user with the role', async () => {
+      const layer = await composeObj(
+        { infoj: [entry('secret_role')] },
+        { roles: ['analyst'] },
+      );
+
+      expect(layer.infoj.length).toEqual(1);
+      expect(await registered('secret_role')).toBe(true);
+    });
+
+    it('are not registered by a composition with role checks bypassed', async () => {
+      await composeObj({ infoj: [entry('secret_admin')] }, { roles: true });
+
+      expect(await registered('secret_admin')).toBe(false);
+    });
+
+    it('are collected in the templates of a collectQueryTemplates store', async () => {
+      const templates = {};
+
+      await collectQueryTemplates(templates, () =>
+        composeObj({ infoj: [entry('secret_store')] }, { roles: true }),
+      );
+
+      expect(templates.secret_store).toMatchObject({
+        _type: 'template',
+        template: 'SELECT secret FROM example.secrets',
+      });
+      expect(await registered('secret_store')).toBe(false);
+    });
   });
 });

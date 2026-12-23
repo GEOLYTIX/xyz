@@ -760,8 +760,14 @@ describe('workspace: errs', () => {
 
     const workspace = await checkWorkspaceCache();
 
+    const { query_template, ...templates } = res._getData();
+
     expect(res.statusCode).toEqual(200);
-    expect(res._getData()).toEqual(workspace.templates);
+    expect(templates).toEqual(workspace.templates);
+
+    // The inline query template is listed, but not registered in the cached workspace by the admin composition.
+    expect(query_template).toMatchObject({ _type: 'template' });
+    expect(workspace.templates.query_template).toBeUndefined();
   });
 
   it('Gone roles', async () => {
