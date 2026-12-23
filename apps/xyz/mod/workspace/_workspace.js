@@ -3,6 +3,7 @@
 The Workspace API module exports the getKeyMethod() which returns a method from the keyMethods{} object.
 
 @requires /workspace/cache
+@requires /workspace/composeObj
 @requires /workspace/getLocale
 @requires /workspace/getLayer
 @requires /workspace/getTemplate
@@ -32,6 +33,7 @@ import { createHash } from 'node:crypto';
 import { cacheSources } from '../provider/getSrc.js';
 import { setRequestAttributes } from '../utils/telemetry.js';
 import workspaceCache from './cache.js';
+import { collectQueryTemplates } from './composeObj.js';
 import getLayer from './getLayer.js';
 import getLocale from './getLocale.js';
 import { getScopes, scopesArray, scopesTree } from './scopes.js';
@@ -475,7 +477,7 @@ async function compose(req, res) {
 @description
 The templates method is an admin-only endpoint which returns the workspace.templates{} object.
 
-The workspace is composed first to ensure that any templates referenced in composed locale and layer objects are added to the workspace.templates{} object.
+The workspace is composed first to ensure that the query templates defined in composed locale and layer objects are listed with the workspace templates. They are collected in the composed workspace and not registered in the cached workspace.templates{} object.
 
 @param {req} req HTTP request.
 @param {res} res HTTP response.
@@ -514,6 +516,8 @@ The nestedLocales() method is called for each locale in the cached workspace to 
 
 The locales are composed concurrently. The composed locales are assigned in depth first order of the locale keys, so the key order of the composed workspace locales, and the compose checksum, do not depend on which composition finishes first.
 
+The locales are composed with role checks bypassed. The query templates of the composition are collected and assigned to a copy of the workspace templates in the composed workspace. They are not registered in the cached workspace.templates{} object, where any user could execute a query template from a role restricted object.
+
 @returns {Promise<Object>} The fully composed workspace object.
 */
 async function composeWorkspace() {
@@ -524,21 +528,35 @@ async function composeWorkspace() {
 
   const user = { roles: true };
 
-  // The nestedLocales method will be called for each locale in the cached workspace to ensure that all nested locales are loaded and checked for user access.
-  const branches = await Promise.all(
-    Object.keys(workspace.locales).map(async (localeKey) => {
-      const locale = await getLocale({
-        locale: localeKey,
-        layers: true,
-        user,
-      });
+  const queryTemplates = {};
 
-      return [[localeKey, locale], ...(await nestedLocales(locale, user))];
-    }),
+  // The nestedLocales method will be called for each locale in the cached workspace to ensure that all nested locales are loaded and checked for user access.
+  const branches = await collectQueryTemplates(queryTemplates, () =>
+    Promise.all(
+      Object.keys(workspace.locales).map(async (localeKey) => {
+        const locale = await getLocale({
+          locale: localeKey,
+          layers: true,
+          user,
+        });
+
+        return [[localeKey, locale], ...(await nestedLocales(locale, user))];
+      }),
+    ),
   );
 
   for (const [key, locale] of branches.flat()) {
     cachedWorkspace.locales[key] = locale;
+  }
+
+  // The workspace templates are copied after the composition, which loads their sources.
+  cachedWorkspace.templates = { ...workspace.templates };
+
+  for (const [key, template] of Object.entries(queryTemplates)) {
+    cachedWorkspace.templates[key] = {
+      ...workspace.templates[key],
+      ...template,
+    };
   }
 
   return cachedWorkspace;

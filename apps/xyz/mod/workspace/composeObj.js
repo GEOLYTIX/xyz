@@ -10,6 +10,7 @@
 @module /workspace/composeObj
 */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import merge from '../utils/merge.js';
 import { withSpan } from '../utils/telemetry.js';
 import { authorizeScope } from './authorization.js';
@@ -17,6 +18,27 @@ import workspaceCache from './cache.js';
 import getTemplate from './getTemplate.js';
 
 let workspace;
+
+/**
+The store of a composition which collects its query templates in its own templates object, see the collectQueryTemplates method.
+*/
+const queryTemplateStore = new AsyncLocalStorage();
+
+/**
+@function collectQueryTemplates
+
+@description
+The collectQueryTemplates method runs a composition which registers its query templates in the templates object provided instead of the shared workspace.templates{} object.
+
+A composition with role checks bypassed (user.roles is true) does not register its query templates in the workspace.templates{} object. The workspace.templates{} object is shared by every user, and a query template from a role restricted object could otherwise be executed by a user without the role. An admin endpoint which must list the query templates collects them in a templates object of its own.
+
+@param {Object} templates The templates object in which the query templates of the composition are registered.
+@param {Function} fn The composition to run.
+@returns {Promise<*>} The return value of the fn.
+*/
+export function collectQueryTemplates(templates, fn) {
+  return queryTemplateStore.run(templates, fn);
+}
 
 /**
 @function composeObj
@@ -103,14 +125,57 @@ async function composeObject(obj, user, defaults) {
     );
   }
 
+  // The query templates of the composition are only registered once the roles check of every object which defines them has passed.
+  const queryTemplates = [];
+
   // The obj is the root object of the composition. The root obj is gated by every role key in a roles object.
-  const rolesCheck = await parseTemplates(obj, user, templateScope, true);
+  const rolesCheck = await parseTemplates(
+    obj,
+    user,
+    templateScope,
+    true,
+    queryTemplates,
+  );
 
   if (rolesCheck instanceof Error) {
     return rolesCheck;
   }
 
+  registerQueryTemplates(queryTemplates, user);
+
   return obj;
+}
+
+/**
+@function registerQueryTemplates
+
+@description
+The registerQueryTemplates method registers the query templates of a composition after the roles checks of the composition have passed.
+
+A query template is registered in the templates object of a collectQueryTemplates store. Without a store, the query template is registered in the workspace.templates{} object, unless the composition bypasses role checks with user.roles set to true.
+
+@param {Array<Object>} queryTemplates The query templates found by the parseTemplates method.
+@param {User} [user] The requesting user from request params.
+*/
+function registerQueryTemplates(queryTemplates, user) {
+  const store = queryTemplateStore.getStore();
+
+  if (store) {
+    for (const template of queryTemplates) {
+      store[template.key] = { ...store[template.key], ...template };
+    }
+    return;
+  }
+
+  // A composition with role checks bypassed must not register query templates which every user can execute.
+  if (user?.roles === true) return;
+
+  for (const template of queryTemplates) {
+    workspace.templates[template.key] = Object.assign(
+      workspace.templates[template.key] || {},
+      template,
+    );
+  }
 }
 
 /**
@@ -125,6 +190,7 @@ The mergeTemplateIntoObj method merges a template into an object. It first retri
 @param {User} [user] The requesting user from request params.
 @param {array} [templateScope] The templateScope is an array that represents nested template roles/scope.
 @param {boolean} [inherit=true] Whether a template without its own include_props or exclude_props array takes the array of the obj. The templates in a templates array of the template inherit the same arrays. Role objects from a roles object do not inherit the arrays.
+@param {Array<Object>} [queryTemplates] Collects the query templates of the template if its roles check passes.
 
 @returns {Promise<Object>} Returns the merged obj.
 */
@@ -134,6 +200,7 @@ async function mergeTemplateIntoObj(
   user,
   templateScope = [],
   inherit = true,
+  queryTemplates = [],
 ) {
   template = await getTemplate(template);
 
@@ -169,7 +236,13 @@ async function mergeTemplateIntoObj(
     template.include_props = inherited.include_props;
   }
 
-  const rolesCheck = await parseTemplates(template, user, templateScope);
+  const rolesCheck = await parseTemplates(
+    template,
+    user,
+    templateScope,
+    false,
+    queryTemplates,
+  );
 
   if (rolesCheck instanceof Error) {
     obj.warn ??= [];
@@ -242,7 +315,7 @@ function filterTemplateProperties(template, obj) {
 @description
 The parseTemplates method will recursively traverse the provided object and its nested objects to identify and process template definitions.
 
-If a template object is found, it will be added to the workspace.templates object for later use. The template property will be removed from the object after processing.
+If a query template object is found, it is collected in the queryTemplates array. The template property will be removed from the object after processing. The query templates of an object are only added to the queryTemplates array once all of its keys are processed and its roles check has passed. The query templates of an object which is removed for a failed roles check are never registered.
 
 If an array of templates is found, each template will be merged into the object in the order they are defined in the array.
 
@@ -250,19 +323,39 @@ If an array of templates is found, each template will be merged into the object 
 @param {User} [user] The requesting user from request params.
 @param {array} templateScope
 @param {boolean} [root] Whether the obj is the root object of the composeObj method.
+@param {Array<Object>} [queryTemplates] Collects the query templates of the obj and its nested objects if the roles check of the obj passes.
+@returns {Promise<Error|undefined>} Returns an Error if the roles check for the obj fails.
 */
-async function parseTemplates(obj, user, templateScope, root = false) {
+async function parseTemplates(
+  obj,
+  user,
+  templateScope,
+  root = false,
+  queryTemplates = [],
+) {
   if (typeof obj !== 'object') return;
 
   if (obj === null) return;
 
+  // The query templates of the obj are collected separately. A roles key which follows a template key must not leave the template registered.
+  const objQueryTemplates = [];
+
   for (const key of Object.keys(obj)) {
-    const parseKeyCheck = await parseKey(key, obj, user, templateScope, root);
+    const parseKeyCheck = await parseKey(
+      key,
+      obj,
+      user,
+      templateScope,
+      root,
+      objQueryTemplates,
+    );
 
     if (parseKeyCheck instanceof Error) {
       return parseKeyCheck;
     }
   }
+
+  queryTemplates.push(...objQueryTemplates);
 }
 
 /**
@@ -279,19 +372,21 @@ The key value is checked against the queryTemplate, templatesArray, rolesTemplat
 @param {User} [user] The requesting user from request params.
 @param {array} templateScope
 @param {boolean} [root] Whether the obj is the root object of the composeObj method.
+@param {Array<Object>} queryTemplates Collects the query templates of the obj.
 
 @returns {Promise<Error|undefined>} Returns an Error if the roles check for the obj fails.
 */
-async function parseKey(key, obj, user, templateScope, root = false) {
+async function parseKey(key, obj, user, templateScope, root, queryTemplates) {
   // The value must be read fresh on each iteration rather than destructured from a snapshot. Earlier keys in the parseTemplates loop (eg. a templates array) can merge into and reassign a not-yet-processed property (eg. infoj), and a stale val would overwrite that merge when this key is reached.
   const val = obj[key];
 
   // Locale object layers should never be processed. Layers will be processed in the getLayer method. The layers property will be removed from the locale object after processing.
   if (key === 'layers') return;
 
-  if (queryTemplate(key, val, obj, user, templateScope)) return;
+  if (queryTemplate(key, val, obj, queryTemplates)) return;
 
-  if (await templatesArray(key, val, obj, user, templateScope)) return;
+  if (await templatesArray(key, val, obj, user, templateScope, queryTemplates))
+    return;
 
   const rolesTemplatesCheck = await rolesTemplates(
     key,
@@ -300,6 +395,7 @@ async function parseKey(key, obj, user, templateScope, root = false) {
     user,
     templateScope,
     root,
+    queryTemplates,
   );
 
   if (rolesTemplatesCheck === true) return;
@@ -309,10 +405,17 @@ async function parseKey(key, obj, user, templateScope, root = false) {
   }
 
   // Recursively process each item in an array property of the object.
-  if (await arrayProperty(key, val, obj, user, templateScope)) return;
+  if (await arrayProperty(key, val, obj, user, templateScope, queryTemplates))
+    return;
 
   // Recursively process nested objects
-  const parseTemplatesCheck = await parseTemplates(val, user, templateScope);
+  const parseTemplatesCheck = await parseTemplates(
+    val,
+    user,
+    templateScope,
+    false,
+    queryTemplates,
+  );
 
   if (parseTemplatesCheck instanceof Error) {
     delete obj[key];
@@ -323,7 +426,7 @@ async function parseKey(key, obj, user, templateScope, root = false) {
 @function queryTemplate
 
 @description
-The queryTemplate method checks if the key is 'template' and the val is a string or an object with a key property. If so, it will add the template to the workspace.templates object and remove the template property from the obj.
+The queryTemplate method checks if the key is 'template' and the val is a string or an object with a key property. If so, it will collect the template in the queryTemplates array and remove the template property from the obj. The collected query templates are registered by the registerQueryTemplates method once the roles checks of the composition have passed.
 
 A prototype template into which the object will merged will only be processed if the template is defined in a layer or locale object. A prototype template will not be processed if it is nested in a template.
 
@@ -332,11 +435,10 @@ Access to an object is denied if the user does not have access to a prototype te
 @param {string} key
 @param {Object} val
 @param {Object} obj
-@param {User} [user] The requesting user from request params.
-@param {array} templateScope
+@param {Array<Object>} queryTemplates Collects the query template.
 @returns {boolean} Returns true if the key is 'template' and the val has a key property.
 */
-function queryTemplate(key, val, obj, user, templateScope) {
+function queryTemplate(key, val, obj, queryTemplates) {
   if (key !== 'template') return false;
 
   // A string or another value which is not an object, eg. the template flag of an infoj entry, is not a query template.
@@ -371,12 +473,9 @@ function queryTemplate(key, val, obj, user, templateScope) {
     return true;
   }
 
-  // A template object provided in a template will be a query template to be merged into the workspace.templates object. The template will be assigned a _type property to identify it as a template object. Query templates are not merged into the object they are defined in but are assigned to the workspace.templates object for later use.
+  // A template object provided in a template will be a query template to be merged into the workspace.templates object. The template will be assigned a _type property to identify it as a template object. Query templates are not merged into the object they are defined in but are collected to be registered once the roles checks have passed.
   val._type = 'template';
-  workspace.templates[val.key] = Object.assign(
-    workspace.templates[val.key] || {},
-    val,
-  );
+  queryTemplates.push(val);
   // The template is now referenced by it's key in the workspace.templates object. The template property is no longer needed on the object.
   delete obj.template;
   return true;
@@ -394,9 +493,17 @@ The method checks if the key is 'templates' and the val is an array. If so, it w
 @param {Object} obj
 @param {User} [user] The requesting user from request params.
 @param {array} templateScope
+@param {Array<Object>} queryTemplates Collects the query templates of the merged templates.
 @returns {Promise<boolean>} Returns true if the key is 'templates' and the val is an array.
 */
-async function templatesArray(key, val, obj, user, templateScope) {
+async function templatesArray(
+  key,
+  val,
+  obj,
+  user,
+  templateScope,
+  queryTemplates,
+) {
   if (key !== 'templates') return false;
 
   if (!Array.isArray(val)) {
@@ -412,7 +519,14 @@ async function templatesArray(key, val, obj, user, templateScope) {
 
   for (const template of val) {
     // Merge template from templates array into the object. The templates will be merged in the order they are defined in the array.
-    await mergeTemplateIntoObj(obj, template, user, templateScope);
+    await mergeTemplateIntoObj(
+      obj,
+      template,
+      user,
+      templateScope,
+      true,
+      queryTemplates,
+    );
   }
 
   return true;
@@ -439,10 +553,19 @@ The user.roles gate does not apply to a user with an authorization_provider prop
 @param {User} [user] The requesting user from request params.
 @param {array} templateScope
 @param {boolean} [root] Whether the obj is the root object of the composeObj method.
+@param {Array<Object>} queryTemplates Collects the query templates of the role objects.
 @property {array|boolean} [user.roles] An array of user roles.
 @returns {Promise<boolean>}
 */
-async function rolesTemplates(key, val, obj, user, templateScope, root) {
+async function rolesTemplates(
+  key,
+  val,
+  obj,
+  user,
+  templateScope,
+  root,
+  queryTemplates,
+) {
   if (key !== 'roles') return false;
 
   const roles = user?.roles;
@@ -473,7 +596,14 @@ async function rolesTemplates(key, val, obj, user, templateScope, root) {
       ...roleVal,
     };
     // The include_props and exclude_props arrays of the obj filter its templates, not its own role specific properties.
-    await mergeTemplateIntoObj(obj, template, user, templateScope, false);
+    await mergeTemplateIntoObj(
+      obj,
+      template,
+      user,
+      templateScope,
+      false,
+      queryTemplates,
+    );
     accessRoles.push(roleKey);
   }
 
@@ -525,14 +655,28 @@ The arrayProperty method processes array properties of an object. It iterates ov
 @param {Object} obj
 @param {User} [user] The requesting user from request params.
 @param {array} templateScope
+@param {Array<Object>} queryTemplates Collects the query templates of the items which pass their roles check.
 @returns {Promise<boolean>}
 */
-async function arrayProperty(key, val, obj, user, templateScope) {
+async function arrayProperty(
+  key,
+  val,
+  obj,
+  user,
+  templateScope,
+  queryTemplates,
+) {
   if (!Array.isArray(val)) return false;
 
   const kept = [];
   for (const item of val) {
-    const rolesCheck = await parseTemplates(item, user, templateScope);
+    const rolesCheck = await parseTemplates(
+      item,
+      user,
+      templateScope,
+      false,
+      queryTemplates,
+    );
     if (!(rolesCheck instanceof Error)) kept.push(item);
   }
   obj[key] = kept;

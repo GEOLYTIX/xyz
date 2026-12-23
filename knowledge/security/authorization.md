@@ -40,7 +40,8 @@ The decision for a scope is made by `authorizeScope`:[^authorization]
   grants `europe`.[^scopes] A `*` scope grants every user with roles but
   denies anonymous users, who have none; `roles: {"*": true}` on a locale
   or layer, by contrast, opens it to anonymous users too.[^compose] Admin
-  routes bypass the check.
+  routes bypass the check, but do not register the inline query templates
+  of the objects they compose.
 - **Provider**: a user with an `authorization_provider` property is decided by
   the provider registered under that key. The provider's async
   `checkScope(context)` receives `scope`, `scopeKey`, `obj` and `user` and

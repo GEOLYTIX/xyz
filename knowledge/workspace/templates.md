@@ -87,7 +87,8 @@ A template with a `role` is only merged for users with that role; see [roles](ro
 Inside a template or a nested object, a `template` object with a `key` is an
 inline query template. It is added to `workspace.templates` only when a
 sibling property names its key, eg. `"query": "my_query"`; otherwise it is
-not registered, and composition adds a warning.[^compose]
+not registered, and composition adds a warning. It is registered only once
+its object and parents pass their roles checks, never by admin compositions.[^compose]
 
 ## Query templates
 
