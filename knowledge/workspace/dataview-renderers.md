@@ -25,9 +25,8 @@ sources:
 `dataview` names the renderer of a [dataview](dataviews.md) in
 `mapp.ui.utils`. The core has `Json`, a JSON viewer whose editor options are
 `props`. Plugins, which the locale must load, add `tabulator`, configured by
-the `table` object, and `chartjs`, configured by `chart`. The knowledge of each
-plugin, in [xyz_plugins](https://github.com/GEOLYTIX/xyz_plugins), covers these
-options.
+the `table` object, and `chartjs`, configured by `chart`. The documentation of
+each plugin covers these options.
 
 Always set `dataview`. The strict schema requires it on each dataview in
 `layer.dataviews` and on an entry with `type: dataview`.

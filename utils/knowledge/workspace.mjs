@@ -23,14 +23,14 @@ composition is the one that release serves. Paths are relative to the
 directory the command was started from.
 
 The schema is built from the knowledge of this checkout. --knowledge adds the
-keys of a further bundle, eg. the plugin version folder ../xyz_plugins/v5.0.0
-or its knowledge folder, which the core knowledge does not document; it may
+keys of a further bundle, eg. a plugin folder ../plugins/v5.0.0 or its
+knowledge folder, which the core knowledge does not document; it may
 be repeated.
 
 @example
 pnpm workspace:check ../deployment/client/workspace.json --env ../deployment/local.env
 pnpm workspace:check workspace.json --env local.env --roles europe,analyst+europe --json
-pnpm workspace:check workspace.json --env local.env --knowledge ../xyz_plugins/v5.0.0
+pnpm workspace:check workspace.json --env local.env --knowledge ../plugins/v5.0.0
 
 @requires /utils/knowledge/compose
 @requires /utils/knowledge/queries

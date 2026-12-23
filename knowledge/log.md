@@ -84,7 +84,7 @@
 ## 2026-12-18
 
 - [Deployment workspace check](workflows/workspace-check.md): `--knowledge`
-  adds the keys of a plugin bundle, eg. `../xyz_plugins/v5.0.0`, to the
+  adds the keys of a plugin bundle, eg. `../plugins/v5.0.0`, to the
   schema, so the plugin keys of a workspace are checked against their plugin
   concept instead of reported as missing knowledge.
 

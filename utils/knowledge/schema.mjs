@@ -119,7 +119,7 @@ them, so one malformed concept does not stop the schema checks of the others.
 @param {string} root The folder of the knowledge bundle.
 @param {string} [base] The folder the concept paths are relative to; root by
 default. A plugin bundle is labelled relative to the xyz checkout, eg.
-../xyz_plugins/v5.0.0/knowledge/isoline.md.
+../plugins/v5.0.0/knowledge/my_plugin.md.
 @returns {Array<Object>} The x-xyz-keys entries with their concept.
 */
 export function collectKeys(root, base = root) {
