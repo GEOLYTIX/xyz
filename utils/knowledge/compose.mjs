@@ -366,24 +366,60 @@ function declared(value, node) {
     );
 }
 
+/** The schema at a local JSON Pointer, eg. #/$defs/dataview/properties/data. */
+const resolveRef = (schema, ref) =>
+  ref
+    .replace(/^#\//, '')
+    .split('/')
+    .map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'))
+    .reduce((node, part) => node?.[part], schema);
+
+/**
+Whether a value meets the condition of an if, or undefined if that is not
+known: without a value, or for a condition other than required keys with
+enum values, such as the selector of the typed entry keys.
+*/
+function meets(condition, value) {
+  if (value === undefined) return undefined;
+  const properties = Object.entries(condition.properties ?? {});
+  if (properties.some(([, property]) => !Array.isArray(property?.enum)))
+    return undefined;
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return false;
+  return (
+    (condition.required ?? []).every((key) => Object.hasOwn(value, key)) &&
+    properties.every(
+      ([key, { enum: values }]) =>
+        !Object.hasOwn(value, key) || values.includes(value[key]),
+    )
+  );
+}
+
 /**
 The schemas a node stands for: itself, the definition it references, and the
-branches of a type union or an allOf. Annotations of either may apply.
+branches of a type union, an allOf or an if. The value picks the branch of an
+if; without one, both branches apply. Annotations of either may apply.
 */
-function schemaNodes(schema, node) {
+function schemaNodes(schema, node, value) {
   if (!node || typeof node !== 'object') return [];
   const nodes = [node];
   if (node.$ref)
-    nodes.push(
-      ...schemaNodes(schema, schema.$defs[node.$ref.split('/').pop()]),
-    );
+    nodes.push(...schemaNodes(schema, resolveRef(schema, node.$ref), value));
   for (const branch of [...(node.anyOf ?? []), ...(node.allOf ?? [])])
-    nodes.push(...schemaNodes(schema, branch));
+    nodes.push(...schemaNodes(schema, branch, value));
+  if (node.if) {
+    const met = meets(node.if, value);
+    if (met !== false) nodes.push(...schemaNodes(schema, node.then, value));
+    if (met !== true) nodes.push(...schemaNodes(schema, node.else, value));
+  }
   return nodes;
 }
 
-/** The schemas of a key, or of the array items with [], below some schemas. */
-function childNodes(schema, nodes, key) {
+/**
+The schemas of a key, or of the array items with [], below some schemas. The
+value of the key, if given, picks the branches of an if.
+*/
+function childNodes(schema, nodes, key, value) {
   return nodes
     .map((node) =>
       key === '[]'
@@ -394,7 +430,7 @@ function childNodes(schema, nodes, key) {
             : undefined)),
     )
     .filter(Boolean)
-    .flatMap((node) => schemaNodes(schema, node));
+    .flatMap((node) => schemaNodes(schema, node, value));
 }
 
 /** The first concept which the schemas annotate. */
@@ -472,16 +508,20 @@ export function deprecatedFindings(schema, value, def) {
   const found = [];
   const visit = (nodes, current, path, keys) => {
     if (Array.isArray(current)) {
-      const items = childNodes(schema, nodes, '[]');
       current.forEach((item, index) =>
-        visit(items, item, `${path}[${index}]`, [...keys, '[]']),
+        visit(
+          childNodes(schema, nodes, '[]', item),
+          item,
+          `${path}[${index}]`,
+          [...keys, '[]'],
+        ),
       );
       return;
     }
     if (current === null || typeof current !== 'object') return;
     for (const [key, child] of Object.entries(current)) {
       if (child === null || child === undefined) continue;
-      const properties = childNodes(schema, nodes, key);
+      const properties = childNodes(schema, nodes, key, child);
       const deprecated = properties.find((node) => node.deprecated);
       if (deprecated)
         found.push({
@@ -493,7 +533,7 @@ export function deprecatedFindings(schema, value, def) {
       visit(properties, child, `${path}.${key}`, [...keys, key]);
     }
   };
-  visit(schemaNodes(schema, schema.$defs?.[def]), value, def, [def]);
+  visit(schemaNodes(schema, schema.$defs?.[def], value), value, def, [def]);
   return found;
 }
 

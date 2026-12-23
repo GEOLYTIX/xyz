@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkComposed, composeFile, validateComposed } from './compose.mjs';
+import {
+  checkComposed,
+  composeFile,
+  conceptAt,
+  deprecatedFindings,
+  keyPattern,
+  validateComposed,
+} from './compose.mjs';
 import { buildSchema, validateWorkspace } from './schema.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -341,6 +348,50 @@ describe('validateComposed with template shapes:', () => {
     expect(
       validateWorkspace(STRICT, { templates: { q: { module: true } } }).errors,
     ).toEqual(['templates.q: missing src (required when module is true)']);
+  });
+});
+
+describe('the keys of a typed entry:', () => {
+  // A typed entry takes the keys of its type through an if/then/else chain.
+  it('finds the concept of a key the type of an entry adds', () => {
+    expect(conceptAt(STRICT, 'layer.infoj[0].dataview')).toBe(
+      'knowledge/workspace/dataview-renderers.md',
+    );
+    expect(conceptAt(STRICT, 'layer.infoj[0].style')).toBe(
+      'knowledge/workspace/layer/style/feature-style.md',
+    );
+  });
+
+  it('groups the map keys below a key the type of an entry adds', () => {
+    expect(
+      keyPattern(STRICT, [
+        'layer',
+        'infoj',
+        '[]',
+        'style',
+        'themes',
+        'a',
+        'type',
+      ]),
+    ).toBe('layer.infoj[].style.themes.*.type');
+  });
+
+  it('finds a deprecated key below a key the type of an entry adds', () => {
+    const infoj = (type) => [{ type, style: { label: { declutter: true } } }];
+    expect(
+      deprecatedFindings(STRICT, { infoj: infoj('layer') }, 'layer'),
+    ).toEqual([
+      {
+        path: 'layer.infoj[0].style.label.declutter',
+        keys: ['layer', 'infoj', '[]', 'style', 'label', 'declutter'],
+        replacement: null,
+        concept: 'knowledge/workspace/layer/style/labels-hovers.md',
+      },
+    ]);
+    // A dataview entry has no layer style; the key is undocumented instead.
+    expect(
+      deprecatedFindings(STRICT, { infoj: infoj('dataview') }, 'layer'),
+    ).toEqual([]);
   });
 });
 

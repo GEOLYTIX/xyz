@@ -70,6 +70,9 @@
   template adds. `null` makes the panel throw, so the new key field
   `nullable: false` ([authoring](workflows/authoring.md)) makes the schemas
   reject it.
+- [The workspace check](workflows/workspace-check.md) follows the keys which
+  the type of an entry adds, so a missing `dataview` links its concept and a
+  deprecated key below a `layer` entry warns.
 - The schemas accept flags in `layer.dataviews`, a `theme.cat` array,
   `strokeColor: false`, an `icon_scaling.icon` object and an
   `icon_scaling.clusterScale` number.
