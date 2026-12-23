@@ -7,8 +7,12 @@ tags: [workspace, dataview, table, chart, ui]
 status: draft
 x-xyz-keys:
   - { key: layer.dataviews, type: object }
-  - { key: layer.dataviews.*, type: object, ref: dataview }
-  - { key: dataview.dataview, type: string }
+  - { key: layer.dataviews.*, type: [object, boolean], ref: dataview, nullable: false, description: 'A dataview; a boolean is skipped, eg. false to drop one from a template. The panel fails on null.' }
+  - { key: layer.dataviews.drawer, type: boolean, nullable: false }
+  - { key: layer.dataviews.popout, type: boolean, nullable: false }
+  - { key: layer.dataviews.classList, type: string, nullable: false }
+  - { key: layer.dataviews.dialog, type: [boolean, object], open: true, nullable: false, description: 'true, or the options of the dataviews dialog; an object is also taken for a dataview, which logs a missing renderer error.' }
+  - { key: layer.dataviews.hide, type: boolean, nullable: false, description: 'Create the dataviews without the panel which lists them.' }
   - { key: dataview.title, type: string }
   - { key: dataview.label, type: string }
   - { key: dataview.target, type: string }
@@ -29,10 +33,7 @@ x-xyz-keys:
   - { key: dataview.dynamic, type: boolean }
   - { key: dataview.reload, type: boolean }
   - { key: dataview.data, type: [object, array] }
-  - { key: dataview.props, type: object }
   - { key: dataview.toolbar, type: object }
-  - { key: dataview.table, type: object, open: true, description: Options passed on to the Tabulator table. }
-  - { key: dataview.chart, type: object, open: true, description: Options passed on to the Chart.js chart. }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -46,14 +47,10 @@ sources:
   - id: entry
     resource: ../../apps/ui/lib/locations/entries/dataview.mjs
   - resource: ../../apps/ui/lib/utils/dataview.mjs
-  - resource: ../../apps/ui/lib/utils/jsonDataview.mjs
   - resource: ../../apps/ui/tests/Dataview.test.mjs
-  - id: plugins
-    resource: https://github.com/GEOLYTIX/mapp/tree/main/plugins
   - resource: ../../apps/ui/tests/layers/panels/dataviews.test.mjs
   - resource: ../../apps/ui/tests/locations/entries/dataview.test.mjs
   - resource: ../../apps/ui/tests/utils/dataview.test.mjs
-  - resource: ../../apps/ui/tests/utils/jsonDataview.test.mjs
 ---
 # Dataviews
 
@@ -61,18 +58,16 @@ A dataview runs a query template and renders the response. Dataviews are
 configured in two places:
 
 - `layer.dataviews` maps keys to dataviews; the layer view lists them with
-  checkboxes in a drawer.[^panel]
+  checkboxes in a drawer. `drawer: false` lists them without one, `dialog`
+  in a dialog, and `popout` and `classList` change the drawer.[^panel]
 - An infoj entry with `type: dataview` is a dataview for the location; its
   `target` defaults to the location view.[^entry]
 
-## Type and target
+## Renderer and target
 
-`dataview` names the renderer in `mapp.ui.utils`. The core has `Json`, a JSON
-viewer whose editor options are `props`. A `table` object selects
-`tabulator` and a `chart` object selects `chartjs`; both are provided by the
-[tabulator and chartjs plugins](https://github.com/GEOLYTIX/mapp/tree/main/plugins),
-which the locale must load. `table` holds Tabulator options, eg. `columns`,
-and `chart` a Chart.js configuration. A missing renderer logs an error.[^dataview]
+`dataview` names the renderer, eg. the core `Json` or the `tabulator` and
+`chartjs` plugins; [dataview renderers](dataview-renderers.md) covers it,
+the `table` and `chart` options, and the migration of a missing `dataview`.
 
 `target` is the id of an element, or `tabview` for the tab bar of the default
 view. `label` (defaulting to `title` or the key) adds the display checkbox;
@@ -100,10 +95,11 @@ query in a dialog; the plugins add `download_csv` and others.
 
 ## Pitfalls
 
-- A table or chart without its plugin fails to render. Check that the locale
-  loads the plugin.
 - The query template must use `${table}`, `${filter}` and `${viewport}` for
   the matching params to apply.
+- `false` drops a dataview which a template adds. `null` makes the panel
+  throw, and the layer view is not built, so the strict schema rejects it;
+  replace it with `false`.[^panel]
 
 # Examples
 
@@ -123,18 +119,9 @@ countries in the current filter.
         "srid": "4326",
         "qID": "id",
         "dataviews": {
-          "population": {
-            "title": "Population",
-            "dataview": "Json",
-            "query": "field_stats",
-            "queryparams": { "table": true, "field": "pop_est" }
-          },
-          "count": {
-            "title": "Countries",
-            "dataview": "Json",
-            "query": "location_count",
-            "queryparams": { "table": true, "filter": true }
-          }
+          "drawer": false,
+          "population": { "title": "Population", "dataview": "Json", "query": "field_stats", "queryparams": { "table": true, "field": "pop_est" } },
+          "count": { "title": "Countries", "dataview": "Json", "query": "location_count", "queryparams": { "table": true, "filter": true } }
         }
       }
     }
@@ -144,5 +131,4 @@ countries in the current filter.
 
 [^panel]: ui layers/panels/dataviews.mjs
 [^entry]: ui locations/entries/dataview.mjs
-[^dataview]: ui Dataview.mjs checkDataview
 [^params]: mapp utils/queryParams.mjs

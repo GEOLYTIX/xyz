@@ -6,14 +6,8 @@ resource: ../../../../apps/mapp/lib/layer/themes/categorized.mjs
 tags: [workspace, layer, style, theme, legend, mapp]
 status: draft
 x-xyz-keys:
-  - key: theme.field
-    type: string
-    required: { when: { theme.type: graduated } }
-    description: The feature property which selects the category; distributed themes default to id.
-  - key: theme.fields
-    type: array
-    required: { when: { theme.type: categorized }, or: [theme.field] }
-    description: Feature properties of a categorized icon theme; each category names its field.
+  - { key: theme.field, type: string, required: { when: { theme.type: graduated } }, description: The feature property which selects the category; distributed themes default to id. }
+  - { key: theme.fields, type: array, required: { when: { theme.type: categorized }, or: [theme.field] }, description: Feature properties of a categorized icon theme; each category names its field. }
   - key: theme.categories
     type: array
     required: { when: { theme.type: [categorized, distributed, graduated] }, or: [theme.cat, theme.cat_arr] }
@@ -24,10 +18,13 @@ x-xyz-keys:
   - { key: "theme.categories[].keys", type: array, description: The values a category stands for in the legend filter; toggling the category off excludes all of them; features still match value. }
   - { key: "theme.categories[].style", type: [object, array], ref: style }
   - { key: "theme.categories[].icon", type: [object, array], description: Shorthand for style.icon; the parser moves it into the category style. }
-  - { key: theme.cat, type: object }
+  - { key: theme.cat, type: [object, array], description: 'Legacy categories keyed by value; an array has its indexes as values.' }
   - { key: theme.cat.*, type: object, ref: style }
   - { key: theme.cat.*.label, type: string }
   - { key: theme.cat.*.value, type: [string, number] }
+  - { key: theme.cat.*.field, type: string }
+  - { key: theme.cat.*.style, type: [object, array], ref: style }
+  - { key: "theme.cat[]", type: object, ref: style, open: true, description: A category as in theme.categories. }
   - { key: theme.cat_arr, type: array }
   - key: theme.graduated_breaks
     type: string
@@ -66,7 +63,7 @@ Categorized, graduated and distributed [themes](themes.md) pick a style from
 `categories` is an ordered array of `{ value, label, style }`; `label`
 defaults to `value`. Style keys directly on a category, and an `icon`, move
 into its `style`. The legacy `cat`, keyed by value, and `cat_arr` become
-`categories`.[^parser]
+`categories`. Set `value` in a `cat` array, as it defaults to the index.[^parser]
 
 - **categorized**: a `value` matches the same feature value or its URI encoded text: "5" matches the number 5, but
   the number 5 does not match "5". With `fields` instead of `field`, each category names its `field`, and a feature

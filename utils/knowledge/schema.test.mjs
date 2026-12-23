@@ -208,6 +208,29 @@ x-xyz-keys:
     ).toEqual(['layer.srid: expected string or integer, got number']);
   });
 
+  it('rejects null for a key or map entry with nullable false', () => {
+    const root = fixture(
+      undefined,
+      STRICT_KEYS.replace(
+        '  - { key: layer.tables, type: object }',
+        [
+          '  - { key: layer.tables, type: object }',
+          '  - { key: layer.tables.*, type: [string, object], nullable: false }',
+          '  - { key: layer.meta, type: string, nullable: false }',
+        ].join('\n'),
+      ),
+    );
+    const schema = buildSchema(root, { strict: true });
+    const errors = (value) => validateWorkspace(schema, value, 'layer').errors;
+    expect(errors({ name: 'a', tables: { 5: 'a' } })).toEqual([]);
+    expect(errors({ name: 'a', tables: { 5: null } })).toEqual([
+      'layer.tables.5: expected string or object, got null',
+    ]);
+    expect(errors({ name: 'a', meta: null })).toEqual([
+      'layer.meta: expected string, got null',
+    ]);
+  });
+
   it('accepts null as unset for optional keys and scalar map entries only', () => {
     const root = fixture(
       undefined,
@@ -498,6 +521,72 @@ x-xyz-keys:
         'layer.style.default.icon[1].type: expected one of "dot", got "bogus"',
       ]);
     }
+  });
+
+  describe('refs of a selector key', () => {
+    const REFS_KEYS = STRICT_KEYS.replace(
+      '  - { key: entry.field, type: string }',
+      [
+        '  - { key: entry.field, type: string, required: { with: [entry.label] } }',
+        '  - { key: entry.label, type: string }',
+        '  - { key: entry.type, type: string, examples: [text, layer, clone, dataview], refs: { layer: layer, clone: layer, dataview: dataview } }',
+        '  - { key: entry.params, type: boolean }',
+        '  - { key: entry.template, type: boolean }',
+        '  - { key: dataview.toolbar, type: object }',
+        '  - { key: dataview.label, type: [string, number] }',
+      ].join('\n'),
+    );
+    const root = () => fixture(undefined, REFS_KEYS);
+    const errors = (entry, strict = true) =>
+      validateWorkspace(
+        buildSchema(root(), { strict }),
+        { name: 'a', infoj: [entry] },
+        'layer',
+      ).errors;
+
+    it('adds the keys of the root for its values only', () => {
+      expect(errors({ type: 'layer', srid: 4326 })).toEqual([]);
+      expect(errors({ type: 'clone', srid: 4326 })).toEqual([]);
+      expect(errors({ type: 'dataview', toolbar: {} })).toEqual([]);
+      for (const type of ['text', undefined, 'dataview'])
+        expect(
+          errors(JSON.parse(JSON.stringify({ type, srid: 4326 }))),
+        ).toEqual([
+          'layer.infoj[0].srid: not allowed; no concept documents it',
+        ]);
+      expect(errors({ type: 'layer', toolbar: {} })).toEqual([
+        'layer.infoj[0].toolbar: not allowed; no concept documents it',
+      ]);
+    });
+
+    it('checks a key of both roots as a key of the referenced root', () => {
+      for (const strict of [false, true]) {
+        expect(
+          errors({ type: 'layer', params: { viewport: true } }, strict),
+        ).toEqual([]);
+        expect(errors({ type: 'layer', params: true }, strict)).toEqual([
+          'layer.infoj[0].params: expected object, got boolean',
+        ]);
+        expect(errors({ params: true }, strict)).toEqual([]);
+        expect(errors({ type: 'text', params: {} }, strict)).toEqual([
+          'layer.infoj[0].params: expected boolean, got object',
+        ]);
+        expect(
+          errors({ type: 'dataview', label: 1, field: 'a' }, strict),
+        ).toEqual([]);
+      }
+    });
+
+    it('keeps the template key and the requirements of its own root', () => {
+      // A layer requires a name; an entry of type layer does not.
+      expect(errors({ type: 'layer', template: true })).toEqual([]);
+      expect(errors({ type: 'layer', template: 'key' })).toEqual([
+        'layer.infoj[0].template: expected boolean, got string',
+      ]);
+      expect(errors({ type: 'dataview', label: 'a' })).toEqual([
+        'layer.infoj[0]: missing field (required when label is set)',
+      ]);
+    });
   });
 
   it('keeps the items of an open repeatable key open', () => {

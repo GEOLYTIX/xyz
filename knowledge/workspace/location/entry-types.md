@@ -6,10 +6,9 @@ resource: ../../../apps/ui/lib/locations/entries/_entries.mjs
 tags: [workspace, location, infoj, ui]
 status: draft
 x-xyz-keys:
-  - { key: entry.formatterParams, type: object, open: true, description: Options of Number.toLocaleString. }
+  - { key: entry.locale, type: string, description: 'Language tag of a date, eg. en-GB; defaults to the browser language.' }
+  - { key: entry.options, type: object, open: true, description: Options of Intl.DateTimeFormat for a date or datetime which is not edited. }
   - { key: entry.url, type: string }
-  - { key: entry.report, type: object }
-  - { key: entry.icon_name, type: string }
   - { key: entry.hideLayer, type: boolean }
   - { key: entry.pills, type: array }
   - { key: entry.target, type: [string, object] }
@@ -42,6 +41,7 @@ sources:
   - resource: ../../../apps/ui/lib/locations/entries/query_button.mjs
   - resource: ../../../apps/ui/lib/locations/entries/cloudinary.mjs
   - resource: ../../../apps/ui/lib/locations/entries/numeric.mjs
+  - resource: ../../../apps/mapp/lib/utils/temporal.mjs
   - resource: ../../../apps/ui/lib/locations/entries/ping.mjs
   - resource: ../../../apps/ui/lib/locations/entries/tab.mjs
   - resource: ../../../apps/ui/lib/Tabview.mjs
@@ -60,29 +60,30 @@ an error and is skipped.[^entries]
 | --- | --- | --- |
 | `text` (default) | The value as text | `prefix`, `suffix` |
 | `textarea`, `html` | Multi-line text; `html` renders HTML | |
-| `numeric`, `integer` | A number formatted for the locale | `formatterParams`, `prefix`, `suffix`, `min`, `max`, `step` |
-| `date`, `datetime`, `time` | A date, date and time, or time | |
+| `numeric`, `integer` | A number formatted for the locale | `formatterParams`, `round`, `prefix`, `suffix`, `min`, `max`, `step` |
+| `date`, `datetime`, `time` | A date, date and time, or time | `locale`, `options`, not for a time |
 | `boolean` | A checkbox | `label` |
 | `title` | A heading row without value | `title`, `css_title` |
 | `key` | The layer name; toggles the layer | `hideLayer` |
 | `pin` | A marker at the location | `display`, `style`, `zIndex`, `srid`, `label` |
 | `geometry` | A geometry from a field, shown on the map | `display`, `style`, `srid`, `label`; see [geometry editing](geometry-editing.md) |
-| `link` | A link opening a new window | `url`, `label`, `icon_name` |
+| `link` | A link opening a new window | `url`, `report`, `label`, `icon`; see [report views](../../views/linked-views.md) |
 | `pills` | An array value as pills | `pills` |
 | `json` | A JSON editor | |
 | `tab` | A tab in a tabview | `target`, `label`, `dynamic`, `disabled`, `disableTabClose`, `hideTabClose` |
-| `dataview` | A table or chart from a query | `target`, `query`, `display`, `tab_style` and the tab keys; see dataviews |
-| `layer` | A layer derived from the location | `layer`, `data`, `query`, `display`, `style` |
+| `dataview` | A table or chart from a query | The keys of a [dataview](../dataviews.md), `tab_style` and the tab keys |
+| `layer` | A layer derived from the location | `layer`, `data`, `query` and the keys of a [layer](../layer/index.md) |
 | `query_button` | A button which runs a query | `query`, `queryparams`, `label`, `alert`, `reload`, `dependents` |
 | `image`, `images`, `documents` | Uploads to Cloudinary | `cloudinary_folder`, `max_size`, `suffix_date` |
 | `ping` | A textarea with the responses of the ping utility, for testing; a failed ping query shows the error | |
 
 ## Notes
 
-- `numeric` formats with `formatterParams`, the options of
-  `Number.toLocaleString`, eg. `{ "maximumFractionDigits": 1 }`.
+- `numeric` and `integer` format the value with `formatterParams` and `round`;
+  see [number format](number-format.md).
 - `layer` clones the locale layer named in `layer` and applies the entry's
-  keys to it, so the location can show related features, eg. a catchment.
+  keys to it, so the location can show related features, eg. a catchment. Keys
+  which a layer also has, eg. `filter` and `style`, are those of the layer.
   Its data comes from the entry value, `data`, or its `query`. The legacy
   types `mvt_clone` and `vector_layer` are mapped to `layer` with a warning.
 - `query_button` runs `query` and then reloads the `dependents` fields of the
@@ -126,12 +127,8 @@ Numeric, boolean, title and link entries on the retail points.
           { "type": "key" },
           { "type": "title", "title": "Store" },
           { "title": "ID", "field": "id", "type": "integer", "inline": true },
-          { "title": "Opened", "field": "open_date", "type": "date" },
-          {
-            "type": "link",
-            "label": "Search the web",
-            "url": "https://duckduckgo.com/?q=grocery"
-          }
+          { "title": "Opened", "field": "open_date", "type": "date", "locale": "en-GB", "options": { "dateStyle": "long" } },
+          { "type": "link", "label": "Search the web", "url": "https://duckduckgo.com/?q=grocery", "icon": "search" }
         ]
       }
     }

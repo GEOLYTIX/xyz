@@ -13,6 +13,9 @@ x-xyz-keys:
   - { key: layer.style.cluster, type: object, ref: style, requires: [layer.cluster] }
   - { key: layer.style.cluster.clusterScale, type: number, default: 1 }
   - { key: layer.style.cluster.logScale, type: boolean, description: Grow cluster icons with the natural log of the cluster size. }
+  - { key: layer.style.cluster.type, type: string, deprecated: layer.style.cluster.icon.type, description: 'Not read; remove it, or move it to the cluster icon when it has none.' }
+  - { key: layer.style.cluster.panel, type: [boolean, object], deprecated: true, description: Not read; the cluster panel is configured in layer.cluster.panel. Remove it. }
+  - { key: layer.style.cluster.cluster_panel, type: [boolean, object], deprecated: true, description: Not read; the cluster panel is configured in layer.cluster.panel. Remove it. }
   - { key: layer.style.cluster.zoomInScale, type: number, deprecated: layer.style.zoomInScale }
   - { key: layer.style.cluster.zoomOutScale, type: number, deprecated: layer.style.zoomOutScale }
   - { key: layer.style.zoomInScale, type: number }
@@ -29,7 +32,7 @@ x-xyz-keys:
   - { key: layer.style.opacitySlider, type: boolean, description: Adds an opacity slider to the style panel. }
   - { key: style.fillColor, type: string }
   - { key: style.fillOpacity, type: number, minimum: 0, maximum: 1 }
-  - { key: style.strokeColor, type: string }
+  - { key: style.strokeColor, type: [string, boolean], description: 'false draws no stroke, eg. to override the default style.' }
   - { key: style.strokeWidth, type: number, default: 1, minimum: 0 }
   - { key: style.strokeOpacity, type: number, minimum: 0, maximum: 1 }
   - { key: style.lineDash, type: array, description: "Line and gap lengths in pixels, eg. [5, 4]." }
@@ -108,10 +111,8 @@ and `classList` change how it is shown.
   use `layer.zIndex`, `layer.style.hover` and `layer.style.icon_scaling`.
   `layer.style.zIndex` only warns and has no effect.
 - A `style` object inside `style.default` is unwrapped with a warning.
-- `layer.style.zoomInScale` and `zoomOutScale` are meant to scale icons with
-  the zoom level. The parser moves a cluster style's keys there, but the
-  feature style function reads them from `style.cluster`, so they currently
-  do not change the render ([#3154](https://github.com/GEOLYTIX/xyz/issues/3154)).
+- `layer.style.zoomInScale` and `zoomOutScale` do not change the render: the
+  feature style reads them from `style.cluster` ([#3154](https://github.com/GEOLYTIX/xyz/issues/3154)).
 
 # Examples
 

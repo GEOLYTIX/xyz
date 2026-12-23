@@ -79,6 +79,26 @@ describe('workspace keys:', () => {
       ],
       ['  - { key: layer.format, type: string, description: "" }', /text/],
       [
+        '  - { key: entry.type, type: object, refs: { layer: layer } }',
+        /refs needs type string/,
+      ],
+      [
+        '  - { key: entry.edit.type, type: string, refs: { layer: layer } }',
+        /refs needs a key directly on its root/,
+      ],
+      [
+        '  - { key: entry.type, type: string, refs: [layer] }',
+        /refs must map values to roots/,
+      ],
+      [
+        '  - { key: entry.type, type: string, examples: [layer], refs: { layer: map } }',
+        /refs must name other roots/,
+      ],
+      [
+        '  - { key: entry.type, type: string, examples: [text], refs: { layer: layer } }',
+        /refs value layer is not in its enum or examples/,
+      ],
+      [
         '  - { key: layer.format, type: string, description: A format, eg. wkt. }',
         /unknown field "eg. wkt."/,
       ],
@@ -113,6 +133,10 @@ describe('workspace keys:', () => {
         /minimum exceeds maximum/,
       ],
       ['  - { key: layer.z, type: object, open: 1 }', /open must be true/],
+      [
+        '  - { key: layer.z, type: object, nullable: true }',
+        /nullable must be false/,
+      ],
       ['  - { key: layer.z, type: string, open: true }', /open needs type/],
       [
         '  - { key: layer.z, type: object, repeatable: 1 }',
@@ -287,6 +311,23 @@ describe('knowledge:find', () => {
     expect(findConcepts(base, 'layer.filter.default')[0].matches).toHaveLength(
       2,
     );
+  });
+
+  it('finds a key by its last names, with the owner of a full key first', () => {
+    const base = fixture({
+      'knowledge/a.md': `---\ntype: Workspace Key\nx-xyz-keys:\n  - { key: entry.filter, type: object }\n---\n${EXAMPLE}`,
+      'knowledge/b.md': `---\ntype: Workspace Key\nx-xyz-keys:\n  - { key: entry.filter.default, type: object }\n  - { key: "theme.categories[]", type: object }\n---\n${EXAMPLE}`,
+    });
+    const paths = (term) =>
+      findConcepts(base, term).map((result) => result.path);
+    expect(paths('default')).toEqual(['knowledge/b.md']);
+    expect(paths('filter.default')).toEqual(['knowledge/b.md']);
+    expect(paths('categories')).toEqual(['knowledge/b.md']);
+    expect(paths('ilter')).toEqual([]);
+    expect(paths('entry.filter.default')).toEqual([
+      'knowledge/b.md',
+      'knowledge/a.md',
+    ]);
   });
 
   it('finds variable families, modules and words', () => {

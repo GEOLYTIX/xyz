@@ -67,7 +67,7 @@ A change to behaviour described in the [knowledge bundle](./knowledge/index.md) 
 pnpm knowledge:check                          # structure, source links and examples
 pnpm knowledge:changed --base origin/<base>   # concepts linking the modules the branch changed
 pnpm workspace:check <workspace.json> --env <file>   # a deployment workspace, composed
-pnpm workspace:check <workspace.json> --env <file> --knowledge ../xyz_plugins/v5.0.0   # with a plugin bundle
+pnpm workspace:check <workspace.json> --env <file> --knowledge ../plugins/v5.0.0   # with a plugin bundle
 ```
 
 `<base>` is the target branch, eg. `patch`. Label the pull request `knowledge-unaffected` when a change leaves the concepts true. The [Knowledge check](./.github/workflows/knowledge-check.yml) and [Knowledge freshness](./.github/workflows/knowledge-freshness.yml) workflows run these checks on pull requests. See [knowledge checks](./knowledge/workflows/checks.md) and [DOCUMENTATION.md](./DOCUMENTATION.md).

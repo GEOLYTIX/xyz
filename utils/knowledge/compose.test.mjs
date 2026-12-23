@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkComposed, composeFile, validateComposed } from './compose.mjs';
+import {
+  checkComposed,
+  composeFile,
+  conceptAt,
+  deprecatedFindings,
+  keyPattern,
+  validateComposed,
+} from './compose.mjs';
 import { buildSchema, validateWorkspace } from './schema.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -260,6 +267,73 @@ describe('validateComposed with template shapes:', () => {
     });
   });
 
+  it('warns on number options directly in formatterParams', async () => {
+    // The formatter reads only locale and options; the rest is migrated.
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        infoj: [
+          {
+            field: 'a',
+            type: 'numeric',
+            formatterParams: { style: 'percent', precision: 0, symbol: '£' },
+          },
+        ],
+      }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.infoj[0].formatterParams.style: deprecated; use entry.formatterParams.options.style',
+        'locales.uk.layers.a.infoj[0].formatterParams.precision: deprecated; use entry.round',
+        'locales.uk.layers.a.infoj[0].formatterParams.symbol: deprecated',
+      ],
+    });
+  });
+
+  it('warns on the legacy multi_filter keys with their filter successors', async () => {
+    // The core reads only whether multi_filter is set.
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        multi_filter: {
+          target: 'dialog',
+          viewport: true,
+          showOnLayerDisplay: true,
+        },
+      }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.multi_filter: deprecated; use layer.filter.dialog',
+        'locales.uk.layers.a.multi_filter.target: deprecated',
+        'locales.uk.layers.a.multi_filter.viewport: deprecated; use layer.filter.viewport',
+        'locales.uk.layers.a.multi_filter.showOnLayerDisplay: deprecated; use layer.filter.dialog.showOnLayerDisplay',
+      ],
+    });
+  });
+
+  it('warns on keys which nothing reads', async () => {
+    // Found in deployment workspaces; an agent removes them.
+    expect(
+      await composed(LAYER, {
+        template: 'base',
+        infoj: [{ field: 'a', note: 'for people', property: 'x' }],
+        style: {
+          default: { icon: { type: 'dot', align: 'center' } },
+          label: { field: 'a', declutter: true },
+        },
+      }),
+    ).toEqual({
+      errors: [],
+      warnings: [
+        'locales.uk.layers.a.infoj[0].note: deprecated',
+        'locales.uk.layers.a.infoj[0].property: deprecated',
+        'locales.uk.layers.a.style.default.icon.align: deprecated',
+        'locales.uk.layers.a.style.label.declutter: deprecated',
+      ],
+    });
+  });
+
   it('passes database clustering on a wkt layer', async () => {
     // MAPP switches the format to cluster in the browser, not composition.
     expect(
@@ -274,6 +348,68 @@ describe('validateComposed with template shapes:', () => {
     expect(
       validateWorkspace(STRICT, { templates: { q: { module: true } } }).errors,
     ).toEqual(['templates.q: missing src (required when module is true)']);
+  });
+
+  it('rejects null for an entry or option of the reports and dataviews panels', () => {
+    // The panels throw on null and the layer view is not built.
+    const layer = {
+      ...LAYER,
+      reports: { site: null, drawer: null, dialog: null },
+      dataviews: { chart: null, drawer: null, hide: null },
+    };
+    expect(validateWorkspace(STRICT, layer, 'layer').errors).toEqual([
+      'layer.reports.site: expected object or boolean, got null',
+      'layer.reports.drawer: expected boolean, got null',
+      'layer.reports.dialog: expected boolean or object, got null',
+      'layer.dataviews.chart: expected object or boolean, got null',
+      'layer.dataviews.chart: expected object, got null',
+      'layer.dataviews.drawer: expected boolean, got null',
+      'layer.dataviews.hide: expected boolean, got null',
+    ]);
+  });
+});
+
+describe('the keys of a typed entry:', () => {
+  // A typed entry takes the keys of its type through an if/then/else chain.
+  it('finds the concept of a key the type of an entry adds', () => {
+    expect(conceptAt(STRICT, 'layer.infoj[0].dataview')).toBe(
+      'knowledge/workspace/dataview-renderers.md',
+    );
+    expect(conceptAt(STRICT, 'layer.infoj[0].style')).toBe(
+      'knowledge/workspace/layer/style/feature-style.md',
+    );
+  });
+
+  it('groups the map keys below a key the type of an entry adds', () => {
+    expect(
+      keyPattern(STRICT, [
+        'layer',
+        'infoj',
+        '[]',
+        'style',
+        'themes',
+        'a',
+        'type',
+      ]),
+    ).toBe('layer.infoj[].style.themes.*.type');
+  });
+
+  it('finds a deprecated key below a key the type of an entry adds', () => {
+    const infoj = (type) => [{ type, style: { label: { declutter: true } } }];
+    expect(
+      deprecatedFindings(STRICT, { infoj: infoj('layer') }, 'layer'),
+    ).toEqual([
+      {
+        path: 'layer.infoj[0].style.label.declutter',
+        keys: ['layer', 'infoj', '[]', 'style', 'label', 'declutter'],
+        replacement: null,
+        concept: 'knowledge/workspace/layer/style/labels-hovers.md',
+      },
+    ]);
+    // A dataview entry has no layer style; the key is undocumented instead.
+    expect(
+      deprecatedFindings(STRICT, { infoj: infoj('dataview') }, 'layer'),
+    ).toEqual([]);
   });
 });
 
