@@ -86,7 +86,8 @@ export function formatNumericValue(params) {
  * This function removes the specified prefix and suffix from the input string,
  * then unformats the remaining value based on the provided locale settings.
  * It handles locale-specific decimal separators and removes non-numeric characters.
- * The resulting numeric value is returned as a parsed float.
+ * The remaining characters must form a single number. A malformed value, eg. 1.2.3, returns NaN rather than a truncated number.
+ * A trailing decimal separator or 0 fraction is stored as params.lastCharacter, which is deleted for any other stringValue.
  *
  * @param {Object} params - The configuration object.
  * @param {string} params.stringValue - The input string to be unformatted.
@@ -95,9 +96,12 @@ export function formatNumericValue(params) {
  * @param {Object} [params.formatterParams] - Configuration for locale-specific formatting.
  * @param {string} [params.formatterParams.locale] - The locale to use for unformatting (e.g., 'en-US', 'de-DE').
  *
- * @returns {number|null} The numeric value extracted from the stringValue, or null if the input is empty or invalid.
+ * @returns {number|null} The numeric value extracted from the stringValue, null if the input is empty, or NaN if it is not a number.
  */
 export function unformatStringValue(params) {
+  // A trailing decimal separator is preserved only for the current stringValue.
+  delete params.lastCharacter;
+
   if (!params.stringValue) return null;
 
   let stringValue = params.stringValue;
@@ -134,14 +138,11 @@ export function unformatStringValue(params) {
     // Replace the locale-specific decimal separator with a standard period
     let normalisedValue = stringValue.replaceAll(thousandSeperator, '');
 
-    // Replace the locale-specific decimal separator with a standard period
-    normalisedValue = normalisedValue.replace(decimalSeperator, '.');
+    // Replace every locale-specific decimal separator with a standard period. More than one decimal separator makes the value invalid.
+    normalisedValue = normalisedValue.replaceAll(decimalSeperator, '.');
 
     // Remove any non-numeric characters, except for period and minus sign
     const cleanedValue = normalisedValue.replace(/[^\d.-]/g, '');
-
-    //Delete the lastCharacter param
-    delete params.lastCharacter;
 
     // Preserve fraction character at end of stringValue
     if (stringValue.endsWith(decimalSeperator)) {
@@ -153,10 +154,8 @@ export function unformatStringValue(params) {
       params.lastCharacter = decimalSeperator + 0;
     }
 
-    // Parse the cleaned string into a float (decimal) number
-    stringValue = Number.parseFloat(cleanedValue);
-
-    return stringValue;
+    // The whole cleaned string must be a number, eg. 1.2.3 is NaN and not truncated to 1.2.
+    return cleanedValue === '' ? Number.NaN : Number(cleanedValue);
   }
 
   if (stringValue === '') return null;

@@ -131,6 +131,28 @@ describe('utils/numericFormatter', () => {
       expect(params.lastCharacter).toBe(lastCharacter);
     });
 
+    it.each([
+      ['en-GB', '1.2.3'],
+      ['en-GB', '1-2'],
+      ['de-DE', '1,2,3'],
+      ['en-GB', 'abc'],
+    ])('returns NaN for a malformed %s value %s', (locale, stringValue) => {
+      expect(
+        unformatStringValue({ stringValue, formatterParams: { locale } }),
+      ).toBeNaN();
+    });
+
+    it('deletes a previous lastCharacter for an empty string', () => {
+      const params = {
+        stringValue: '',
+        lastCharacter: '.0',
+        formatterParams: { locale: 'en-GB' },
+      };
+
+      expect(unformatStringValue(params)).toBeNull();
+      expect(params.lastCharacter).toBeUndefined();
+    });
+
     it('deletes a previous lastCharacter', () => {
       const params = {
         stringValue: '12.5',
