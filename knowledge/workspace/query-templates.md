@@ -57,23 +57,33 @@ materialized view. A query which fails later is only logged.[^dbs]
 
 - `${...}` is written into the SQL. Use `%{...}` for any value a user can
   choose.
+- `${table}` is checked as an identifier, which does not limit it to the
+  tables of a layer. Only a request with a layer param checks the table
+  against the layer and applies the layer's filter, so set `layer: true` on
+  a template which reads `${table}`, and add `WHERE true ${filter}` before
+  any `GROUP BY` so that the layer's default filter restricts its rows, as
+  the core `location_count` template does.
 - `value_only` drops all other columns and rows. A module or dataview which
   expects rows needs the query without it.
 
 # Examples
 
-A count as a single value, and rows without column names, in two dataviews.
+A count as a single value, and rows without column names, in two dataviews
+of a layer. Both templates require the layer, which limits `${table}` to its
+tables, and apply its filter.
 
 ```json
 {
   "dbs": "DEVDB",
   "templates": {
     "country_count": {
-      "template": "SELECT count(*)::integer FROM ${table}",
+      "template": "SELECT count(*)::integer FROM ${table} WHERE true ${filter}",
+      "layer": true,
       "value_only": true
     },
     "countries_by_continent": {
-      "template": "SELECT continent, count(*)::integer FROM ${table} GROUP BY continent",
+      "template": "SELECT continent, count(*)::integer FROM ${table} WHERE true ${filter} GROUP BY continent",
+      "layer": true,
       "reduce": true
     }
   },
@@ -87,8 +97,8 @@ A count as a single value, and rows without column names, in two dataviews.
         "srid": "4326",
         "qID": "id",
         "dataviews": {
-          "count": { "dataview": "Json", "query": "country_count", "queryparams": { "table": true } },
-          "continents": { "dataview": "Json", "query": "countries_by_continent", "queryparams": { "table": true } }
+          "count": { "dataview": "Json", "query": "country_count", "queryparams": { "table": true, "filter": true } },
+          "continents": { "dataview": "Json", "query": "countries_by_continent", "queryparams": { "table": true, "filter": true } }
         }
       }
     }

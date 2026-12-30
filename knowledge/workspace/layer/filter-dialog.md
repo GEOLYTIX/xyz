@@ -61,13 +61,22 @@ Migrate a layer by removing `multi_filter` and setting the filter keys:
 | `showOnLayerDisplay` | `dialog.showOnLayerDisplay` |
 | `btn_label`, `btn_hover`, `title` | `dialog.btn_label`, `dialog.btn_title`, `dialog.title` |
 | `dropdown_placeholder`, `layer_filter` | none |
+| `filter.hidden: true` | remove `hidden`, or set `hidden: false` over a template |
 
 Keep `includeAll` out when `filter.include` lists the fields.
+
+The legacy plugin set `filter.hidden: true` to hide the drawer it replaced,
+and the core deletes it only while `multi_filter` is set. Without
+`multi_filter`, `filter.hidden` hides the panel, including its dialog, so
+remove it from the layer. Set `hidden: false` when a template supplies
+`hidden: true`.
 
 ## Pitfalls
 
 - `multi_filter` replaces a `filter.dialog` object with `true`; set the
   dialog options only after removing `multi_filter`.
+- Removing `multi_filter` but keeping `filter.hidden: true` hides the
+  filter panel, even with `dialog` and `includeAll` set.
 - `showOnLayerDisplay` shows a dialog which was opened before. Unlike the
   legacy plugin, it does not open the dialog on the first layer display.
 - `multi_filter.viewport` is not read. Without `filter.viewport`, the count
@@ -76,7 +85,8 @@ Keep `includeAll` out when `filter.include` lists the fields.
 # Examples
 
 A layer whose filter dialog lists all entry fields and counts the locations
-in the viewport, migrated from `multi_filter`.
+in the viewport, migrated from `multi_filter`. `hidden: false` overrides the
+`filter.hidden: true` which a legacy template sets with `multi_filter`.
 
 ```json
 {
@@ -90,6 +100,7 @@ in the viewport, migrated from `multi_filter`.
         "srid": "4326",
         "qID": "id",
         "filter": {
+          "hidden": false,
           "includeAll": true,
           "viewport": true,
           "viewport_description": "on the current map",

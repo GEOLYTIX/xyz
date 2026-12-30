@@ -35,6 +35,8 @@ sources:
     resource: ../../../apps/mapp/lib/utils/numericFormatter.mjs
   - id: entry
     resource: ../../../apps/ui/lib/locations/entries/numeric.mjs
+  - id: input
+    resource: ../../../apps/ui/lib/elements/numericInput.mjs
   - resource: ../../../apps/mapp/tests/utils/numericFormatter.test.mjs
   - resource: ../../../apps/ui/tests/locations/entries/numeric.test.mjs
 ---
@@ -65,7 +67,7 @@ takes effect:
 
 | Found | Change |
 | --- | --- |
-| An `Intl.NumberFormat` option, eg. `formatterParams.style` | Move it to `formatterParams.options` |
+| An `Intl.NumberFormat` option, eg. `formatterParams.style` | Move it to `formatterParams.options`; see [editable entries](#editable-entries) |
 | `formatterParams.precision: N`, a Tabulator option | Set `round: N`; add `options.minimumFractionDigits: N` for fixed decimals |
 | `formatterParams.precision: false` | Remove it |
 | A Tabulator option: `symbol`, `symbolAfter`, `decimal`, `thousand`, `negativeSign` | Remove it; set the `locale` and `options` which give that format, eg. `style: currency` and `currency: GBP` for `symbol: £` |
@@ -74,6 +76,26 @@ The display changes once the options take effect, eg. `1,234.57` becomes
 `£1,235` with `style: currency`, `currency: GBP` and
 `maximumFractionDigits: 0`. List the changed entries in the pull request of
 the workspace, so the format can be checked in the location view.
+
+### Editable entries
+
+The options of an entry with `edit` also format its input. On focus the
+input reads the number back from the formatted text: it removes the
+`prefix`, `suffix`, grouping and every character which is not a digit,
+decimal separator or minus sign.[^input] Options which change the magnitude
+of the text cannot be read back:
+
+- `style: percent` shows `0.12` as `12%`, which reads back as `12`.
+- `notation: compact` or `engineering` shows `1234567` as `1.2M`, which
+  reads back as `1.2`.
+- `notation: scientific` shows `1234` as `1.234E3`, which reads back as
+  `1.2343`.
+
+Saving the input then stores a different value. Move these options only for
+entries without `edit`. For an editable entry, remove the option, or show
+the value in a second entry without `edit`, and check that a value saved from
+the input is unchanged before merging. `style: currency` and `style: unit`
+read back, as long as their symbols have no digits.
 
 ## Pitfalls
 
@@ -113,3 +135,4 @@ The population of a country as a compact number in German.
 
 [^numeric]: mapp utils/numericFormatter.mjs
 [^entry]: ui locations/entries/numeric.mjs
+[^input]: ui elements/numericInput.mjs and mapp utils/numericFormatter.mjs unformatStringValue
