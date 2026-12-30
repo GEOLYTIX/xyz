@@ -1,7 +1,9 @@
 /**
 Tests the map display of a browser clustered layer against its style.
 
-The layer configuration is the JSON example of the [Layer cluster](../../../../../knowledge/workspace/layer/cluster.md) knowledge concept, so the concept's guidance on the cluster distance and the cluster style is checked with the render. The example's cluster, style and infoj replace those of the grocery retail_points layer, which queries the same devdb table.
+The layer configuration is the JSON example of the [Layer cluster](../../../../../knowledge/workspace/layer/cluster.md) knowledge concept, so the concept's guidance on the cluster distance and the cluster style is checked with the render. The example replaces the retail_points layer of the grocery test locale. The XYZ API reads the table, geom and srid of the grocery layer, which match the example; the query params, eg. params.viewport, are the example's.
+
+The measurements are taken in the grocery view, centred on lat 51.48564, lng -0.09938 (south London), at zoom levels 8 to 13 of the default test map size.
 */
 import { describe, expect, it } from 'vitest';
 import concept from '../../../../../knowledge/workspace/layer/cluster.md?raw';
@@ -12,13 +14,16 @@ import {
   pointerClick,
 } from '../../helpers.mjs';
 
-/** The retail_points layer of the first JSON example of the concept. */
+/** The retail_points layer of the first JSON example of the concept. A Windows checkout may have CRLF line endings. */
 const example = JSON.parse(
-  concept.split(/^# Examples$/m)[1].match(/```json\n([\s\S]*?)```/)[1],
+  concept
+    .replace(/\r\n/g, '\n')
+    .split(/^# Examples$/m)[1]
+    .match(/```json\n([\s\S]*?)```/)[1],
 ).locale.layers.retail_points;
 
 /**
-Renders the grocery retail_points layer with the cluster, style and infoj of the concept example, at a zoom level of the grocery view, with the highlight interaction.
+Renders the concept example as the grocery retail_points layer, at a zoom level of the grocery view, with the highlight interaction.
 
 @param {number} z The zoom level.
 @param {Object} [cluster] Cluster keys which override the example.
@@ -27,13 +32,14 @@ Renders the grocery retail_points layer with the cluster, style and infoj of the
 async function render(z, cluster = {}, style = {}) {
   const locale = await getLocale('grocery');
 
-  const layer = locale.layers.find((layer) => layer.key === 'retail_points');
+  const config = structuredClone(example);
 
-  layer.cluster = { ...structuredClone(example.cluster), ...cluster };
-  layer.style = { ...structuredClone(example.style), ...style };
+  config.cluster = { ...config.cluster, ...cluster };
+  config.style = { ...config.style, ...style };
 
-  // A cluster of a layer without infoj lists no locations.
-  layer.infoj = structuredClone(example.infoj);
+  locale.layers = locale.layers.map((layer) =>
+    layer.key === 'retail_points' ? { key: layer.key, ...config } : layer,
+  );
 
   const mapview = await createMapview(locale, { ...locale.view, z });
 
@@ -75,11 +81,19 @@ function clusters({ mapview, layer }) {
   });
 }
 
-/** The clusters which share their pixel with another cluster. */
-function ambiguous(list) {
-  return list.filter(
-    ({ feature, hits }) => hits.length !== 1 || hits[0] !== feature,
+/** The pairs of clusters which share a pixel: a click on the pixel of one also hits the other. */
+function sharingPixel(list) {
+  return list.flatMap((a, i) =>
+    list
+      .slice(i + 1)
+      .filter((b) => a.hits.includes(b.feature) || b.hits.includes(a.feature))
+      .map((b) => [a, b]),
   );
+}
+
+/** The distinct clusters of some pairs. */
+function affected(pairs) {
+  return new Set(pairs.flat().map(({ feature }) => feature));
 }
 
 /**
@@ -116,6 +130,18 @@ function closest(list) {
   return min;
 }
 
+/** The pairs as sorted keys of their features, to compare two sets of pairs. */
+function pairKeys(pairs) {
+  return pairs
+    .map((pair) =>
+      pair
+        .map(({ feature }) => ol.util.getUid(feature))
+        .sort()
+        .join(),
+    )
+    .sort();
+}
+
 describe('vector cluster display', () => {
   it('configures the example by the concept guidance', () => {
     // The distance is about twice the 24 pixel symbol of the default icon.
@@ -131,36 +157,37 @@ describe('vector cluster display', () => {
 
       expect(list.length).toBeGreaterThan(50);
 
-      const pairs = mostlyOverlapping(list);
-
-      expect(pairs.length).toBeLessThanOrEqual(list.length / 100);
-
-      // An overlap at the edges of the icons does not hide a cluster from a click.
-      const hidden = new Set(pairs.flat().map(({ feature }) => feature));
-
-      ambiguous(list).forEach(({ feature }) => {
-        expect(hidden.has(feature)).toBe(true);
+      // A click on the pixel of a cluster hits the cluster.
+      list.forEach(({ feature, hits }) => {
+        expect(hits).toContain(feature);
       });
+
+      const overlapping = mostlyOverlapping(list);
+
+      // An overlap at the edges of the icons does not hide a cluster from a click. Only the icons which mostly overlap share their pixel.
+      expect(pairKeys(sharingPixel(list))).toEqual(pairKeys(overlapping));
+
+      // One pair on zoom 9, 2 of 104 clusters, and none on another zoom.
+      expect(overlapping).toHaveLength(z === 9 ? 1 : 0);
     },
   );
 
-  it('draws a pair of mostly overlapping icons which share their pixel on zoom 9', async () => {
-    const list = clusters(await render(9));
-
-    // The concept says the distance does not prevent it.
-    expect(mostlyOverlapping(list).length).toBeGreaterThan(0);
-    expect(ambiguous(list).length).toBeGreaterThan(0);
-  });
-
-  it('draws more mostly overlapping icons with a smaller distance', async () => {
+  it('draws more icons which share their pixel with a smaller distance', async () => {
     const example = clusters(await render(8));
 
     const list = clusters(await render(8, { distance: 25 }));
 
-    expect(mostlyOverlapping(list).length).toBeGreaterThan(list.length / 100);
-    expect(mostlyOverlapping(example).length).toBeLessThan(
-      mostlyOverlapping(list).length,
-    );
+    const overlapping = affected(mostlyOverlapping(list));
+    const sharing = affected(sharingPixel(list));
+
+    expect(overlapping.size).toBeGreaterThan(list.length / 100);
+    expect(sharing.size).toBeGreaterThan(list.length / 100);
+
+    // An edge overlap within the hit tolerance can also share a pixel.
+    expect(sharing.size).toBeGreaterThanOrEqual(overlapping.size);
+
+    expect(mostlyOverlapping(example)).toHaveLength(0);
+    expect(sharingPixel(example)).toHaveLength(0);
   });
 
   it('does not keep clusters the distance apart', async () => {
@@ -179,8 +206,10 @@ describe('vector cluster display', () => {
 
     // Nearly every store is drawn as its own icon.
     expect(list.length).toBeGreaterThan(4 * example.length);
-    expect(mostlyOverlapping(list).length).toBeGreaterThan(list.length / 10);
-    expect(ambiguous(list).length).toBeGreaterThan(list.length / 2);
+    expect(affected(mostlyOverlapping(list)).size).toBeGreaterThan(
+      list.length / 10,
+    );
+    expect(affected(sharingPixel(list)).size).toBeGreaterThan(list.length / 2);
   });
 
   it('draws locations with the default icon and grows clusters by the clusterScale', async () => {
@@ -203,6 +232,25 @@ describe('vector cluster display', () => {
     expect(Math.max(...list.map(({ scale }) => scale))).toBeCloseTo(
       1 + clusterScale,
     );
+  });
+
+  // ln(1) is 0, which the icon style treats as a cluster scale of 1.
+  it('draws clusters at the location scale with logScale and the default clusterScale', async () => {
+    const view = await render(
+      10,
+      {},
+      {
+        cluster: { ...example.style.cluster, clusterScale: 1, logScale: true },
+      },
+    );
+
+    const list = clusters(view);
+
+    expect(Math.max(...list.map(({ size }) => size))).toBeGreaterThan(1);
+
+    list.forEach(({ scale }) => {
+      expect(scale).toBeCloseTo(1);
+    });
   });
 
   it('draws small clusters smaller than a location with logScale', async () => {

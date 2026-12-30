@@ -71,9 +71,10 @@ table for the current zoom and without inline `features` the layer requests
 nothing. The query template defaults to the format name; `params.template`
 replaces it. There is no `vector` query template, so a `vector` layer needs
 `params.template`. The core `wkt`, `geojson` and `cluster` templates select
-`geom`, so they fail without it. `featureFormat` defaults to `format`, which
-is `cluster` for a [database cluster](cluster.md) layer, and selects how the
-response is parsed.
+`geom`, so they fail without it. `featureFormat` defaults to the configured
+`format` and selects how the response and inline features are parsed. A
+[database cluster](cluster.md) layer parses its query response with the
+`cluster` feature format unless `featureFormat` is set.
 `fade` fades the layer while new data loads. `vectorImage` renders with an
 Openlayers VectorImage layer.
 

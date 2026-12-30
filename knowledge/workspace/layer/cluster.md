@@ -34,6 +34,7 @@ sources:
   - resource: ../../../apps/mapp/lib/mapview/interactions/highlight.mjs
   - id: vector-test
     resource: ../../../apps/mapp/tests/layer/format/vector.test.mjs
+  - resource: ../../../apps/ui/tests/locations/entries/layer.test.mjs
 ---
 # Layer cluster
 
@@ -52,17 +53,16 @@ The MAPP library then sets `format` to `cluster`, `params.viewport` and
 `params.z`, and the query template to `cluster`, or `cluster_hex` with
 `hexgrid`.[^templates] Use it for large tables.
 
-- `resolution` must be a number greater than 0, and `srid` must not be
-  `"4326"`.
+- `resolution` must be a number greater than 0; `srid` must not be `"4326"`.
 - Configure `resolution` and `hexgrid` on a `wkt`, `geojson` or `vector`
-  layer. The `cluster` format is set by the MAPP library in the browser, so
-  a composed workspace still has the configured format. The cluster rows are
-  parsed with the `cluster` feature format unless `featureFormat` is
-  configured.[^vector-test]
+  layer. The MAPP library sets the `cluster` format in the browser, so a
+  composed workspace keeps the configured one. The query response is parsed
+  with the `cluster` feature format unless `featureFormat` is set; inline
+  features and layer entry `data` keep the configured format.[^vector-test]
 - `label` names the field which lists the locations of a clicked cluster.
-- Cluster icons and their scaling belong to the layer style: `style.cluster`
-  grows icons with `clusterScale`, the largest cluster to `1 + clusterScale`
-  times the location icon; see [feature styles](style/feature-style.md).
+- [Feature styles](style/feature-style.md) scale cluster icons:
+  `style.cluster.clusterScale` grows the largest to `1 + clusterScale` times
+  a location; `logScale` needs a `clusterScale` above 1.
 
 ## Cluster distance and the icon size
 
@@ -80,14 +80,15 @@ Clustering exists to draw fewer icons and to keep each one selectable. Choose
 
 Set `distance` to about twice the diameter of a location icon, 48 to 50
 pixels for the built-in symbols at scale 1. The example is tested from zoom 8
-to 13, and a click lists a cluster's locations by `label`.[^display] Icons
-with irregular shapes may overlap at their edges; a problem is an icon which
-mostly covers another, by more than half the smaller icon. Two dense clusters
-can drift into each other: at zoom 9 one pair does, shares its pixel and can
-not be told apart. Every other cluster is the only feature at its pixel. No
-`distance` prevents this; a larger one makes it rarer. At 25 pixels some clusters share their pixel with another. At 1
-pixel nearly every location is drawn as its own icon and more than half of
-them overlap. The [knowledge checks](../../workflows/checks.md) warn on a
+to 13 in the grocery view of the MAPP library tests, centred on south London
+(lat 51.48564, lng -0.09938), and a click lists a cluster's locations by
+`label`.[^display] Icons with irregular shapes may overlap at their edges; a
+problem is an icon which mostly covers another, by more than half the smaller
+icon. Dense clusters can drift into each other: at zoom 9 one pair, 2 of 104
+clusters, shares its pixel and can not be told apart; on every other zoom
+each cluster is alone at its pixel. No `distance` prevents this; a larger one
+makes it rarer. At 25 pixels 34 of 262 clusters share their pixel at zoom 8,
+some with an edge overlap. At 1 pixel more than half of the icons do. The [knowledge checks](../../workflows/checks.md) warn on a
 `distance` below 10, but do not render examples or compare `distance` with
 the icon size; the MAPP library test does.
 
@@ -95,9 +96,7 @@ the icon size; the MAPP library test does.
 
 - The schema minimum of `distance` is 1, but a `distance` below the icon size
   draws a mass of overlapping icons without geography which can not be
-  selected. Larger icons need a larger `distance`. `knowledge:check` warns
-  on a `distance` below 10 in the examples and test workspaces; no icon is
-  that small.
+  selected. Larger icons need a larger `distance`; no icon is below 10.
 - A cluster of a layer with `infoj` stays selectable when the layer is cloned
   by a layer entry. Set `selectable: false` on the entry to stop it; see
   [layer display](display.md#selecting-features).
@@ -126,6 +125,7 @@ the 24 pixel dot. Clusters grow up to twice the size of a location.
         "geom": "geom_p_4326",
         "srid": "4326",
         "qID": "id",
+        "params": { "viewport": true },
         "cluster": { "distance": 50, "label": "store_name" },
         "infoj": [{ "title": "Name", "field": "store_name" }],
         "style": {

@@ -2356,7 +2356,7 @@
                         "null"
                       ],
                       "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
-                      "description": "Grow cluster icons with the natural log of the cluster size."
+                      "description": "Scale cluster icons by ln(clusterScale) × ln(size) / ln(max_size). With the default clusterScale of 1 the scale is 0, which the icon style treats as 1, so icons do not grow; set a clusterScale greater than 1."
                     },
                     "zoomInScale": {
                       "type": [
@@ -5261,6 +5261,14 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+        },
+        "selectable": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+          "description": "false stops the highlight interaction from highlighting or selecting the features of a layer entry's clone, eg. of a clustered locale layer."
         },
         "skipEntry": {
           "type": [

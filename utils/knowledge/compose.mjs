@@ -352,19 +352,64 @@ The numeric values of a composed layer outside the range the concepts
 recommend with `x-xyz-recommended`, eg. a cluster distance below the icon
 size. The value is valid, so this is a warning; the concept says why.
 
+Unlike the formats, a recommendation applies wherever its key is used: in a
+referenced definition, eg. style.icon.scale in layer.style.default, an array
+item or a named map entry, eg. a theme of layer.style.themes.
+
 @param {Object} schema The strict schema from buildSchema.
 @param {Object} layer A composed layer.
-@returns {Array<string>} Messages with paths relative to the layer.
+@returns {Array<string>} Messages with paths relative to the layer, eg.
+style.default.icon.scale: 5 is above the recommended maximum 3.
 */
 export function recommendedFindings(schema, layer) {
-  return declaredFindings(schema, layer, (key, child, property) => {
-    const range = property['x-xyz-recommended'];
-    if (!range || typeof child !== 'number') return;
+  const findings = [];
+  walkSchema(schema, layer, 'layer', (nodes, child, path) => {
+    if (typeof child !== 'number') return;
+    const range = nodes.find((node) => node['x-xyz-recommended'])?.[
+      'x-xyz-recommended'
+    ];
+    if (!range) return;
+    const key = path.slice('layer.'.length);
     if (range.minimum !== undefined && child < range.minimum)
-      return `${key}: ${child} is below the recommended minimum ${range.minimum}`;
-    if (range.maximum !== undefined && child > range.maximum)
-      return `${key}: ${child} is above the recommended maximum ${range.maximum}`;
+      findings.push(
+        `${key}: ${child} is below the recommended minimum ${range.minimum}`,
+      );
+    else if (range.maximum !== undefined && child > range.maximum)
+      findings.push(
+        `${key}: ${child} is above the recommended maximum ${range.maximum}`,
+      );
   });
+  return [...new Set(findings)];
+}
+
+/**
+Visit every set key of a value with the schemas which declare it: properties,
+the definitions they reference, array items and named map entries.
+
+@param {Object} schema A schema from buildSchema.
+@param {Object} value A composed locale or layer.
+@param {string} def The definition of the value, eg. layer.
+@param {Function} visit Called with the schemas, the value and the path of
+each key, eg. layer.infoj[2].field, and the keys, with [] for an item.
+*/
+function walkSchema(schema, value, def, visit) {
+  const step = (nodes, current, path, keys) => {
+    if (Array.isArray(current)) {
+      const items = childNodes(schema, nodes, '[]');
+      current.forEach((item, index) =>
+        step(items, item, `${path}[${index}]`, [...keys, '[]']),
+      );
+      return;
+    }
+    if (current === null || typeof current !== 'object') return;
+    for (const [key, child] of Object.entries(current)) {
+      if (child === null || child === undefined) continue;
+      const properties = childNodes(schema, nodes, key);
+      visit(properties, child, `${path}.${key}`, [...keys, key]);
+      step(properties, child, `${path}.${key}`, [...keys, key]);
+    }
+  };
+  step(schemaNodes(schema, schema.$defs?.[def]), value, def, [def]);
 }
 
 /** Visit the declared keys of a layer and collect the messages of check. */
@@ -499,30 +544,16 @@ where the concept names one.
 */
 export function deprecatedFindings(schema, value, def) {
   const found = [];
-  const visit = (nodes, current, path, keys) => {
-    if (Array.isArray(current)) {
-      const items = childNodes(schema, nodes, '[]');
-      current.forEach((item, index) =>
-        visit(items, item, `${path}[${index}]`, [...keys, '[]']),
-      );
-      return;
-    }
-    if (current === null || typeof current !== 'object') return;
-    for (const [key, child] of Object.entries(current)) {
-      if (child === null || child === undefined) continue;
-      const properties = childNodes(schema, nodes, key);
-      const deprecated = properties.find((node) => node.deprecated);
-      if (deprecated)
-        found.push({
-          path: `${path}.${key}`,
-          keys: [...keys, key],
-          replacement: deprecated['x-xyz-deprecated'] ?? null,
-          concept: deprecated['x-xyz-concept'] ?? null,
-        });
-      visit(properties, child, `${path}.${key}`, [...keys, key]);
-    }
-  };
-  visit(schemaNodes(schema, schema.$defs?.[def]), value, def, [def]);
+  walkSchema(schema, value, def, (properties, child, path, keys) => {
+    const deprecated = properties.find((node) => node.deprecated);
+    if (deprecated)
+      found.push({
+        path,
+        keys,
+        replacement: deprecated['x-xyz-deprecated'] ?? null,
+        concept: deprecated['x-xyz-concept'] ?? null,
+      });
+  });
   return found;
 }
 

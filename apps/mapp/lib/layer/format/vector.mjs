@@ -34,6 +34,7 @@ Creates Openlayers layer and source for vector format mapp layer.
 @property {Array} [layer.features] An array of features for the layer.
 @property {boolean} [layer.fade] - Flag indicating whether to apply a fade effect to the layer.
 @property {layer-cluster} [layer.cluster] Point layer cluster configuration.
+@property {string} [layer.featureFormat] The featureFormats method for the layer features. Defaults to the configured layer.format, also for a resolution cluster layer whose inline features or entry data are not cluster rows.
 @property {Object} [layer.source] OpenLayers vector source.
 @property {layer-style} layer.style The mapp-layer style configuration.
 @property {number} [layer.zIndex] The zIndex for the layer canvas element.
@@ -62,10 +63,12 @@ export default function vector(layer) {
   layer.params ??= {};
   layer.params.fields ??= [];
 
+  // Inline features and the data of a layer entry have the configured format. clusterConfig sets the cluster format for a resolution cluster layer.
+  const format = layer.format;
+
   clusterConfig(layer);
 
-  // Assigned after clusterConfig, which sets the cluster format for a resolution cluster layer.
-  layer.featureFormat ??= layer.format;
+  layer.featureFormat ??= format;
 
   layer.reload = reload;
   layer.setSource = setSource;
@@ -94,9 +97,12 @@ The clusterSourceChange method is triggered for cluster layer.
 
 The method will return without setting a source if the layer has no Openlayers layer. The Openlayers layer of a location layer entry is deleted when the location is removed, which may happen while the features are formatted.
 
+The features are formatted with the layer.featureFormat, unless a featureFormat argument is provided, eg. the cluster.featureFormat for the response of a database cluster query.
+
 @param {array} [features] The features to be added to the vector layer source.
+@param {string} [featureFormat=this.featureFormat] The featureFormats method for the features.
 */
-async function setSource(features) {
+async function setSource(features, featureFormat = this.featureFormat) {
   // The Openlayers layer has been removed.
   if (!this.L) return;
 
@@ -111,7 +117,7 @@ async function setSource(features) {
 
   if (!features) return;
 
-  this.Features = await mapp.layer.featureFormats[this.featureFormat](
+  this.Features = await mapp.layer.featureFormats[featureFormat](
     this,
     [features].flat(),
   );
@@ -317,7 +323,8 @@ function reload() {
         // An error will be returned if the xhr fails with a bad request 400.
         if (features instanceof Error) return;
 
-        await this.setSource(features);
+        // The response of a database cluster query has cluster rows.
+        await this.setSource(features, this.cluster?.featureFormat);
       })
       .finally(() => {
         // The loading of a superseded request is ended by the latest request.
@@ -434,6 +441,7 @@ Configures the clustering options for a layer.
 @property {number} [cluster.distance] The distance threshold for clustering.
 @property {number} [cluster.resolution] The resolution threshold for clustering.
 @property {boolean} [cluster.hexgrid] Flag indicating whether to use hexgrid clustering.
+@property {string} [cluster.featureFormat] Assigned for a resolution cluster: the featureFormats method for the database cluster query response.
 */
 function clusterConfig(layer) {
   // The clusterConfig can not work without the layer having a cluster config object.
@@ -493,6 +501,9 @@ function clusterConfig(layer) {
 
     // Format is cluster if resolution is set.
     layer.format = 'cluster';
+
+    // The database cluster query responds with cluster rows, unless a featureFormat is configured for a custom template.
+    layer.cluster.featureFormat = layer.featureFormat ?? 'cluster';
 
     // Assign default template.
     layer.params.template ??= layer.cluster.hexgrid ? 'cluster_hex' : 'cluster';

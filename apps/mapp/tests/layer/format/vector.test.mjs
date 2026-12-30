@@ -90,7 +90,7 @@ describe('vector cluster', () => {
 
   // The cluster concept configures resolution on a wkt, geojson or vector layer.
   it.each(['wkt', 'geojson', 'vector'])(
-    'parses the database clusters of a %s layer',
+    'parses the database cluster response of a %s layer',
     async (format) => {
       const locale = await getLocale('grocery');
 
@@ -108,13 +108,24 @@ describe('vector cluster', () => {
       });
 
       expect(layer.format).toBe('cluster');
-      expect(layer.featureFormat).toBe('cluster');
+      expect(layer.cluster.featureFormat).toBe('cluster');
+
+      // Inline features and entry data have the configured format.
+      expect(layer.featureFormat).toBe(format);
 
       // The rows of the cluster query template: coordinates, count and id.
-      await layer.setSource([
+      const xhr = vi.spyOn(mapp.utils, 'xhr').mockResolvedValue([
         [[-11000, 6709000], 5, '1'],
         [[-10000, 6708000], 1, '2'],
       ]);
+
+      try {
+        layer.reload();
+
+        await vi.waitFor(() => expect(layer.cluster.max_size).toBe(5));
+      } finally {
+        xhr.mockRestore();
+      }
 
       const features = layer.L.getSource().getFeatures();
 
@@ -122,9 +133,37 @@ describe('vector cluster', () => {
       expect(features[0].getGeometry().getCoordinates()).toEqual([
         -11000, 6709000,
       ]);
-      expect(layer.cluster.max_size).toBe(5);
     },
   );
+
+  it('reads the inline GeoJSON features of a database cluster layer with its format', async () => {
+    const locale = await getLocale('grocery');
+
+    const mapview = await createMapview(locale, locale.view);
+
+    const [layer] = await mapview.addLayer({
+      key: 'database_clusters_inline',
+      display: false,
+      format: 'geojson',
+      srid: '3857',
+      qID: 'id',
+      cluster: { resolution: 0.1 },
+      features: [
+        {
+          type: 'Feature',
+          id: 1,
+          geometry: { type: 'Point', coordinates: [-11000, 6709000] },
+          properties: {},
+        },
+      ],
+    });
+
+    await vi.waitFor(() => expect(layer.Features).toHaveLength(1));
+
+    expect(layer.Features[0].getGeometry().getCoordinates()).toEqual([
+      -11000, 6709000,
+    ]);
+  });
 
   it('keeps a configured featureFormat of a database cluster layer', async () => {
     const locale = await getLocale('grocery');
@@ -144,5 +183,6 @@ describe('vector cluster', () => {
     });
 
     expect(layer.featureFormat).toBe('wkt_properties');
+    expect(layer.cluster.featureFormat).toBe('wkt_properties');
   });
 });
