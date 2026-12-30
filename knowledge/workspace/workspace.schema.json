@@ -1025,13 +1025,16 @@
                 "null"
               ],
               "x-xyz-concept": "knowledge/workspace/layer/cluster.md",
-              "description": "Browser clustering distance in pixels; below 1 the cluster configuration is removed. Excludes resolution.",
+              "description": "Browser clustering distance in pixels; below 1 the cluster configuration is removed. About twice the icon diameter keeps clusters selectable; below 10 is warned on. Excludes resolution.",
               "minimum": 1,
               "x-xyz-formats": [
                 "wkt",
                 "geojson",
                 "vector"
-              ]
+              ],
+              "x-xyz-recommended": {
+                "minimum": 10
+              }
             },
             "hexgrid": {
               "type": [
@@ -2080,6 +2083,15 @@
           },
           "x-xyz-concept": "knowledge/workspace/roles.md"
         },
+        "selectable": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/layer/display.md",
+          "description": "With false, the highlight interaction neither highlights nor selects the layer's features, clustered or not.",
+          "default": true
+        },
         "source": {
           "type": [
             "string",
@@ -2168,7 +2180,7 @@
                         "null"
                       ],
                       "x-xyz-concept": "knowledge/workspace/layer/style/feature-style.md",
-                      "description": "Grow cluster icons with the natural log of the cluster size."
+                      "description": "Scale cluster icons by ln(clusterScale) × ln(size) / ln(max_size). With the default clusterScale of 1 the scale is 0, which the icon style treats as 1, so icons do not grow; set a clusterScale greater than 1."
                     },
                     "zoomInScale": {
                       "type": [
@@ -4555,6 +4567,14 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/location/infoj.md"
+        },
+        "selectable": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
+          "description": "false stops the highlight interaction from highlighting or selecting the features of a layer entry's clone, eg. of a clustered locale layer."
         },
         "skipEntry": {
           "type": [

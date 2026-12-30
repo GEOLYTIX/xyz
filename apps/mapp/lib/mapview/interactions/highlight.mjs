@@ -96,13 +96,13 @@ export default function highlight(params, mapview = this) {
   @function layerFilter
 
   @description
-  The layerFilter method filters mapview layers with a qID.
-  
+  The layerFilter method filters mapview layers with a qID. A layer with `selectable: false` is filtered out, so its features are neither highlighted nor selected, whether or not they are clustered.
+
   @param {Object} L Openlayers layer.
   */
   function layerFilter(L) {
     return Object.values(mapview.layers).some(
-      (layer) => layer.qID && layer.L === L,
+      (layer) => layer.qID && layer.selectable !== false && layer.L === L,
     );
   }
 
@@ -394,9 +394,17 @@ export default function highlight(params, mapview = this) {
 
   The nnearest method is called for cluster features which are not created from a vector source.
 
+  The method returns without a popup or location request for a feature of a layer with `selectable: false`, and for a feature of a layer without an infoj, since [location.get()]{@link module:/location/get~get} returns without one. A layer without an infoj stays selectable if the interaction has a getLocation method, which location.get() calls first.
+
   @param {Object} feature The feature to get.
   */
   function getFeature(feature) {
+    if (feature.layer?.selectable === false) return;
+
+    // A layer without infoj has no location to show, unless the interaction gets its locations.
+    if (!feature.layer?.infoj && typeof interaction.getLocation !== 'function')
+      return;
+
     // Get the properties of the current highlight feature.
     const featureProperties = feature.F.getProperties();
 

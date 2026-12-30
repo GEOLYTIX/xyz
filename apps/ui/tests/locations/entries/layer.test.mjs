@@ -69,6 +69,52 @@ describe('ui/locations/entries/layer', () => {
     expect(mapLayers(mapview)).not.toContain(entry.L);
   });
 
+  it('makes the cluster layer clone non-selectable with selectable false', async () => {
+    const { entry, layer, mapview } = await layerEntry({ selectable: false });
+
+    // The clone keeps the qID and cluster of the locale layer.
+    expect(entry.qID).toBe(layer.qID);
+    expect(entry.cluster.distance).toBe(layer.cluster.distance);
+    expect(entry.selectable).toBe(false);
+
+    mapview.interactions.highlight({ getFeature: vi.fn() });
+
+    expect(mapview.interaction.layerFilter(entry.L)).toBe(false);
+    expect(mapview.interaction.layerFilter(layer.L)).toBe(true);
+  });
+
+  // https://github.com/GEOLYTIX/xyz/pull/3221: the data of a database cluster clone is not a cluster row.
+  it('reads the GeoJSON data of a database cluster layer clone with its format', async () => {
+    const { entry } = await layerEntry({
+      format: 'geojson',
+      srid: '3857',
+      cluster: { resolution: 0.1 },
+      // Inline data has no params.fields for the themes of the retail_points layer.
+      style: { default: { icon: { type: 'dot' } } },
+      data: [
+        {
+          type: 'Feature',
+          id: 1,
+          geometry: { type: 'Point', coordinates: [-11000, 6709000] },
+          properties: {},
+        },
+      ],
+    });
+
+    // The database cluster query would respond with cluster rows.
+    expect(entry.format).toBe('cluster');
+    expect(entry.cluster.featureFormat).toBe('cluster');
+    expect(entry.featureFormat).toBe('geojson');
+
+    await entry.show();
+
+    await vi.waitFor(() => expect(entry.Features).toHaveLength(1));
+
+    expect(entry.Features[0].getGeometry().getCoordinates()).toEqual([
+      -11000, 6709000,
+    ]);
+  });
+
   it('assigns the zIndex of the location layer', async () => {
     const lidl = await lidlLocation();
 

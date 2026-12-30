@@ -92,12 +92,12 @@ key, if any, the `count` of places, and up to five `paths` as examples:
 | `xyz` | error or warning | An `err` or `warn` entry of the composition. |
 | `deprecated` | warning | A concept marks the key deprecated, and names its successor. |
 | `format` | warning | The key is only read for other layer formats. |
+| `recommended` | warning | A number is outside the range its concept recommends, eg. a cluster `distance` below 10. |
 
 The text lists the `undocumented` keys on their own, one line for each key, as
 the missing knowledge, and the other findings after them.
 
-The schema checks the admin composition, which merges the role objects of
-every role.
+The schema checks the admin composition, which merges the objects of all roles.
 
 The command exits with 1 if there is an error, if a query fails for a role, or
 if a role listed with `--roles` gets no locale.

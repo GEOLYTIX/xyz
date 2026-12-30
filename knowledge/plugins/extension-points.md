@@ -53,7 +53,7 @@ adding the method; the workspace key then accepts it.
 | Registry | Called as | Selected by |
 | --- | --- | --- |
 | `mapp.layer.formats` | `(layer)` | `layer.format`[^decorate] |
-| `mapp.layer.featureFormats` | `(layer, features)` | `layer.featureFormat`[^vector] |
+| `mapp.layer.featureFormats` | `(layer, features)` | `layer.featureFormat`; `layer.cluster.featureFormat` for a database cluster response[^vector] |
 | `mapp.layer.themes` | `(theme, feature)`, optional `.retain(theme, featuresObject)` | `theme.type`[^featurestyle] |
 | `mapp.ui.layers.legends` | `(layer)` | `theme.type`[^legend] |
 | `mapp.layer.featureFields.distribution` | `(layer)` | `theme.distribution`[^fields] |

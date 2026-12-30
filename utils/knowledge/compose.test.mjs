@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkComposed, composeFile, validateComposed } from './compose.mjs';
+import {
+  checkComposed,
+  composeFile,
+  localeFindings,
+  recommendedFindings,
+  validateComposed,
+} from './compose.mjs';
 import { buildSchema, validateWorkspace } from './schema.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -258,6 +264,106 @@ describe('validateComposed with template shapes:', () => {
         'locales.uk.layers.a.style.default.icon.svg: deprecated; use style.icon.url',
       ],
     });
+  });
+
+  it('warns on a cluster distance below the recommended minimum', async () => {
+    const result = await composed(LAYER, {
+      template: 'base',
+      cluster: { distance: 5 },
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([
+      'locales.uk.layers.a.cluster.distance: 5 is below the recommended minimum 10',
+    ]);
+    // The minimum is the recommendation, not the icon size the concept advises.
+    expect(
+      await composed(LAYER, { template: 'base', cluster: { distance: 10 } }),
+    ).toEqual({ errors: [], warnings: [] });
+  });
+
+  it('names the rule and concept of a recommended range finding', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xyz-compose-'));
+    dirs.push(dir);
+    writeFileSync(
+      join(dir, 'workspace.json'),
+      JSON.stringify({
+        locales: {
+          uk: { layers: { a: { ...LAYER, cluster: { distance: 5 } } } },
+        },
+      }),
+    );
+    const { locales } = await composeFile('workspace.json', dir);
+    expect(
+      localeFindings(STRICT, locales[0]).filter(
+        ({ rule }) => rule === 'recommended',
+      ),
+    ).toEqual([
+      {
+        severity: 'warning',
+        rule: 'recommended',
+        path: 'locales.uk.layers.a.cluster.distance',
+        key: 'layer.cluster.distance',
+        message: '5 is below the recommended minimum 10',
+        concept: 'knowledge/workspace/layer/cluster.md',
+      },
+    ]);
+  });
+
+  it('warns on a recommendation of a key in a referenced definition', () => {
+    const schema = structuredClone(STRICT);
+    // A style key, eg. the icon scale, is declared once in the style definition.
+    schema.$defs.style.properties.icon.anyOf[0].properties.scale[
+      'x-xyz-recommended'
+    ] = { minimum: 0.5, maximum: 3 };
+    expect(
+      recommendedFindings(schema, {
+        ...LAYER,
+        style: {
+          default: { icon: { type: 'dot', scale: 5 } },
+          highlight: { icon: { type: 'dot', scale: 0.2 } },
+          themes: {
+            // A named map entry.
+            size: {
+              type: 'categorized',
+              field: 'size',
+              cat: { a: { icon: { type: 'dot', scale: 4 } } },
+            },
+            // An array item.
+            kind: {
+              type: 'categorized',
+              field: 'kind',
+              categories: [{ value: 'b', icon: { type: 'dot', scale: 6 } }],
+            },
+          },
+        },
+      }),
+    ).toEqual([
+      'style.default.icon.scale: 5 is above the recommended maximum 3',
+      'style.highlight.icon.scale: 0.2 is below the recommended minimum 0.5',
+      'style.themes.size.cat.a.icon.scale: 4 is above the recommended maximum 3',
+      'style.themes.kind.categories[0].icon.scale: 6 is above the recommended maximum 3',
+    ]);
+  });
+
+  it('warns on a value above the recommended maximum', () => {
+    const schema = structuredClone(STRICT);
+    schema.$defs['layer-partial'].properties.cluster.properties.distance[
+      'x-xyz-recommended'
+    ].maximum = 100;
+    expect(
+      recommendedFindings(schema, { ...LAYER, cluster: { distance: 150 } }),
+    ).toEqual(['cluster.distance: 150 is above the recommended maximum 100']);
+    expect(
+      recommendedFindings(schema, { ...LAYER, cluster: { distance: 100 } }),
+    ).toEqual([]);
+  });
+
+  it('passes selectable false on a layer entry', () => {
+    const entry = { type: 'layer', layer: 'retail_points', selectable: false };
+    expect(validateWorkspace(STRICT, entry, 'entry').errors).toEqual([]);
+    expect(
+      validateWorkspace(STRICT, { ...entry, selectable: 'no' }, 'entry').errors,
+    ).toEqual(['entry.selectable: expected boolean, got string']);
   });
 
   it('passes database clustering on a wkt layer', async () => {

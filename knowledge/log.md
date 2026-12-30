@@ -1,5 +1,52 @@
 # Knowledge changes
 
+## 2026-12-30
+
+- [Entry types](workspace/location/entry-types.md) declares
+  `entry.selectable`, so the strict schema accepts `selectable: false` on a
+  layer entry.
+- [Feature styles](workspace/layer/style/feature-style.md): `logScale` needs
+  a `clusterScale` greater than 1. With the default of 1 the formula is 0,
+  which the icon style treats as 1, so clusters keep the location scale.
+- [Layer cluster](workspace/layer/cluster.md): the example has
+  `params.viewport`, and the display test takes its query params from the
+  example. The concept names the grocery test view of the measurements: the
+  overlapping pair at zoom 9 is 2 of 104 clusters. A resolution cluster layer
+  reads inline features and entry data with the configured format; only the
+  database cluster response is parsed as cluster rows.
+- `knowledge:check` warns on a recommended range wherever its key is used,
+  also in a referenced definition, an array item or a named map entry, eg.
+  a style in `layer.style.themes`.
+
+## 2026-12-21
+
+- [Layer display and view](workspace/layer/display.md) owns
+  `layer.selectable`. With `false` the highlight interaction neither
+  highlights nor selects the layer's features, clustered or not. [Layer
+  cluster](workspace/layer/cluster.md) and [entry
+  types](workspace/location/entry-types.md) link it for layer entries which
+  clone a clustered locale layer (#3255). A click on a feature or cluster
+  of a layer without `infoj` selects nothing.
+- [Layer cluster](workspace/layer/cluster.md): database clustering works on
+  a `wkt`, `geojson` or `vector` layer as described. The MAPP library parsed
+  the cluster rows with the configured format since `featureFormat` was
+  added; a test now loads them for each format.
+- `x-xyz-keys` entries take `recommended: { minimum, maximum }`, see
+  [authoring](workflows/authoring.md). `knowledge:check` warns on a composed
+  layer outside the range. [Layer cluster](workspace/layer/cluster.md)
+  recommends a `distance` of at least 10 pixels.
+- [Layer cluster](workspace/layer/cluster.md) relates the cluster `distance`
+  to the rendered icon size: Openlayers draws clusters closer than
+  `distance`, so set it to about twice the icon diameter (#3218). A MAPP
+  library test renders the example from zoom 8 to 13. An overlap at the edges
+  of cluster icons is harmless; an icon which mostly covers another is a
+  problem. Every cluster is selectable at its pixel except one pair at zoom
+  9, which mostly overlaps and shares its pixel. The example has an `infoj`,
+  which a click on a cluster needs.
+- [Feature styles](workspace/layer/style/feature-style.md) gives the
+  `clusterScale` and `logScale` formulas; with `logScale` small clusters are
+  drawn smaller than a location.
+
 ## 2026-12-18
 
 - [Deployment workspace check](workflows/workspace-check.md): `--knowledge`

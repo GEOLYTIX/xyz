@@ -12,7 +12,7 @@ x-xyz-keys:
   - { key: layer.style.selected, type: object, ref: style }
   - { key: layer.style.cluster, type: object, ref: style, requires: [layer.cluster] }
   - { key: layer.style.cluster.clusterScale, type: number, default: 1 }
-  - { key: layer.style.cluster.logScale, type: boolean, description: Grow cluster icons with the natural log of the cluster size. }
+  - { key: layer.style.cluster.logScale, type: boolean, description: "Scale cluster icons by ln(clusterScale) × ln(size) / ln(max_size). With the default clusterScale of 1 the scale is 0, which the icon style treats as 1, so icons do not grow; set a clusterScale greater than 1." }
   - { key: layer.style.cluster.zoomInScale, type: number, deprecated: layer.style.zoomInScale }
   - { key: layer.style.cluster.zoomOutScale, type: number, deprecated: layer.style.zoomOutScale }
   - { key: layer.style.zoomInScale, type: number }
@@ -72,9 +72,11 @@ holds the feature styles a layer uses:
   (`zIndex` Infinity); its `scale` becomes `highlightScale`.
 - `selected` replaces the whole style, including theme and label, of
   features whose location is open.
-- `cluster` applies to features which stand for several locations. It
-  defaults to a dot icon with `clusterScale` 1, which grows the icon with the
-  cluster size, or with its natural log with `logScale`.[^featurestyle]
+- `cluster` applies to features which stand for several locations: a dot by
+  default. `clusterScale` (1) grows the icon to `1 + clusterScale × size /
+  max_size`; `logScale` to `ln(clusterScale) × ln(size) / ln(max_size)`,
+  small clusters below a location, if `clusterScale` is above 1: the default
+  gives 0, which the icon style treats as 1.[^featurestyle] [^olstyle]
 - `opacity` sets the opacity of the whole layer, 0 to 1; 0 is treated as 1.
 - `cache` reuses the style computed for a feature; highlight, theme and label
   changes are then not drawn until the features are reloaded.

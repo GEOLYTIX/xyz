@@ -337,14 +337,88 @@ layer without a string format is skipped; the missing format is an error.
 */
 export function formatFindings(schema, layer) {
   if (typeof layer.format !== 'string') return [];
+  return declaredFindings(schema, layer, (key, child, property) => {
+    const formats = property['x-xyz-formats'];
+    if (formats && !formats.includes(layer.format))
+      return `${key}: only read for format ${formats.join(', ')}, not ${layer.format}`;
+  });
+}
+
+/**
+@function recommendedFindings
+
+@description
+The numeric values of a composed layer outside the range the concepts
+recommend with `x-xyz-recommended`, eg. a cluster distance below the icon
+size. The value is valid, so this is a warning; the concept says why.
+
+Unlike the formats, a recommendation applies wherever its key is used: in a
+referenced definition, eg. style.icon.scale in layer.style.default, an array
+item or a named map entry, eg. a theme of layer.style.themes.
+
+@param {Object} schema The strict schema from buildSchema.
+@param {Object} layer A composed layer.
+@returns {Array<string>} Messages with paths relative to the layer, eg.
+style.default.icon.scale: 5 is above the recommended maximum 3.
+*/
+export function recommendedFindings(schema, layer) {
+  const findings = [];
+  walkSchema(schema, layer, 'layer', (nodes, child, path) => {
+    if (typeof child !== 'number') return;
+    const range = nodes.find((node) => node['x-xyz-recommended'])?.[
+      'x-xyz-recommended'
+    ];
+    if (!range) return;
+    const key = path.slice('layer.'.length);
+    if (range.minimum !== undefined && child < range.minimum)
+      findings.push(
+        `${key}: ${child} is below the recommended minimum ${range.minimum}`,
+      );
+    else if (range.maximum !== undefined && child > range.maximum)
+      findings.push(
+        `${key}: ${child} is above the recommended maximum ${range.maximum}`,
+      );
+  });
+  return [...new Set(findings)];
+}
+
+/**
+Visit every set key of a value with the schemas which declare it: properties,
+the definitions they reference, array items and named map entries.
+
+@param {Object} schema A schema from buildSchema.
+@param {Object} value A composed locale or layer.
+@param {string} def The definition of the value, eg. layer.
+@param {Function} visit Called with the schemas, the value and the path of
+each key, eg. layer.infoj[2].field, and the keys, with [] for an item.
+*/
+function walkSchema(schema, value, def, visit) {
+  const step = (nodes, current, path, keys) => {
+    if (Array.isArray(current)) {
+      const items = childNodes(schema, nodes, '[]');
+      current.forEach((item, index) =>
+        step(items, item, `${path}[${index}]`, [...keys, '[]']),
+      );
+      return;
+    }
+    if (current === null || typeof current !== 'object') return;
+    for (const [key, child] of Object.entries(current)) {
+      if (child === null || child === undefined) continue;
+      const properties = childNodes(schema, nodes, key);
+      visit(properties, child, `${path}.${key}`, [...keys, key]);
+      step(properties, child, `${path}.${key}`, [...keys, key]);
+    }
+  };
+  step(schemaNodes(schema, schema.$defs?.[def]), value, def, [def]);
+}
+
+/** Visit the declared keys of a layer and collect the messages of check. */
+function declaredFindings(schema, layer, check) {
   const findings = [];
   const visit = (value, node, path) => {
     for (const [key, child, property] of declared(value, node)) {
-      const formats = property['x-xyz-formats'];
-      if (formats && !formats.includes(layer.format))
-        findings.push(
-          `${path}${key}: only read for format ${formats.join(', ')}, not ${layer.format}`,
-        );
+      const message = check(key, child, property);
+      if (message) findings.push(`${path}${message}`);
       visit(child, property, `${path}${key}.`);
     }
   };
@@ -470,30 +544,16 @@ where the concept names one.
 */
 export function deprecatedFindings(schema, value, def) {
   const found = [];
-  const visit = (nodes, current, path, keys) => {
-    if (Array.isArray(current)) {
-      const items = childNodes(schema, nodes, '[]');
-      current.forEach((item, index) =>
-        visit(items, item, `${path}[${index}]`, [...keys, '[]']),
-      );
-      return;
-    }
-    if (current === null || typeof current !== 'object') return;
-    for (const [key, child] of Object.entries(current)) {
-      if (child === null || child === undefined) continue;
-      const properties = childNodes(schema, nodes, key);
-      const deprecated = properties.find((node) => node.deprecated);
-      if (deprecated)
-        found.push({
-          path: `${path}.${key}`,
-          keys: [...keys, key],
-          replacement: deprecated['x-xyz-deprecated'] ?? null,
-          concept: deprecated['x-xyz-concept'] ?? null,
-        });
-      visit(properties, child, `${path}.${key}`, [...keys, key]);
-    }
-  };
-  visit(schemaNodes(schema, schema.$defs?.[def]), value, def, [def]);
+  walkSchema(schema, value, def, (properties, child, path, keys) => {
+    const deprecated = properties.find((node) => node.deprecated);
+    if (deprecated)
+      found.push({
+        path,
+        keys,
+        replacement: deprecated['x-xyz-deprecated'] ?? null,
+        concept: deprecated['x-xyz-concept'] ?? null,
+      });
+  });
   return found;
 }
 
@@ -581,8 +641,8 @@ const deprecatedWarnings = (schema, value, def, label) =>
 Validate a composed locale against the strict schema: each layer with all
 requirements of a layer, and the locale without its layers. A layer which
 fails to compose, a locale which fails, and err entries are errors; warn
-entries, keys limited to other formats than the layer's, and deprecated keys
-are warnings. A finding which repeats at its path is listed once.
+entries, keys limited to other formats than the layer's, values outside a
+recommended range, and deprecated keys are warnings. A finding which repeats at its path is listed once.
 
 @param {Object} schema The strict schema from buildSchema.
 @param {Object} item A composed locale of composeWorkspace.
@@ -620,28 +680,31 @@ export function localeFindings(schema, item) {
   });
 }
 
-/** The findings of a composed layer: schema errors, formats and deprecated keys. */
+/** The findings of a composed layer: schema errors, formats, recommended ranges and deprecated keys. */
 function layerFindings(schema, layer, path) {
   const stripped = stripComposed(layer);
   return [
     ...validateWorkspace(schema, stripped, 'layer').details.map((detail) =>
       schemaFinding(schema, 'layer', path, detail),
     ),
-    // Formats are advisory: a key on another format is ignored, not fatal.
-    ...formatFindings(schema, layer).map((message) => {
-      const at = message.indexOf(': ');
-      const key = message.slice(0, at);
-      return finding(
-        'warning',
-        'format',
-        `${path}.${key}`,
-        message.slice(at + 2),
-        { key: `layer.${key}`, concept: conceptAt(schema, `layer.${key}`) },
-      );
-    }),
+    // Formats and recommended ranges are advisory: the layer still works.
+    ...formatFindings(schema, layer).map(advisory(schema, 'format', path)),
+    ...recommendedFindings(schema, layer).map(
+      advisory(schema, 'recommended', path),
+    ),
     ...deprecatedWarnings(schema, stripped, 'layer', path),
   ];
 }
+
+/** A warning from a message of formatFindings or recommendedFindings. */
+const advisory = (schema, rule, path) => (message) => {
+  const at = message.indexOf(': ');
+  const key = message.slice(0, at);
+  return finding('warning', rule, `${path}.${key}`, message.slice(at + 2), {
+    key: `layer.${key}`,
+    concept: conceptAt(schema, `layer.${key}`),
+  });
+};
 
 /** The message of a deprecated key. */
 const deprecatedMessage = ({ replacement }) =>

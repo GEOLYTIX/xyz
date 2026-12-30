@@ -20,6 +20,7 @@ x-xyz-keys:
   - { key: entry.srid, type: string }
   - { key: entry.layer, type: string }
   - { key: entry.data, type: [object, array] }
+  - { key: entry.selectable, type: boolean, description: "false stops the highlight interaction from highlighting or selecting the features of a layer entry's clone, eg. of a clustered locale layer." }
   - { key: entry.cloudinary_folder, type: string }
   - { key: entry.max_size, type: integer }
   - { key: entry.suffix_date, type: boolean, description: "An image upload appends @<timestamp> to its public_id unless suffix_date is false; without the suffix, uploads with the same file name overwrite each other." }
@@ -72,7 +73,7 @@ an error and is skipped.[^entries]
 | `json` | A JSON editor | |
 | `tab` | A tab in a tabview | `target`, `label`, `dynamic`, `disabled`, `disableTabClose`, `hideTabClose` |
 | `dataview` | A table or chart from a query | `target`, `query`, `display`, `tab_style` and the tab keys; see dataviews |
-| `layer` | A layer derived from the location | `layer`, `data`, `query`, `display`, `style` |
+| `layer` | A layer derived from the location | `layer`, `data`, `query`, `display`, `style`, `selectable` |
 | `query_button` | A button which runs a query | `query`, `queryparams`, `label`, `alert`, `reload`, `dependents` |
 | `image`, `images`, `documents` | Uploads to Cloudinary | `cloudinary_folder`, `max_size`, `suffix_date` |
 | `ping` | A textarea with the responses of the ping utility, for testing; a failed ping query shows the error | |
@@ -85,6 +86,9 @@ an error and is skipped.[^entries]
   keys to it, so the location can show related features, eg. a catchment.
   Its data comes from the entry value, `data`, or its `query`. The legacy
   types `mvt_clone` and `vector_layer` are mapped to `layer` with a warning.
+  The clone keeps the `qID` and `cluster` of the locale layer, so its
+  features are selectable; `"selectable": false` on the entry shows them as
+  context only, see [layer display](../layer/display.md#selecting-features).
 - `query_button` runs `query` and then reloads the `dependents` fields of the
   location; see [editing](editing.md).
 - Aliases share one method: `datetime` → `date`, `html` → `textarea`,
