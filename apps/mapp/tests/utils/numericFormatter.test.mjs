@@ -75,6 +75,28 @@ describe('utils/numericFormatter', () => {
       expect(formatNumericValue(params)).toBe('1.');
     });
 
+    it('assigns a locale to formatterParams for a null value', () => {
+      const params = { value: null, formatterParams: { options: {} } };
+
+      expect(formatNumericValue(params)).toBe('');
+      expect(params.formatterParams.locale).toBe(
+        navigator.language || mapp.language,
+      );
+    });
+
+    it('does not append the lastCharacter to a value with a fraction', () => {
+      const params = {
+        value: 5,
+        lastCharacter: ',0',
+        formatterParams: {
+          locale: 'de-DE',
+          options: { minimumFractionDigits: 2 },
+        },
+      };
+
+      expect(formatNumericValue(params)).toBe('5,00');
+    });
+
     // https://github.com/GEOLYTIX/xyz/issues/3038: params.round || … treated round: 0 as unset and formatted 2 fraction digits.
     it('formats a round param of 0 without fraction digits', () => {
       expect(
@@ -129,6 +151,54 @@ describe('utils/numericFormatter', () => {
 
       expect(unformatStringValue(params)).toBe(12);
       expect(params.lastCharacter).toBe(lastCharacter);
+    });
+
+    it.each([
+      ['en-GB', '1.2.3'],
+      ['en-GB', '1-2'],
+      ['de-DE', '1,2,3'],
+      ['en-GB', 'abc'],
+    ])('returns NaN for a malformed %s value %s', (locale, stringValue) => {
+      expect(
+        unformatStringValue({ stringValue, formatterParams: { locale } }),
+      ).toBeNaN();
+    });
+
+    it.each(['1.2.3', '1-2', 'abc'])(
+      'returns NaN for a malformed value %s without a locale',
+      (stringValue) => {
+        expect(
+          unformatStringValue({ stringValue, formatterParams: null }),
+        ).toBeNaN();
+      },
+    );
+
+    it.each([
+      ['the sv-SE minus sign', { formatterParams: { locale: 'sv-SE' } }],
+      ['the Unicode minus sign without a locale', { formatterParams: null }],
+    ])('keeps a negative value with %s', (_, params) => {
+      expect(unformatStringValue({ ...params, stringValue: '\u22125' })).toBe(
+        -5,
+      );
+    });
+
+    it('round trips a negative sv-SE value', () => {
+      const params = { value: -1234.5, formatterParams: { locale: 'sv-SE' } };
+
+      formatNumericValue(params);
+
+      expect(unformatStringValue(params)).toBe(-1234.5);
+    });
+
+    it('deletes a previous lastCharacter for an empty string', () => {
+      const params = {
+        stringValue: '',
+        lastCharacter: '.0',
+        formatterParams: { locale: 'en-GB' },
+      };
+
+      expect(unformatStringValue(params)).toBeNull();
+      expect(params.lastCharacter).toBeUndefined();
     });
 
     it('deletes a previous lastCharacter', () => {

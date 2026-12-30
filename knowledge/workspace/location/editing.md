@@ -62,12 +62,12 @@ Restrict layers with editable entries to the users who edit them with layer
   dropdown, or radio buttons with `radio`. An empty `options` array, or
   `dynamic: true`, loads the options with `edit.query`, `distinct_values` of
   the field by default.[^text] `arraySeparator` splits text into an array.
-- Numbers: `min` and `max` bound the value, `step` sets the increment, 1
-  for integer and 0.1 for numeric entries by default, and `range` adds a
-  slider. The slider shows only for a value within `min` and `max`,
-  inclusive. A slider can't represent null, so an entry without a value
-  shows the number input until a typed value is rendered. A `default` within
-  `min` and `max` always shows the slider, starting at the default.[^numeric]
+- Numbers: `min` and `max`, including 0, bound the value; int4 defaults fill an
+  unset `edit.min` or `edit.max`. `step` sets the increment, 1 for integer and
+  0.1 for numeric entries by default. `range` adds a slider, shown for a value
+  within `min` and `max`, inclusive. A slider can't represent null, so an entry
+  without a value shows the number input until a typed value is rendered. A
+  `default` within `min` and `max` shows the slider at the default.[^numeric]
 - Geometry entries draw, modify and delete the location geometry on the map;
   see [location geometry editing](geometry-editing.md).
 - `entry.default` fills a new location's value; see [location infoj](infoj.md).

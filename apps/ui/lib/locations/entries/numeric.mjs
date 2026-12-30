@@ -67,9 +67,9 @@ function edit(entry) {
     );
   };
 
-  // Set limits for editing.
-  entry.edit.min ??= entry.min || -2147483648;
-  entry.edit.max ??= entry.max || 2147483647;
+  // Set limits for editing. A min or max of 0 is a limit.
+  entry.edit.min ??= entry.min ?? -2147483648;
+  entry.edit.max ??= entry.max ?? 2147483647;
   entry.edit.step ??= entry.step || (entry.type === 'integer' ? 1 : 0.1);
 
   Object.assign(entry, entry.edit);
