@@ -61,8 +61,9 @@ in a dictionary for `mapp.language`.
 
 URL `language` → view API `{{language}}` and the language template → the
 browser: `mapp.mjs` sets `mapp.language` → the view's script sets it again
-and awaits `loadDictionary` → `mapp.Mapview` loads a missing dictionary
-before it runs plugins → ui elements read `mapp.dictionary`.
+and starts `loadDictionary` with the workspace requests, awaiting the
+dictionary before it creates ui elements → `mapp.Mapview` loads a missing
+dictionary before it runs plugins → ui elements read `mapp.dictionary`.
 
 ## Where to change
 
