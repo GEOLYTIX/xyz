@@ -18,14 +18,21 @@ x-xyz-keys:
   - { key: entry.data_id, type: string, default: report-link, description: The data-id attribute of a link. }
   - { key: entry.dialog, type: boolean, description: 'Open a link in an iframe dialog, on mobile too; overrides report.dialog.' }
   - { key: entry.report_params, type: object, open: true, description: 'Report config of a report entry; not read by the core, see report_params.' }
-  - { key: layer.reports, type: object }
-  - { key: layer.reports.*, type: [object, boolean], open: true, nullable: false, description: 'A link with the keys of a link entry, and template for report.template; a boolean is skipped. The panel fails on null.' }
+  - { key: layer.reports, type: object, nullable: false, description: 'The reports panel; omit it to have none, as the panel fails on null.' }
+  - { key: layer.reports.*, type: [object, boolean], nullable: false, description: 'A link with the keys of a link entry, and template for report.template; a boolean is skipped. The panel fails on null.' }
   - { key: layer.reports.*.template, type: string }
   - { key: layer.reports.*.label, type: string, description: Defaults to the key of the report. }
   - { key: layer.reports.*.params, type: object, open: true }
+  - { key: layer.reports.*.url, type: string, description: The link of a report without template. }
+  - { key: layer.reports.*.icon, type: string, description: Material Symbol of the link; defaults to description. }
+  - { key: layer.reports.*.icon_name, type: string, deprecated: layer.reports.*.icon, description: Not read. }
+  - { key: layer.reports.*.icon_class, type: string, description: CSS classes added to the icon. }
+  - { key: layer.reports.*.link_class, type: string, description: CSS classes added to the link. }
+  - { key: layer.reports.*.data_id, type: string, default: report-link }
+  - { key: layer.reports.*.dialog, type: boolean, description: 'Open the link in an iframe dialog, on mobile too.' }
   - { key: layer.reports.drawer, type: boolean, nullable: false }
   - { key: layer.reports.popout, type: boolean, nullable: false }
-  - { key: layer.reports.classList, type: string, nullable: false, description: 'Taken for a report, which fails the layer view (#3145); omit it until that is fixed.' }
+  - { key: layer.reports.classList, type: string, deprecated: true, description: 'Not supported: taken for a report, which fails the layer view (#3145). Remove it.' }
   - { key: layer.reports.dialog, type: [boolean, object], open: true, nullable: false, description: 'true, or the options of the reports dialog; an object is also taken for a report, which warns (#3145).' }
   - { key: layer.report_params, type: object, open: true, description: 'Config of the report scripts, eg. title and pages; not read by the core.' }
 sources:
@@ -76,9 +83,11 @@ The link opens
 in a new tab. `id` is only set for a location. A `params` object adds more
 URL params. `report.dialog: true` opens the view in an iframe dialog
 instead, except on mobile; `dialog` on the entry does so on mobile too. `icon`,
-`icon_class` and `link_class` style the link; `icon_name` is not read. `type: report` is a legacy alias of `link`; see
-[entry types](../workspace/location/entry-types.md). `layer.reports.drawer:
-false` shows the layer's links without a drawer.[^panel]
+`icon_class` and `link_class` style the link; `icon_name` is not read. A layer
+report takes these keys, with `template` for `report.template`. `type: report`
+is a legacy alias of `link`; see [entry types](../workspace/location/entry-types.md).
+`layer.reports.drawer: false` shows the layer's links without a drawer;
+`layer.reports.classList` fails the layer view (#3145).[^panel]
 
 ## Report script
 
@@ -90,24 +99,18 @@ const { locale: key, layer: layerKey, id } = mapp.hooks.current;
 
 const locale = await mapp.utils.xhr(
   `${mapp.host}/api/workspace/locale?locale=${key}&layers=true`);
-
 // Without hooks the report does not rewrite its own URL.
 const mapview = await mapp.Mapview({
   target: document.getElementById('map'), locale });
-
 await mapview.addLayer(locale.layers.filter(
   (layer) => ['base', layerKey].includes(layer.key)));
-
 const location = await mapp.location.get({
   layer: mapview.layers[layerKey], id });
-
 // A report is read only.
 location.infoj.forEach((entry) => delete entry.edit);
-
 // Entries in this order: two fields and a dataview with target "chart".
 document.getElementById('info').append(
   mapp.ui.locations.infoj(location, ['name', 'size', 'sales_chart']));
-
 location.flyTo();
 ```
 
@@ -130,17 +133,15 @@ location.flyTo();
 
 ## Pitfalls
 
-- `layer.reports` and `entry.report` pass the map state in the URL, but
-  the report loads the locale and layer itself. It sees only what the
-  user's roles allow.
+- `layer.reports` and `entry.report` pass the map state in the URL, but the
+  report loads the locale and layer itself, as the user's roles allow.
 - An entry with `skipEntry: true` is skipped by `infoj`. To show a hidden
   dataview entry, call `mapp.ui.Dataview(entry)` and its `update()`.
 - `mapp.location.get` returns `undefined` for a layer without `infoj`.
 - Report links are built from `mapp.hooks.current`. A mapview without
   `hooks` gives no `lat`, `lng` and `z`.
-- Interactions belong to the mapview, eg.
-  `mapview.interactions.highlight()`. Ui elements are DOM nodes: add them
-  with `append(dropdown)`, not `innerHTML`.
+- Interactions belong to the mapview, eg. `mapview.interactions.highlight()`.
+  Ui elements are DOM nodes: add them with `append(dropdown)`, not `innerHTML`.
 
 [^link]: elements/reportLink.mjs and locations/entries/link.mjs
 [^panel]: layers/panels/reports.mjs

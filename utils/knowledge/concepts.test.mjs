@@ -98,6 +98,15 @@ describe('workspace keys:', () => {
         '  - { key: entry.type, type: string, examples: [text], refs: { layer: layer } }',
         /refs value layer is not in its enum or examples/,
       ],
+      // The schema has no workspace definition to take or give keys.
+      [
+        '  - { key: workspace.type, type: string, examples: [layer], refs: { layer: layer } }',
+        /refs needs a key on a root other than workspace/,
+      ],
+      [
+        '  - { key: entry.type, type: string, examples: [all], refs: { all: workspace } }',
+        /refs must name other roots of locale, /,
+      ],
       [
         '  - { key: layer.format, type: string, description: A format, eg. wkt. }',
         /unknown field "eg. wkt."/,
@@ -195,6 +204,22 @@ describe('workspace keys:', () => {
     expect(validateBundle(root).errors).toEqual([
       'knowledge/a.md: layer.table requires layer.format, which no concept owns',
       'knowledge/a.md: layer.table requires layer.tables, which no concept owns',
+    ]);
+  });
+
+  it('fails when refs name a root without named keys', () => {
+    // A filter has only a map of fields, which an entry cannot take.
+    const root = fixture({
+      'knowledge/a.md': keyConcept(
+        [
+          '  - { key: entry.type, type: string, examples: [layer, filter], refs: { layer: layer, filter: filter } }',
+          '  - { key: layer.table, type: string }',
+          '  - { key: filter.*, type: object }',
+        ].join('\n'),
+      ),
+    });
+    expect(validateBundle(root).errors).toEqual([
+      'knowledge/a.md: entry.type refs filter, which documents no named keys to take',
     ]);
   });
 

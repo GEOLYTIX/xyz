@@ -6,7 +6,7 @@ resource: ../../apps/ui/lib/Dataview.mjs
 tags: [workspace, dataview, table, chart, ui]
 status: draft
 x-xyz-keys:
-  - { key: layer.dataviews, type: object }
+  - { key: layer.dataviews, type: object, nullable: false, description: 'The dataviews panel; omit it to have none, as the panel fails on null.' }
   - { key: layer.dataviews.*, type: [object, boolean], ref: dataview, nullable: false, description: 'A dataview; a boolean is skipped, eg. false to drop one from a template. The panel fails on null.' }
   - { key: layer.dataviews.drawer, type: boolean, nullable: false }
   - { key: layer.dataviews.popout, type: boolean, nullable: false }

@@ -19,8 +19,10 @@ which are merged into other objects, eg. locale.layer and roles entries,
 reference a partial definition without the requirements. Neither schema
 resolves templates or merges; validating the composed workspace is a
 follow-up. Optional keys accept null, which XYZ treats as unset because a
-merge copies it over a template value; required keys and object or array map
-entries, eg. a layer of a locale, do not. A null key does not meet a
+merge copies it over a template value; keys which are always required and
+object or array map entries, eg. a layer of a locale, do not. A key which is
+required only under a condition, or with alternatives, accepts null where
+the requirement does not apply. A null key does not meet a
 requirement, eg. features: null is not an alternative to a layer table.
 
 Both use only type, enum, pattern, minimum, maximum, properties, items,
@@ -89,15 +91,27 @@ const PARTIAL_KEYS = [
 /**
 Keys which an object does not take from the root its selector refers to, see
 typedKeys. Composition reads them by the place of the object: the role objects
-of an entry merge into the entry, and an entry merges no template.
+of an entry merge into the entry, an entry is not gated by a role string as a
+layer is, and an entry merges no template.
 */
 const OWN_KEYS = new Set([
   'exclude_props',
   'include_props',
+  'role',
   'roles',
   'template',
   'templates',
 ]);
+
+/**
+Keys which an object of one type documents in place of the root its selector
+refers to, by root and referenced root, see typedKeys. Unlike OWN_KEYS, only
+that type takes them: a layer entry reads featureSet or featureLookup true as
+the entry data, while a layer reads only an array.
+*/
+const TYPED_KEYS = {
+  entry: { layer: ['featureLookup', 'featureSet'] },
+};
 
 /** The name of the partial definition of a root. */
 const partialDef = (name) => `${name}-partial`;
@@ -238,9 +252,22 @@ function requiredRules(node) {
 
 const SCALARS = new Set(['string', 'number', 'integer', 'boolean']);
 
-/** An optional key accepts null as unset, unless the code fails on null. */
-const nullableKey = (node) =>
-  node.entry?.nullable !== false && !requiredRule(node.entry ?? {});
+/**
+An optional key accepts null as unset, unless the code fails on null. A key
+which is always required does not; a key which a condition or alternative
+requires does, since the then of its rule only counts a value which is not
+null, eg. features: null on a layer without featureLocation.
+*/
+function nullableKey(node) {
+  if (node.entry?.nullable === false) return false;
+  const rule = requiredRule(node.entry ?? {});
+  return (
+    !rule ||
+    Object.keys(rule.when).length > 0 ||
+    rule.with.length > 0 ||
+    rule.or.length > 0
+  );
+}
 
 /**
 A map entry with scalar values, eg. a zoom table, or a role which may be a
@@ -442,7 +469,21 @@ function typedKeys(root, node, $defs, partials) {
   for (const [selector, { entry }] of Object.entries(node.children)) {
     if (!entry?.refs) continue;
     const def = keysDef(root);
+    def.properties ??= {};
     const refs = [...new Set(Object.values(entry.refs))];
+    // The keys of the root which only one type takes, see TYPED_KEYS.
+    const typed = Object.fromEntries(
+      refs.map((ref) => [
+        ref,
+        Object.fromEntries(
+          (TYPED_KEYS[root]?.[ref] ?? [])
+            .filter((key) => Object.hasOwn(def.properties, key))
+            .map((key) => [key, def.properties[key]]),
+        ),
+      ]),
+    );
+    for (const keys of Object.values(typed))
+      for (const key of Object.keys(keys)) delete def.properties[key];
     // Keys are referenced, not copied, to keep the committed schemas small.
     const references = (name, keys) =>
       Object.fromEntries(
@@ -451,8 +492,12 @@ function typedKeys(root, node, $defs, partials) {
     const taken = Object.fromEntries(
       refs.map((ref) => {
         const name = partials.has(ref) ? partialDef(ref) : ref;
-        const keys = Object.keys($defs[name].properties).filter(
-          (key) => key !== selector && !OWN_KEYS.has(key),
+        // A root without named keys, eg. a map, adds none; see checkRefs.
+        const keys = Object.keys($defs[name].properties ?? {}).filter(
+          (key) =>
+            key !== selector &&
+            !OWN_KEYS.has(key) &&
+            !Object.hasOwn(typed[ref], key),
         );
         return [ref, references(name, keys)];
       }),
@@ -476,6 +521,7 @@ function typedKeys(root, node, $defs, partials) {
         properties: {
           ...references(sharedDef, Object.keys(shared)),
           ...taken[ref],
+          ...typed[ref],
         },
       };
       const values = Object.keys(entry.refs).filter(
@@ -724,8 +770,11 @@ function typeMessages(state) {
   }
   for (const error of pending(state, 'anyOf')) {
     state.dropped.add(error);
-    // The type errors of the union's own branches.
+    // The type errors of the union's own branches, and of the definitions
+    // its branches reference, which Ajv reports at their own schema path.
     dropAt(state, 'type', error.instancePath, `${error.schemaPath}/`);
+    for (const path of refTypePaths(error.schema, state.defs))
+      dropAt(state, 'type', error.instancePath, path);
     const types = error.schema.map((branch) => branch.type ?? 'object');
     if (!types.some((type) => typeMatches(type, error.data)))
       state.add(
@@ -734,6 +783,25 @@ function typeMessages(state) {
         `expected ${typeNames(types)}, got ${jsonType(error.data)}`,
       );
   }
+}
+
+/**
+The schema paths of the type keywords of the definitions which the branches
+of a union reference, following a definition which references another, eg.
+a layer and its partial definition.
+*/
+function refTypePaths(branches, defs = {}) {
+  const paths = [];
+  for (const branch of branches) {
+    let ref = branch.$ref;
+    const seen = new Set();
+    while (ref?.startsWith('#/$defs/') && !seen.has(ref)) {
+      seen.add(ref);
+      paths.push(`${ref}/type`);
+      ref = defs[ref.split('/').pop()]?.$ref;
+    }
+  }
+  return paths;
 }
 
 /** The messages of the remaining errors by their keyword. */
@@ -754,12 +822,13 @@ errors of its object's keys. Returns the messages, the same as details with
 their path, keys and message apart, and whether a requirement was exempt below
 a template.
 */
-function errorMessages(ajvErrors, nodes, merging, closed) {
+function errorMessages(ajvErrors, nodes, merging, closed, defs) {
   const messages = [];
   const state = {
     ajvErrors,
     nodes,
     merging,
+    defs,
     dropped: new Set(),
     exempt: false,
     add(pointer, missing, text) {
@@ -767,7 +836,7 @@ function errorMessages(ajvErrors, nodes, merging, closed) {
       messages.push({
         index,
         missing,
-        detail: { path, keys, message: text },
+        detail: { path, keys, pointer, message: text },
         text: `${missing ? path || 'workspace' : path}: ${text}`,
       });
     },
@@ -905,8 +974,8 @@ function schemaValidator(schema) {
 Validate a workspace, or a locale or layer with the def name, against the
 schema. Ajv decides whether the value is valid; its errors become readable
 messages, and a walk adds the keys no concept documents. Returns the errors,
-their details { path, keys, message }, and the undocumented key paths, all in
-document order. A key may contain a dot or colon, so a reader of an error takes
+their details { path, keys, pointer, message }, with the JSON Pointer of the
+key in the value, and the undocumented key paths, all in document order. A key may contain a dot or colon, so a reader of an error takes
 its details rather than splitting the text. A requirement of an
 object below a layer or locale which merges a template is not reported,
 since the template may supply the key.
@@ -935,13 +1004,14 @@ export function validateWorkspace(schema, value, def) {
     nodes,
     context.merging,
     context.closed,
+    schema.$defs,
   );
   // An error which the messages do not cover is still reported.
   if (!ajv.valid && !errors.length && !exempt) {
     const path = def ?? 'workspace';
     const message = String(ajv.errors[0]?.message);
     errors.push(`${path}: ${message}`);
-    details.push({ path, keys: def ? [def] : [], message });
+    details.push({ path, keys: def ? [def] : [], pointer: '', message });
   }
   return {
     errors,

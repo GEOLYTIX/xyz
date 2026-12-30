@@ -52,7 +52,7 @@ x-xyz-keys:
   - { key: layer.draw.circle.radius, type: number, description: 'Initial radius or area, in units; defaults to the min of the unit and is limited to its max.' }
   - { key: layer.draw.circle.units, type: string, default: meter, examples: [meter, km, miles, meter2, km2], description: The initial unit; one which is not available becomes the first which is. }
   - { key: layer.draw.circle.unitsOptions, type: array, description: The units to offer; defaults to those of unitsConfig. }
-  - { key: layer.draw.circle.unitsConfig, type: object, description: 'Replaces the config of all units; only list the five known units, others have no conversion.' }
+  - { key: layer.draw.circle.unitsConfig, type: object, nullable: false, description: 'Replaces the config of all units; only list the five known units, others have no conversion. The circle drawing fails on null.' }
   - { key: layer.draw.circle.unitsConfig.*, type: object }
   - { key: layer.draw.circle.unitsConfig.*.title, type: string }
   - { key: layer.draw.circle.unitsConfig.*.min, type: number }

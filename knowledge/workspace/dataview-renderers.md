@@ -6,8 +6,8 @@ resource: ../../apps/ui/lib/Dataview.mjs
 tags: [workspace, dataview, table, chart, ui, migration]
 status: draft
 x-xyz-keys:
-  - { key: dataview.dataview, type: string, required: true, examples: [Json, tabulator, chartjs], description: The renderer in mapp.ui.utils. Plugins add values to it; see plugins/extension-points.md. }
-  - { key: entry.dataview, type: string, required: { when: { entry.type: dataview } } }
+  - { key: dataview.dataview, type: string, required: true, pattern: '\S', examples: [Json, tabulator, chartjs], description: The renderer in mapp.ui.utils. Plugins add values to it; see plugins/extension-points.md. }
+  - { key: entry.dataview, type: string, pattern: '\S', required: { when: { entry.type: dataview } }, description: The renderer of a dataview entry; an empty name is the legacy guess. }
   - { key: dataview.props, type: object }
   - { key: dataview.table, type: object, open: true, description: Options of the tabulator renderer; the Tabulator plugin documents them. }
   - { key: dataview.chart, type: object, open: true, description: Options of the chartjs renderer; the chartjs plugin documents them. }

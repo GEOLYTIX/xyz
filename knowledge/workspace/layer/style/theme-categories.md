@@ -23,8 +23,16 @@ x-xyz-keys:
   - { key: theme.cat.*.label, type: string }
   - { key: theme.cat.*.value, type: [string, number] }
   - { key: theme.cat.*.field, type: string }
+  - { key: theme.cat.*.keys, type: array, description: As keys of theme.categories. }
   - { key: theme.cat.*.style, type: [object, array], ref: style }
-  - { key: "theme.cat[]", type: object, ref: style, open: true, description: A category as in theme.categories. }
+  - { key: theme.cat.*.icon, type: [object, array], description: Shorthand for style.icon; the parser moves it into the category style. }
+  - { key: "theme.cat[]", type: object, ref: style, description: A category as in theme.categories. }
+  - { key: "theme.cat[].value", type: [string, number], description: Defaults to the index of the category. }
+  - { key: "theme.cat[].label", type: [string, number], description: Legend label; defaults to value. }
+  - { key: "theme.cat[].field", type: string }
+  - { key: "theme.cat[].keys", type: array, description: As keys of theme.categories. }
+  - { key: "theme.cat[].style", type: [object, array], ref: style }
+  - { key: "theme.cat[].icon", type: [object, array], description: Shorthand for style.icon; the parser moves it into the category style. }
   - { key: theme.cat_arr, type: array }
   - key: theme.graduated_breaks
     type: string
@@ -115,21 +123,14 @@ A categorized continent theme with counts, and a jenks population theme.
               "type": "categorized",
               "field": "continent",
               "distribution": "count",
-              "categories": [
-                { "value": "Europe", "style": { "fillColor": "#1b9e77" } },
-                { "value": "Africa", "style": { "fillColor": "#d95f02" } }
-              ]
+              "categories": [{ "value": "Europe", "fillColor": "#1b9e77" }, { "value": "Africa", "fillColor": "#d95f02" }]
             },
             "population": {
               "type": "graduated",
               "field": "pop_est",
               "graduated_breaks": "greater_than",
               "distribution": "jenks",
-              "categories": [
-                { "style": { "fillColor": "#fee5d9" } },
-                { "style": { "fillColor": "#fb6a4a" } },
-                { "style": { "fillColor": "#a50f15" } }
-              ]
+              "categories": [{ "fillColor": "#fee5d9" }, { "fillColor": "#fb6a4a" }, { "fillColor": "#a50f15" }]
             }
           }
         }

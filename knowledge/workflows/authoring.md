@@ -70,16 +70,18 @@ x-xyz-keys:
   it instead (`or`): `{ when: { layer.format: tiles } }`, `{ with: [layer.draw] }`.
   It describes the composed object: a layer or locale with a `template(s)`
   key or inside one, and layers of a locale with a `locale.layer`, are exempt.
-  Optional keys accept `null` as unset; `nullable: false` refuses it.
+  Keys without `required: true` accept `null` as unset; `nullable: false` refuses it.
 - `open: true` keeps a documented object open in the strict schema, eg. for
   library options. An object with no documented keys is always open.
 - `repeatable: true` lets a key of types object and array also be an array of
   its object form, eg. `style.icon`; without it the array items are open.
 - `ref` names the root whose keys the value, or the items of an array, have,
   eg. `ref: layer` on `locale.layers.*`, `ref: style` on a style category.
-- `refs` maps values of a key to the root whose keys its object then also has,
-  eg. `refs: { layer: layer }` on `entry.type`. That root wins for keys both
-  have, except template and role keys; its `required` rules do not apply.
+- `refs` maps values of a key to another root, not workspace, whose named
+  keys its object then also has, eg. `refs: { layer: layer }` on `entry.type`.
+  That root wins for keys both have, except template and role keys and the
+  `TYPED_KEYS` of schema.mjs, eg. `featureSet` on a layer entry; its
+  `required` rules do not apply.
 - Each key has exactly one owner; the checker fails on a second.
 
 Constrain only what the code enforces or fails on, and cite it in the body.
@@ -112,10 +114,9 @@ across the ui, mapp and XYZ apps.
 ## Environment Variable concepts
 
 List the variables a concept documents in `x-xyz-variables`, an XYZ extension
-field. Entries are exact names or a `PREFIX_*` family, eg.
-`x-xyz-variables: [OTEL_*]`.
-Group variables that are configured together into one concept, and link the
-module that reads them as `resource` with its tests in `sources`.
+field. Entries are exact names or a `PREFIX_*` family, eg. `[OTEL_*]`. Group
+variables that are configured together into one concept, and link the module
+that reads them as `resource` with its tests in `sources`.
 
 ## Provenance and review
 
@@ -126,12 +127,11 @@ implementation and relevant tests separately.
 
 State what the code does now. Do not compare it with the retired Wiki.
 
-Record `generated` and `verified` as the
-[actor convention](../decisions/actor-convention.md) says: `verified` only
-for a maintainer's content review, as `human:<github-handle>`, with
-`status: stable` in the same change. A format or link check verifies
-nothing. Under OKF v0.3 a verification earlier than `generated.at` no longer
-counts, so rewriting reviewed content needs a new review.
+Record `generated` and `verified` as the [actor convention](../decisions/actor-convention.md)
+says: `verified` only for a maintainer's content review, as
+`human:<github-handle>`, with `status: stable` in the same change. A format or
+link check verifies nothing. Under OKF v0.3 a verification earlier than
+`generated.at` no longer counts, so rewriting reviewed content needs a new review.
 
 ## Checks
 

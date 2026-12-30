@@ -175,10 +175,12 @@ export function roleReporter(schema, labels) {
       const { status, template, message } = query;
       role[status]++;
       if (status === 'passed') continue;
-      const key = keyPattern(schema, [
-        def,
-        ...keys.map((name) => (typeof name === 'number' ? '[]' : name)),
-      ]);
+      // The value of the query's place picks the keys of a typed entry.
+      const value =
+        def === 'locale'
+          ? item.locale
+          : item.layers.find((entry) => entry.key === layer);
+      const key = keyPattern(schema, [def, ...keys], value);
       const id = JSON.stringify([status, layer, key, template, message]);
       if (!groups.has(id))
         groups.set(id, {

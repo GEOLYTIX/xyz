@@ -7,7 +7,7 @@ tags: [workspace, location, infoj, ui]
 status: draft
 x-xyz-keys:
   - { key: entry.locale, type: string, description: 'Language tag of a date, eg. en-GB; defaults to the browser language.' }
-  - { key: entry.options, type: object, open: true, description: Options of Intl.DateTimeFormat for a date or datetime which is not edited. }
+  - { key: entry.options, type: object, open: true, nullable: false, description: 'Options of Intl.DateTimeFormat for a date or datetime which is not edited; the format fails on null.' }
   - { key: entry.url, type: string }
   - { key: entry.hideLayer, type: boolean }
   - { key: entry.pills, type: array }

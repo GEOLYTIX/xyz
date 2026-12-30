@@ -277,6 +277,9 @@ function checkRefs(entry, types) {
   if (!types.includes('string')) fail('refs needs type string');
   if (entry.key.split('.').length !== 2 || /[[*]/.test(entry.key))
     fail('refs needs a key directly on its root');
+  // The schema has no definition of the workspace which could take keys.
+  if (parentKey(entry.key) === 'workspace')
+    fail('refs needs a key on a root other than workspace');
   if (
     entry.refs === null ||
     typeof entry.refs !== 'object' ||
@@ -284,11 +287,12 @@ function checkRefs(entry, types) {
     !Object.keys(entry.refs).length
   )
     fail('refs must map values to roots');
+  const roots = KEY_ROOTS.filter((root) => root !== 'workspace');
   const invalid = Object.values(entry.refs).find(
-    (root) => !KEY_ROOTS.includes(root) || root === parentKey(entry.key),
+    (root) => !roots.includes(root) || root === parentKey(entry.key),
   );
   if (invalid !== undefined)
-    fail(`refs must name other roots of ${KEY_ROOTS.join(', ')}`);
+    fail(`refs must name other roots of ${roots.join(', ')}`);
   const unknown = Object.keys(entry.refs).find(
     (value) => ![...list(entry.enum), ...list(entry.examples)].includes(value),
   );
@@ -342,6 +346,26 @@ function checkRequired(entry) {
   if (outside !== undefined)
     fail(`required refers to ${outside}, which is not a sibling key`);
 }
+
+/**
+The roots which the refs of each entry name, as [key, root] pairs. Each root
+must document named keys, which the referencing object takes; a root with
+only a map, eg. filter, has none.
+*/
+export const refRoots = (metadata) =>
+  keyEntries(metadata, () => {}).flatMap((entry) =>
+    entry.refs && typeof entry.refs === 'object'
+      ? [...new Set(Object.values(entry.refs))].map((root) => [entry.key, root])
+      : [],
+  );
+
+/** Whether a key is a named key directly on a root, eg. layer.format. */
+export const namedRootKey = (key, root) => {
+  const [first, name, ...rest] = key.split('.');
+  return (
+    first === root && !rest.length && name !== undefined && !/[[*]/.test(name)
+  );
+};
 
 /**
 The keys each entry refers to, as [key, target] pairs: the keys it requires

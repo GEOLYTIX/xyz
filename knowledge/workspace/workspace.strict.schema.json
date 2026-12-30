@@ -113,7 +113,10 @@
             "x-xyz-concept": "knowledge/workspace/templates.md"
           },
           "src": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "x-xyz-concept": "knowledge/workspace/templates.md",
             "x-xyz-required": {
               "when": {
@@ -1211,7 +1214,10 @@
       "type": "object",
       "properties": {
         "URI": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
           "description": "Tile URL template, eg. with {z}/{x}/{y}; layer.params are appended as query string.",
           "x-xyz-formats": [
@@ -1236,7 +1242,10 @@
           ]
         },
         "apiKey": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/layer/tile-formats.md",
           "description": "Google Map Tiles API key.",
           "x-xyz-formats": [
@@ -1363,10 +1372,7 @@
           "x-xyz-open": true
         },
         "dataviews": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "properties": {
             "classList": {
               "type": "string",
@@ -1413,7 +1419,8 @@
             "description": "A dataview; a boolean is skipped, eg. false to drop one from a template. The panel fails on null."
           },
           "unevaluatedProperties": false,
-          "x-xyz-concept": "knowledge/workspace/dataviews.md"
+          "x-xyz-concept": "knowledge/workspace/dataviews.md",
+          "description": "The dataviews panel; omit it to have none, as the panel fails on null."
         },
         "dbs": {
           "type": [
@@ -1505,10 +1512,7 @@
                       "default": "meter"
                     },
                     "unitsConfig": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
+                      "type": "object",
                       "additionalProperties": {
                         "type": "object",
                         "properties": {
@@ -1538,7 +1542,7 @@
                         "x-xyz-concept": "knowledge/workspace/layer/draw.md"
                       },
                       "x-xyz-concept": "knowledge/workspace/layer/draw.md",
-                      "description": "Replaces the config of all units; only list the five known units, others have no conversion."
+                      "description": "Replaces the config of all units; only list the five known units, others have no conversion. The circle drawing fails on null."
                     },
                     "unitsOptions": {
                       "type": [
@@ -1965,25 +1969,18 @@
           ]
         },
         "featureLookup": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "x-xyz-concept": "knowledge/workspace/layer/features.md",
-                "description": "The properties of a feature.",
-                "x-xyz-open": true
-              }
-            },
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "array",
+            "null"
           ],
+          "items": {
+            "type": "object",
+            "x-xyz-concept": "knowledge/workspace/layer/features.md",
+            "description": "The properties of a feature.",
+            "x-xyz-open": true
+          },
           "x-xyz-concept": "knowledge/workspace/layer/features.md",
-          "description": "Objects whose ID property matches a feature ID; only matched features display, with the object's properties. On a layer entry, true takes the objects from the entry data."
+          "description": "Objects whose ID property matches a feature ID; only matched features display, with the object's properties."
         },
         "featureLookupId": {
           "type": [
@@ -1998,19 +1995,12 @@
           ]
         },
         "featureSet": {
-          "anyOf": [
-            {
-              "type": "array"
-            },
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
+          "type": [
+            "array",
+            "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/features.md",
-          "description": "Feature IDs to display; other features are not styled. An empty array displays all. On a layer entry, true takes the IDs from the entry data."
+          "description": "Feature IDs to display; other features are not styled. An empty array displays all."
         },
         "features": {
           "type": [
@@ -2018,13 +2008,18 @@
             "null"
           ],
           "x-xyz-concept": "knowledge/workspace/layer/features.md",
-          "description": "Inline features, parsed with layer.featureFormat. A layer with features requests no data.",
+          "description": "Inline features, parsed with layer.featureFormat. A layer with features requests no data; a featureLocation layer needs them.",
           "x-xyz-formats": [
             "wkt",
             "geojson",
             "cluster",
             "vector"
-          ]
+          ],
+          "x-xyz-required": {
+            "when": {
+              "layer.featureLocation": true
+            }
+          }
         },
         "filter": {
           "type": [
@@ -2260,7 +2255,10 @@
           "x-xyz-open": true
         },
         "geom": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
           "description": "The geometry column; new locations are written to it, so a layer with draw needs one.",
           "x-xyz-required": {
@@ -2672,7 +2670,10 @@
           "x-xyz-concept": "knowledge/workspace/layer/display.md"
         },
         "qID": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
           "description": "Unique ID column of the layer table.",
           "x-xyz-required": {
@@ -2704,15 +2705,16 @@
           "x-xyz-open": true
         },
         "reports": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "properties": {
             "classList": {
-              "type": "string",
+              "type": [
+                "string",
+                "null"
+              ],
               "x-xyz-concept": "knowledge/views/linked-views.md",
-              "description": "Taken for a report, which fails the layer view (#3145); omit it until that is fixed."
+              "description": "Not supported: taken for a report, which fails the layer view (#3145). Remove it.",
+              "deprecated": true
             },
             "dialog": {
               "anyOf": [
@@ -2741,6 +2743,48 @@
               {
                 "type": "object",
                 "properties": {
+                  "data_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/views/linked-views.md",
+                    "default": "report-link"
+                  },
+                  "dialog": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/views/linked-views.md",
+                    "description": "Open the link in an iframe dialog, on mobile too."
+                  },
+                  "icon": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/views/linked-views.md",
+                    "description": "Material Symbol of the link; defaults to description."
+                  },
+                  "icon_class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/views/linked-views.md",
+                    "description": "CSS classes added to the icon."
+                  },
+                  "icon_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/views/linked-views.md",
+                    "description": "Not read.",
+                    "deprecated": true,
+                    "x-xyz-deprecated": "layer.reports.*.icon"
+                  },
                   "label": {
                     "type": [
                       "string",
@@ -2748,6 +2792,14 @@
                     ],
                     "x-xyz-concept": "knowledge/views/linked-views.md",
                     "description": "Defaults to the key of the report."
+                  },
+                  "link_class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/views/linked-views.md",
+                    "description": "CSS classes added to the link."
                   },
                   "params": {
                     "type": [
@@ -2763,19 +2815,28 @@
                       "null"
                     ],
                     "x-xyz-concept": "knowledge/views/linked-views.md"
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/views/linked-views.md",
+                    "description": "The link of a report without template."
                   }
-                }
+                },
+                "unevaluatedProperties": false
               },
               {
                 "type": "boolean"
               }
             ],
             "x-xyz-concept": "knowledge/views/linked-views.md",
-            "description": "A link with the keys of a link entry, and template for report.template; a boolean is skipped. The panel fails on null.",
-            "x-xyz-open": true
+            "description": "A link with the keys of a link entry, and template for report.template; a boolean is skipped. The panel fails on null."
           },
           "unevaluatedProperties": false,
-          "x-xyz-concept": "knowledge/views/linked-views.md"
+          "x-xyz-concept": "knowledge/views/linked-views.md",
+          "description": "The reports panel; omit it to have none, as the panel fails on null."
         },
         "role": {
           "type": [
@@ -2826,6 +2887,9 @@
             },
             {
               "type": "integer"
+            },
+            {
+              "type": "null"
             }
           ],
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
@@ -3539,7 +3603,10 @@
           "default": {}
         },
         "table": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/layer/data-source.md",
           "x-xyz-required": {
             "when": {
@@ -3557,7 +3624,10 @@
           }
         },
         "tables": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": {
             "type": [
               "string",
@@ -3901,6 +3971,34 @@
             ],
             "properties": {
               "apiKey": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "featureLocation": {
+                "enum": [
+                  true
+                ]
+              },
+              "template": false,
+              "templates": false
+            },
+            "required": [
+              "featureLocation"
+            ]
+          },
+          "then": {
+            "required": [
+              "features"
+            ],
+            "properties": {
+              "features": {
                 "not": {
                   "type": "null"
                 }
@@ -4310,7 +4408,10 @@
                   "x-xyz-deprecated": "style.icon.url"
                 },
                 "template": {
-                  "type": "string",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
                   "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
                   "description": "Key of a locale.svgTemplates entry drawn by the template type.",
                   "x-xyz-required": {
@@ -4540,7 +4641,10 @@
                     "x-xyz-deprecated": "style.icon.url"
                   },
                   "template": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "x-xyz-concept": "knowledge/workspace/layer/style/icons.md",
                     "description": "Key of a locale.svgTemplates entry drawn by the template type.",
                     "x-xyz-required": {
@@ -4697,6 +4801,30 @@
                     ],
                     "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md"
                   },
+                  "icon": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                    "description": "Shorthand for style.icon; the parser moves it into the category style.",
+                    "x-xyz-open": true
+                  },
+                  "keys": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                    "description": "As keys of theme.categories."
+                  },
                   "label": {
                     "type": [
                       "string",
@@ -4746,9 +4874,91 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/style",
+                "properties": {
+                  "field": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md"
+                  },
+                  "icon": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                    "description": "Shorthand for style.icon; the parser moves it into the category style.",
+                    "x-xyz-open": true
+                  },
+                  "keys": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                    "description": "As keys of theme.categories."
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                    "description": "Legend label; defaults to value."
+                  },
+                  "style": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/style",
+                        "unevaluatedProperties": false
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/$defs/style",
+                          "unevaluatedProperties": false
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
+                    "description": "Defaults to the index of the category."
+                  }
+                },
+                "unevaluatedProperties": false,
                 "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
-                "description": "A category as in theme.categories.",
-                "x-xyz-open": true
+                "description": "A category as in theme.categories."
               }
             },
             {
@@ -4766,7 +4976,10 @@
           "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md"
         },
         "categories": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "$ref": "#/$defs/style",
             "properties": {
@@ -4881,7 +5094,10 @@
           ]
         },
         "field": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
           "description": "The feature property which selects the category; distributed themes default to id.",
           "x-xyz-required": {
@@ -4891,7 +5107,10 @@
           }
         },
         "fields": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/layer/style/theme-categories.md",
           "description": "Feature properties of a categorized icon theme; each category names its field.",
           "x-xyz-required": {
@@ -5808,7 +6027,10 @@
           "x-xyz-concept": "knowledge/workspace/location/infoj.md"
         },
         "jsonb_key": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/location/infoj.md",
           "x-xyz-required": {
             "with": [
@@ -5932,12 +6154,9 @@
           "x-xyz-concept": "knowledge/workspace/location/infoj.md"
         },
         "options": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "x-xyz-concept": "knowledge/workspace/location/entry-types.md",
-          "description": "Options of Intl.DateTimeFormat for a date or datetime which is not edited.",
+          "description": "Options of Intl.DateTimeFormat for a date or datetime which is not edited; the format fails on null.",
           "x-xyz-open": true
         },
         "pills": {
@@ -6311,6 +6530,7 @@
             "tabulator",
             "chartjs"
           ],
+          "pattern": "\\S",
           "x-xyz-required": true
         },
         "display": {
@@ -6764,8 +6984,13 @@
           "x-xyz-open": true
         },
         "dataview": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "x-xyz-concept": "knowledge/workspace/dataview-renderers.md",
+          "description": "The renderer of a dataview entry; an empty name is the legacy guess.",
+          "pattern": "\\S",
           "x-xyz-required": {
             "when": {
               "entry.type": "dataview"
@@ -7330,14 +7555,8 @@
         "featureLocation": {
           "$ref": "#/$defs/layer-partial/properties/featureLocation"
         },
-        "featureLookup": {
-          "$ref": "#/$defs/layer-partial/properties/featureLookup"
-        },
         "featureLookupId": {
           "$ref": "#/$defs/layer-partial/properties/featureLookupId"
-        },
-        "featureSet": {
-          "$ref": "#/$defs/layer-partial/properties/featureSet"
         },
         "features": {
           "$ref": "#/$defs/layer-partial/properties/features"
@@ -7408,9 +7627,6 @@
         "reports": {
           "$ref": "#/$defs/layer-partial/properties/reports"
         },
-        "role": {
-          "$ref": "#/$defs/layer-partial/properties/role"
-        },
         "source": {
           "$ref": "#/$defs/layer-partial/properties/source"
         },
@@ -7440,6 +7656,42 @@
         },
         "zoomBtn": {
           "$ref": "#/$defs/layer-partial/properties/zoomBtn"
+        },
+        "featureLookup": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "x-xyz-concept": "knowledge/workspace/layer/features.md",
+                "description": "The properties of a feature.",
+                "x-xyz-open": true
+              }
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-xyz-concept": "knowledge/workspace/layer/features.md",
+          "description": "The featureLookup of a layer entry; true takes the objects from the entry data. Only a layer entry or its aliases read it."
+        },
+        "featureSet": {
+          "anyOf": [
+            {
+              "type": "array"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-xyz-concept": "knowledge/workspace/layer/features.md",
+          "description": "The featureSet of a layer entry; true takes the IDs from the entry data. Only a layer entry or its aliases read it."
         }
       }
     },

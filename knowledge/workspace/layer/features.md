@@ -9,14 +9,22 @@ x-xyz-keys:
   - key: layer.features
     type: array
     formats: [wkt, geojson, cluster, vector]
-    description: Inline features, parsed with layer.featureFormat. A layer with features requests no data.
+    required: { when: { layer.featureLocation: true } }
+    description: Inline features, parsed with layer.featureFormat. A layer with features requests no data; a featureLocation layer needs them.
   - key: layer.featureSet
-    type: [array, boolean]
-    description: Feature IDs to display; other features are not styled. An empty array displays all. On a layer entry, true takes the IDs from the entry data.
+    type: array
+    description: Feature IDs to display; other features are not styled. An empty array displays all.
   - key: layer.featureLookup
-    type: [array, boolean]
-    description: Objects whose ID property matches a feature ID; only matched features display, with the object's properties. On a layer entry, true takes the objects from the entry data.
+    type: array
+    description: Objects whose ID property matches a feature ID; only matched features display, with the object's properties.
   - { key: "layer.featureLookup[]", type: object, open: true, description: The properties of a feature. }
+  - key: entry.featureSet
+    type: [array, boolean]
+    description: The featureSet of a layer entry; true takes the IDs from the entry data. Only a layer entry or its aliases read it.
+  - key: entry.featureLookup
+    type: [array, boolean]
+    description: The featureLookup of a layer entry; true takes the objects from the entry data. Only a layer entry or its aliases read it.
+  - { key: "entry.featureLookup[]", type: object, open: true, description: The properties of a feature. }
   - key: layer.featureLookupId
     type: string
     default: id
@@ -74,7 +82,13 @@ queries the extent of those IDs only.[^decorate]
 **On a layer entry** of a location, `featureSet` or `featureLookup` is
 usually `true`. The entry then sets the array from its `data`, which comes
 from the entry `field` or its `query`. Without a query or data the entry is
-disabled.[^entry] On a layer, `true` is not read.
+disabled.[^entry] On a layer, `true` is not read: a featureLookup `true`
+still requests MVT tiles without properties, and a featureSet `true`
+restricts nothing, so the schema only accepts an array there.
+
+`featureLocation: true` requires `features`. Locations are looked up in the
+inline features only; features loaded from a table do not count, and a
+click on a location of a layer without `features` throws.
 
 ## Pitfalls
 
