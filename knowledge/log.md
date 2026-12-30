@@ -25,7 +25,7 @@
   highlights nor selects the layer's features, clustered or not. [Layer
   cluster](workspace/layer/cluster.md) and [entry
   types](workspace/location/entry-types.md) link it for layer entries which
-  clone a clustered locale layer (ENG-974). A click on a feature or cluster
+  clone a clustered locale layer (#3255). A click on a feature or cluster
   of a layer without `infoj` selects nothing.
 - [Layer cluster](workspace/layer/cluster.md): database clustering works on
   a `wkt`, `geojson` or `vector` layer as described. The MAPP library parsed
