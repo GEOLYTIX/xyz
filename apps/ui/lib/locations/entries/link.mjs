@@ -25,7 +25,7 @@ Styling options include altering icon name and its css class and also a placehol
 @property {string} [entry.data_id] Optional data_id for element identification.
 @property {string} [entry.link_class] Optional classList string applied to the link element, eg. `outlined`.
 @property {string} [entry.icon_class] Optional classList string appended to the `notranslate material-symbols-outlined` class for the icon element.
-@property {string} [entry.icon_name] Optional icon name from Material Icons `https://fonts.google.com/icons`. Defaults to `open_in_new` and sets to `description` for reports.
+@property {string} [entry.icon] Optional Material Symbol name `https://fonts.google.com/icons`. Defaults to `description` for reports, `iframe` for a dialog and `open_in_new` otherwise. The legacy `icon_name` is not read.
 
 @return {HTMLElement} <a> anchor tag with inline content.
 */

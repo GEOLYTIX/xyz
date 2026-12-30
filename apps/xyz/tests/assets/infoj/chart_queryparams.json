@@ -3,6 +3,7 @@
     {
       "display": true,
       "type": "dataview",
+      "dataview": "chartjs",
       "label": "I'm a chart using queryparams",
       "query": "data_array_queryparams",
       "template": {

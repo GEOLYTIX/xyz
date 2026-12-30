@@ -10,7 +10,13 @@ import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
 import { checkComposed } from './compose.mjs';
-import { checkBody, checkKeys, requirements } from './concepts.mjs';
+import {
+  checkBody,
+  checkKeys,
+  namedRootKey,
+  refRoots,
+  requirements,
+} from './concepts.mjs';
 import { collectExamples, combineExamples, GENERATED } from './examples.mjs';
 import {
   LOCAL_PREFIX,
@@ -575,7 +581,7 @@ function checkFile(
   file,
   label,
   context,
-  { owners, requires, variables, warn, error },
+  { owners, requires, refs, variables, warn, error },
 ) {
   const report = (failure) => error(failure.message);
   const attempt = (check) => {
@@ -605,6 +611,8 @@ function checkFile(
     }
     for (const [key, target] of requirements(doc.metadata))
       requires.push({ label, key, target });
+    for (const [key, root] of refRoots(doc.metadata))
+      refs.push({ label, key, root });
     checkBody(doc.metadata, tokens, text.split('\n').length, warn, report);
   }
   for (const target of linkTargets(tokens)) {
@@ -630,6 +638,7 @@ export function validateBundle(root, now = Date.now()) {
   const variables = [];
   const owners = new Map();
   const requires = [];
+  const refs = [];
   for (const file of files) {
     const label = posix(relative(context.root, file));
     const warn = (message) => warnings.push(`${label}: ${message}`);
@@ -637,6 +646,7 @@ export function validateBundle(root, now = Date.now()) {
     checkFile(file, label, context, {
       owners,
       requires,
+      refs,
       variables,
       warn,
       error,
@@ -646,6 +656,13 @@ export function validateBundle(root, now = Date.now()) {
     if (!owners.has(target))
       errors.push(`${label}: ${key} requires ${target}, which no concept owns`);
   }
+  // An object takes the named keys of the root its refs name.
+  const owned = [...owners.keys()];
+  for (const { label, key, root } of refs)
+    if (!owned.some((name) => namedRootKey(name, root)))
+      errors.push(
+        `${label}: ${key} refs ${root}, which documents no named keys to take`,
+      );
   checkIndexes(directories, context, warnings);
   checkWorkspaceSchema(context, errors, warnings);
   const undocumented = [...readEnvironment(context.root)]

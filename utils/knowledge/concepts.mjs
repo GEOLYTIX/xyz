@@ -87,8 +87,10 @@ const ENTRY_FIELDS = [
   'pattern',
   'minimum',
   'maximum',
+  'nullable',
   'open',
   'ref',
+  'refs',
   'repeatable',
 ];
 
@@ -156,6 +158,7 @@ function checkEntry(entry) {
     throw new Error(
       `${KEYS}: ${entry.key} ref must be one of ${KEY_ROOTS.join(', ')}`,
     );
+  checkRefs(entry, types);
   const invalid = list(entry.requires).find((key) => !KEY_PATH.test(key));
   if (invalid)
     throw new Error(`${KEYS}: ${entry.key} requires invalid key ${invalid}`);
@@ -264,9 +267,44 @@ function checkConstraints(entry, types) {
   checkRequired(entry);
 }
 
-/** Throw on a malformed open or repeatable field. */
+/**
+Throw on a malformed refs field: a map of values of the key to the root whose
+keys the object then has, eg. { layer: layer } on entry.type.
+*/
+function checkRefs(entry, types) {
+  if (entry.refs === undefined) return;
+  const fail = failure(entry);
+  if (!types.includes('string')) fail('refs needs type string');
+  if (entry.key.split('.').length !== 2 || /[[*]/.test(entry.key))
+    fail('refs needs a key directly on its root');
+  // The schema has no definition of the workspace which could take keys.
+  if (parentKey(entry.key) === 'workspace')
+    fail('refs needs a key on a root other than workspace');
+  if (
+    entry.refs === null ||
+    typeof entry.refs !== 'object' ||
+    Array.isArray(entry.refs) ||
+    !Object.keys(entry.refs).length
+  )
+    fail('refs must map values to roots');
+  const roots = KEY_ROOTS.filter((root) => root !== 'workspace');
+  const invalid = Object.values(entry.refs).find(
+    (root) => !roots.includes(root) || root === parentKey(entry.key),
+  );
+  if (invalid !== undefined)
+    fail(`refs must name other roots of ${roots.join(', ')}`);
+  const unknown = Object.keys(entry.refs).find(
+    (value) => ![...list(entry.enum), ...list(entry.examples)].includes(value),
+  );
+  if (unknown !== undefined)
+    fail(`refs value ${unknown} is not in its enum or examples`);
+}
+
+/** Throw on a malformed open, repeatable or nullable field. */
 function checkObjectFields(entry, types) {
   const fail = failure(entry);
+  if (entry.nullable !== undefined && entry.nullable !== false)
+    fail('nullable must be false');
   if (entry.open !== undefined && entry.open !== true)
     fail('open must be true');
   if (entry.open && !types.includes('object')) fail('open needs type object');
@@ -308,6 +346,26 @@ function checkRequired(entry) {
   if (outside !== undefined)
     fail(`required refers to ${outside}, which is not a sibling key`);
 }
+
+/**
+The roots which the refs of each entry name, as [key, root] pairs. Each root
+must document named keys, which the referencing object takes; a root with
+only a map, eg. filter, has none.
+*/
+export const refRoots = (metadata) =>
+  keyEntries(metadata, () => {}).flatMap((entry) =>
+    entry.refs && typeof entry.refs === 'object'
+      ? [...new Set(Object.values(entry.refs))].map((root) => [entry.key, root])
+      : [],
+  );
+
+/** Whether a key is a named key directly on a root, eg. layer.format. */
+export const namedRootKey = (key, root) => {
+  const [first, name, ...rest] = key.split('.');
+  return (
+    first === root && !rest.length && name !== undefined && !/[[*]/.test(name)
+  );
+};
 
 /**
 The keys each entry refers to, as [key, target] pairs: the keys it requires

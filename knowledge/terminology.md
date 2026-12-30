@@ -40,7 +40,8 @@ sources:
   locale to merge, a SQL query, or an HTML view; see
   [templates](workspace/templates.md).
 - **Query template** - SQL with `${name}` identifiers and `%{name}` values,
-  run by the query API. Requests name it; they never send SQL.
+  run by the query API. Requests name it; they never send SQL; see
+  [query templates](workspace/query-templates.md).
 - **View template** - An HTML page served by the [view API](views/view-api.md).
 - **Language template** - A template with one value per language code; see
   [language](views/language.md).

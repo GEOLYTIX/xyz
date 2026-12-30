@@ -489,7 +489,7 @@ describe('location update', () => {
     expect(mapview.interaction.type).toBe('streetview');
   });
 
-  // https://github.com/GEOLYTIX/xyz_plugins/pull/710: a plugin interaction which is current when the update is called is not finished, eg. a route measurement started while an isoline request was pending.
+  // A plugin interaction which is current when the update is called is not finished, eg. a route measurement started while an isoline request was pending.
   it('does not finish a plugin interaction which is current when the update is called', async () => {
     const location = await scratch();
 

@@ -9,4 +9,5 @@
 - [Layer style](style/index.md) - Feature styles, icons, themes, labels and hovers.
 - [Layer drawing](draw.md) - Buttons which draw a geometry and create a new location.
 - [Layer filter](filter.md) - Fixed default filter and the filter panel built from infoj entries; use when a layer needs filtering.
+- [Filter dialog](filter-dialog.md) - The filter panel in a dialog, and the migration of the legacy multi_filter keys; use when a filter should open in a dialog or the check reports a multi_filter key.
 - [Entry filters](filter-entries.md) - Filter types and inputs which infoj entries add to the filter panel; use to configure a single filter.

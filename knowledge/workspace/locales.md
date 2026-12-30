@@ -32,6 +32,8 @@ sources:
   - resource: ../../apps/xyz/mod/workspace/composeObj.js
   - resource: ../../apps/xyz/mod/utils/merge.js
   - resource: ../../apps/xyz/tests/mod/workspace/getLocale.test.mjs
+  - id: decorate
+    resource: ../../apps/mapp/lib/layer/decorate.mjs
 ---
 # Workspace and locales
 
@@ -90,7 +92,15 @@ of the locale keys.
 - The strict schema checks layers before they are merged. `locale.layer` may
   be a partial layer, and the layers of a locale with a `locale.layer`, its
   own or that of `workspace.locale`, or with a template are exempt from the
-  required layer keys. Validating the composed layer is not implemented.
+  required layer keys. [The workspace check](../workflows/workspace-check.md)
+  validates the composed layers.
+- A partial layer which a nested locale completes, eg. a country locale which
+  adds `draw.defaults` to a layer which only its nested profile locales
+  define, is incomplete whenever the locale is requested without such a
+  nested locale. The locale dropdown requests each level on its own. The API
+  still returns the partial layer, and MAPP skips a layer without a known
+  `format` with a console warning.[^decorate] The workspace check reports the
+  missing keys for each such composition.
 
 # Examples
 
@@ -134,3 +144,4 @@ A default locale with a shared layer, and two named locales.
 [^cache]: workspace/cache.js
 [^getlocale]: workspace/getLocale.js
 [^getlayer]: workspace/getLayer.js
+[^decorate]: layer/decorate.mjs

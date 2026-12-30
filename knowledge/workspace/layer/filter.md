@@ -36,12 +36,9 @@ x-xyz-keys:
     type: [string, boolean]
     default: disableOnHide
   - { key: layer.filter.popout, type: boolean }
-  - { key: layer.filter.dialog, type: [object, boolean] }
   - { key: layer.filter.classList, type: string }
   - { key: layer.filter.count_meta, type: string }
   - { key: layer.filter.viewport_description, type: string }
-  - { key: layer.multi_filter, type: [boolean, object] }
-  - { key: layer.multi_filter.target, type: string }
 sources:
   - id: wiki
     resource: https://github.com/GEOLYTIX/xyz/wiki/Workspace-Configuration/3fc379b7ada42dff57f19e9f28694868e5a17cac
@@ -90,8 +87,8 @@ listed when `includeAll` is set or its field is in `include`. Entries with
 
 - `hidden` suppresses the panel; `drawer` defaults to `disableOnHide`, which
   disables the drawer while the layer is hidden. `popout: true` adds a button
-  which opens the drawer in a dialog; `dialog` (true or dialog options) shows
-  the panel in a dialog; `classList` is added to the drawer.
+  which opens the drawer in a dialog; a [`dialog`](filter-dialog.md) replaces
+  the drawer with a button which opens the panel in a dialog; `classList` is added to the drawer.
 - `count_meta` and `viewport_description` override the dictionary texts next
   to the location count.
 
@@ -99,9 +96,8 @@ listed when `includeAll` is set or its field is in `include`. Entries with
 
 - `include` and `exclude` list entry fields, not entry keys.
 - `popout` is a flag; an object is replaced by the drawer.
-- The legacy `layer.multi_filter` plugin key rewrites the filter
-  configuration before the panel is built. Its other keys, such as `target`,
-  are read by the plugin, not by the filter panel.[^panel]
+- The legacy `layer.multi_filter` key turns the panel into a dialog; its
+  other keys are not read. See [filter dialog](filter-dialog.md) to migrate.
 
 # Examples
 
@@ -140,4 +136,4 @@ retailer, fascia and missing open date filters. Address fields are excluded.
 
 [^query]: query.js layerQuery
 [^decorate]: decorate.mjs
-[^panel]: panels/filter.mjs listFilter, excludeEntry and multi_filter
+[^panel]: panels/filter.mjs listFilter and excludeEntry

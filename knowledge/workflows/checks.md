@@ -37,8 +37,8 @@ other files. The checker fails on:
 - malformed `x-xyz-keys` entries, including unknown fields, eg. the rest of
   a value after an unquoted comma, a workspace key owned by two concepts, a
   `requires` or `required` key which no concept owns, a `required` rule naming
-  a key which is not a sibling, and a `formats` value which is not a key of
-  the MAPP format registry (`apps/mapp/lib/layer/format/_format.mjs`)
+  a non-sibling, `refs` naming workspace or a root without named keys, and a
+  `formats` value not in the MAPP registry (`apps/mapp/lib/layer/format/_format.mjs`)
 - an `x-xyz-variables` value which is not a list of `NAME` or `PREFIX_*` strings
 - a `json` code block under `Examples` which does not parse, or an example
   which fails the strict schema: a value of the wrong type, outside its

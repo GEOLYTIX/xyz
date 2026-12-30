@@ -1,9 +1,90 @@
 # Knowledge changes
 
+## 2026-12-21
+
+- Workspace keys found in deployment workspaces are documented
+  ([#3205](https://github.com/GEOLYTIX/xyz/issues/3205)):
+  - [Entry types](workspace/location/entry-types.md): a `layer` entry has the
+    keys of a layer and a `dataview` entry those of a dataview, with the new
+    `refs` field of `entry.type`; `round`, and `locale` and `options` of a
+    date.
+  - [Number format](workspace/location/number-format.md) is split from entry
+    types. `formatterParams` holds `locale` and `options`; number format
+    options and the Tabulator `precision` directly in it are not read. They
+    are deprecated keys, so the check warns, and the concept says how to move
+    them into `options`, which changes the display.
+  - [Entry display](workspace/location/entry-display.md): `locationHeader`.
+  - [Report views](views/linked-views.md) owns the keys of report links and
+    `layer.reports`. A link reads `icon` and `icon_class`, not `icon_name`.
+  - [Point icons](workspace/layer/style/icons.md): `legendScale` and
+    `legendAnchor`. [Icon scaling](workspace/layer/style/icon-scaling.md) is
+    split from it.
+  - [Query templates](workspace/query-templates.md) is split from
+    [templates](workspace/templates.md), with `value_only`, `reduce` and
+    `nonblocking`.
+  - [Language](views/language.md): `keyvalue_dictionary` of a locale or layer.
+  - [Layer drawing](workspace/layer/draw.md): the units and radius of a circle.
+    [Extension points](plugins/extension-points.md) adds the
+    `mapp.ui.elements.drawing` registry.
+  - [Layer features](workspace/layer/features.md): `featureLocation`.
+    [Layer display](workspace/layer/display.md): `viewConfig.drawer` and the
+    legacy `drawer`, `popout`, `zoomBtn` and `classList`.
+  - [Layer features](workspace/layer/features.md): a layer entry sets
+    `featureSet` or `featureLookup` to `true` to take them from its data; the
+    entry refs to the layer keys had rejected the boolean.
+  - [View](workspace/locale/view.md): `extent.east` and `extent.west` may pass
+    ±180 to cross the antimeridian; the mask, the gazetteer check and
+    probably viewport queries do not handle that part
+    ([#3238](https://github.com/GEOLYTIX/xyz/issues/3238)).
+  - [Filter dialog](workspace/layer/filter-dialog.md) is split from the
+    [layer filter](workspace/layer/filter.md), with the `filter.dialog`
+    options. The legacy `multi_filter` keys are deprecated, each naming the
+    filter key which replaces it, and a table maps them for migration; the
+    core reads only whether `multi_filter` is set.
+  - [Dataview renderers](workspace/dataview-renderers.md): an entry with
+    `skipEntry` is never created, so a missing renderer does not break it; an
+    entry which only carries a query template keeps its `query` and drops
+    `type`.
+  - [Workspace and locales](workspace/locales.md): a partial layer which a
+    nested locale completes is incomplete when the locale is requested on its
+    own; the workspace check validates composed layers.
+  - Keys which nothing reads are deprecated, so the check warns and an agent
+    can remove them: `note` and `property` of an
+    [infoj entry](workspace/location/infoj.md), `align` of an
+    [icon](workspace/layer/style/icons.md) and `declutter` of a
+    [label](workspace/layer/style/labels-hovers.md). `type` of a
+    [cluster style](workspace/layer/style/feature-style.md) repeats the type of
+    its icon; `panel` and `cluster_panel` in it are not read, the cluster
+    panel is configured in `layer.cluster.panel`.
+  - [Report views](views/linked-views.md): `report_params` of a layer or a
+    report entry is open config of the report scripts, which the core only
+    carries.
+- [Dataviews](workspace/dataviews.md): `dataview` names the renderer and is
+  required by the strict schema, also in a `dataview` entry. Selecting it by a
+  `table` or `chart` object is a legacy fallback; the objects hold the options
+  which the plugins document. [Dataview renderers](workspace/dataview-renderers.md)
+  is split from it, with a table which maps each guess of the fallback to the
+  `dataview` which keeps the renderer; a `required` finding of
+  [the workspace check](workflows/workspace-check.md) points there.
+- [Dataviews](workspace/dataviews.md): `false` drops a dataview which a
+  template adds. `null` makes the panel throw, so the new key field
+  `nullable: false` ([authoring](workflows/authoring.md)) makes the schemas
+  reject it. The panel options of the dataviews and the entries and options
+  of [the reports](views/linked-views.md) reject `null` too. A `classList` of
+  the reports fails the layer view, and a `dialog` object of either panel is
+  also taken for an entry ([#3145](https://github.com/GEOLYTIX/xyz/issues/3145)).
+- [The workspace check](workflows/workspace-check.md) follows the keys which
+  the type of an entry adds, so a missing `dataview` links its concept and a
+  deprecated key below a `layer` entry warns.
+- The schemas accept flags in `layer.dataviews`, a `theme.cat` array,
+  `strokeColor: false`, an `icon_scaling.icon` object and an
+  `icon_scaling.clusterScale` number.
+- `pnpm knowledge:find` finds a key by its last name, eg. `legendScale`.
+
 ## 2026-12-18
 
 - [Deployment workspace check](workflows/workspace-check.md): `--knowledge`
-  adds the keys of a plugin bundle, eg. `../xyz_plugins/v5.0.0`, to the
+  adds the keys of a plugin bundle, eg. `../plugins/v5.0.0`, to the
   schema, so the plugin keys of a workspace are checked against their plugin
   concept instead of reported as missing knowledge.
 

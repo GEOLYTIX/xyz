@@ -19,8 +19,10 @@ which are merged into other objects, eg. locale.layer and roles entries,
 reference a partial definition without the requirements. Neither schema
 resolves templates or merges; validating the composed workspace is a
 follow-up. Optional keys accept null, which XYZ treats as unset because a
-merge copies it over a template value; required keys and object or array map
-entries, eg. a layer of a locale, do not. A null key does not meet a
+merge copies it over a template value; keys which are always required and
+object or array map entries, eg. a layer of a locale, do not. A key which is
+required only under a condition, or with alternatives, accepts null where
+the requirement does not apply. A null key does not meet a
 requirement, eg. features: null is not an alternative to a layer table.
 
 Both use only type, enum, pattern, minimum, maximum, properties, items,
@@ -86,6 +88,31 @@ const PARTIAL_KEYS = [
   'entry.roles.*',
 ];
 
+/**
+Keys which an object does not take from the root its selector refers to, see
+typedKeys. Composition reads them by the place of the object: the role objects
+of an entry merge into the entry, an entry is not gated by a role string as a
+layer is, and an entry merges no template.
+*/
+const OWN_KEYS = new Set([
+  'exclude_props',
+  'include_props',
+  'role',
+  'roles',
+  'template',
+  'templates',
+]);
+
+/**
+Keys which an object of one type documents in place of the root its selector
+refers to, by root and referenced root, see typedKeys. Unlike OWN_KEYS, only
+that type takes them: a layer entry reads featureSet or featureLookup true as
+the entry data, while a layer reads only an array.
+*/
+const TYPED_KEYS = {
+  entry: { layer: ['featureLookup', 'featureSet'] },
+};
+
 /** The name of the partial definition of a root. */
 const partialDef = (name) => `${name}-partial`;
 
@@ -106,7 +133,7 @@ them, so one malformed concept does not stop the schema checks of the others.
 @param {string} root The folder of the knowledge bundle.
 @param {string} [base] The folder the concept paths are relative to; root by
 default. A plugin bundle is labelled relative to the xyz checkout, eg.
-../xyz_plugins/v5.0.0/knowledge/isoline.md.
+../plugins/v5.0.0/knowledge/my_plugin.md.
 @returns {Array<Object>} The x-xyz-keys entries with their concept.
 */
 export function collectKeys(root, base = root) {
@@ -225,15 +252,31 @@ function requiredRules(node) {
 
 const SCALARS = new Set(['string', 'number', 'integer', 'boolean']);
 
-/** An optional key, which accepts null as unset. */
-const nullableKey = (node) => !requiredRule(node.entry ?? {});
+/**
+An optional key accepts null as unset, unless the code fails on null. A key
+which is always required does not; a key which a condition or alternative
+requires does, since the then of its rule only counts a value which is not
+null, eg. features: null on a layer without featureLocation.
+*/
+function nullableKey(node) {
+  if (node.entry?.nullable === false) return false;
+  const rule = requiredRule(node.entry ?? {});
+  return (
+    !rule ||
+    Object.keys(rule.when).length > 0 ||
+    rule.with.length > 0 ||
+    rule.or.length > 0
+  );
+}
 
 /**
 A map entry with scalar values, eg. a zoom table, or a role which may be a
 flag, accepts null; composition treats a null role as a gate like true.
-Entries which are only objects, eg. the layers of a locale, do not.
+Entries which are only objects, eg. the layers of a locale, and entries with
+nullable: false, which the code fails on, do not.
 */
 const nullableEntry = (node) =>
+  node.entry?.nullable !== false &&
   list(node.entry?.type).some((type) => SCALARS.has(type));
 
 /** The structural part of a node: properties, named entries and items. */
@@ -385,6 +428,7 @@ export function buildSchema(root, { strict = false, bundles = [] } = {}) {
       allOf: requiredRules(roots[name]),
     };
   }
+  for (const name of names) typedKeys(name, roots[name], $defs, partials);
   const workspace = nodeSchema(roots.workspace, { strict, partials });
   if (partials.has('layer')) {
     $defs['locale-layers'] = localeLayers();
@@ -400,6 +444,113 @@ export function buildSchema(root, { strict = false, bundles = [] } = {}) {
     ...workspace,
     $defs,
   };
+}
+
+/**
+@function typedKeys
+
+@description
+An object whose selector key has refs also has the keys of another root for
+some of its values, eg. an entry of type layer those of a layer. Where both
+roots document a key, the definition of the other root applies, since the
+object becomes one, eg. the filter of a layer entry is a layer filter. The
+shared keys move from the properties of the root into the last else of an
+if/then/else chain, so the two definitions never both apply. The requirements
+of the other root are not added: a layer entry takes the keys it lacks from
+the locale layer.
+
+@param {string} root The name of the root, eg. entry.
+@param {Object} node The key tree of the root.
+@param {Object} $defs The definitions, which are modified.
+@param {Set} partials The roots with a partial definition.
+*/
+function typedKeys(root, node, $defs, partials) {
+  const keysDef = (name) => $defs[partials.has(name) ? partialDef(name) : name];
+  for (const [selector, { entry }] of Object.entries(node.children)) {
+    if (!entry?.refs) continue;
+    const def = keysDef(root);
+    def.properties ??= {};
+    const refs = [...new Set(Object.values(entry.refs))];
+    // The keys of the root which only one type takes, see TYPED_KEYS.
+    const typed = Object.fromEntries(
+      refs.map((ref) => [
+        ref,
+        Object.fromEntries(
+          (TYPED_KEYS[root]?.[ref] ?? [])
+            .filter((key) => Object.hasOwn(def.properties, key))
+            .map((key) => [key, def.properties[key]]),
+        ),
+      ]),
+    );
+    for (const keys of Object.values(typed))
+      for (const key of Object.keys(keys)) delete def.properties[key];
+    // Keys are referenced, not copied, to keep the committed schemas small.
+    const references = (name, keys) =>
+      Object.fromEntries(
+        keys.map((key) => [key, { $ref: `#/$defs/${name}/properties/${key}` }]),
+      );
+    const taken = Object.fromEntries(
+      refs.map((ref) => {
+        const name = partials.has(ref) ? partialDef(ref) : ref;
+        // A root without named keys, eg. a map, adds none; see checkRefs.
+        const keys = Object.keys($defs[name].properties ?? {}).filter(
+          (key) =>
+            key !== selector &&
+            !OWN_KEYS.has(key) &&
+            !Object.hasOwn(typed[ref], key),
+        );
+        return [ref, references(name, keys)];
+      }),
+    );
+    const shared = Object.fromEntries(
+      Object.entries(def.properties).filter(([key]) =>
+        refs.some((ref) => Object.hasOwn(taken[ref], key)),
+      ),
+    );
+    for (const key of Object.keys(shared)) delete def.properties[key];
+    const sharedDef = `${root}-shared`;
+    $defs[sharedDef] = {
+      description: `The keys of a ${root} which it shares with ${refs.join(' or ')}, for a ${root} whose ${selector} is neither.`,
+      properties: shared,
+    };
+    let chain = { $ref: `#/$defs/${sharedDef}` };
+    for (const ref of refs.reverse()) {
+      const name = `${root}-${ref}`;
+      $defs[name] = {
+        description: `The keys of a ${ref}, and those it shares with a ${root}, for a ${root} whose ${selector} is a ${ref}.`,
+        properties: {
+          ...references(sharedDef, Object.keys(shared)),
+          ...taken[ref],
+          ...typed[ref],
+        },
+      };
+      const values = Object.keys(entry.refs).filter(
+        (value) => entry.refs[value] === ref,
+      );
+      chain = {
+        if: {
+          properties: { [selector]: { enum: values } },
+          required: [selector],
+        },
+        then: { $ref: `#/$defs/${name}` },
+        else: chain,
+      };
+    }
+    def.allOf = [...(def.allOf ?? []), chain];
+  }
+}
+
+/** The properties which the typedKeys chain of a definition adds for a value. */
+function typedProperties(def, value, defs) {
+  let rule = def.allOf?.find((option) => option.else);
+  if (!rule) return {};
+  while (rule.if) {
+    const [selector, { enum: values }] = Object.entries(rule.if.properties)[0];
+    if (values.includes(value?.[selector]))
+      return defs[rule.then.$ref.split('/').pop()].properties;
+    rule = rule.else;
+  }
+  return defs[rule.$ref.split('/').pop()].properties;
 }
 
 /**
@@ -619,8 +770,11 @@ function typeMessages(state) {
   }
   for (const error of pending(state, 'anyOf')) {
     state.dropped.add(error);
-    // The type errors of the union's own branches.
+    // The type errors of the union's own branches, and of the definitions
+    // its branches reference, which Ajv reports at their own schema path.
     dropAt(state, 'type', error.instancePath, `${error.schemaPath}/`);
+    for (const path of refTypePaths(error.schema, state.defs))
+      dropAt(state, 'type', error.instancePath, path);
     const types = error.schema.map((branch) => branch.type ?? 'object');
     if (!types.some((type) => typeMatches(type, error.data)))
       state.add(
@@ -629,6 +783,25 @@ function typeMessages(state) {
         `expected ${typeNames(types)}, got ${jsonType(error.data)}`,
       );
   }
+}
+
+/**
+The schema paths of the type keywords of the definitions which the branches
+of a union reference, following a definition which references another, eg.
+a layer and its partial definition.
+*/
+function refTypePaths(branches, defs = {}) {
+  const paths = [];
+  for (const branch of branches) {
+    let ref = branch.$ref;
+    const seen = new Set();
+    while (ref?.startsWith('#/$defs/') && !seen.has(ref)) {
+      seen.add(ref);
+      paths.push(`${ref}/type`);
+      ref = defs[ref.split('/').pop()]?.$ref;
+    }
+  }
+  return paths;
 }
 
 /** The messages of the remaining errors by their keyword. */
@@ -649,12 +822,13 @@ errors of its object's keys. Returns the messages, the same as details with
 their path, keys and message apart, and whether a requirement was exempt below
 a template.
 */
-function errorMessages(ajvErrors, nodes, merging, closed) {
+function errorMessages(ajvErrors, nodes, merging, closed, defs) {
   const messages = [];
   const state = {
     ajvErrors,
     nodes,
     merging,
+    defs,
     dropped: new Set(),
     exempt: false,
     add(pointer, missing, text) {
@@ -662,7 +836,7 @@ function errorMessages(ajvErrors, nodes, merging, closed) {
       messages.push({
         index,
         missing,
-        detail: { path, keys, message: text },
+        detail: { path, keys, pointer, message: text },
         text: `${missing ? path || 'workspace' : path}: ${text}`,
       });
     },
@@ -691,11 +865,15 @@ const BOTH = Symbol('both');
 /**
 Merge a reference with its definition. As in JSON Schema, a key which both
 declare must match both, eg. the icon of a theme category is a style icon.
+The value selects the keys of a definition with refs, see typedKeys.
 */
-function resolveRef(schema, defs) {
+function resolveRef(schema, defs, value) {
   const def = defs[schema.$ref.split('/').pop()];
   const { $ref, ...rest } = schema;
-  const properties = { ...def.properties };
+  const properties = {
+    ...def.properties,
+    ...typedProperties(def, value, defs),
+  };
   for (const [key, property] of Object.entries(rest.properties ?? {}))
     properties[key] = Object.hasOwn(properties, key)
       ? { [BOTH]: [properties[key], property] }
@@ -716,6 +894,10 @@ function walkKeys(schema, value, pointer, context, open = false) {
   if (schema[BOTH]) {
     for (const option of schema[BOTH])
       walkKeys(option, value, pointer, context, open);
+  } else if (schema.$ref?.includes('/properties/')) {
+    // A key of another root, see typedKeys.
+    const [, , def, , key] = schema.$ref.split('/');
+    walkKeys(context.defs[def].properties[key], value, pointer, context, open);
   } else if (schema.$ref) {
     // A layer or locale, or its partial definition, which merges a template.
     const root = schema.$ref
@@ -732,7 +914,13 @@ function walkKeys(schema, value, pointer, context, open = false) {
       )
     )
       context.merging.add(pointer);
-    walkKeys(resolveRef(schema, context.defs), value, pointer, context, open);
+    walkKeys(
+      resolveRef(schema, context.defs, value),
+      value,
+      pointer,
+      context,
+      open,
+    );
   } else if (schema.anyOf) {
     const branch = schema.anyOf.find((option) =>
       typeMatches(option.type ?? 'object', value),
@@ -786,8 +974,8 @@ function schemaValidator(schema) {
 Validate a workspace, or a locale or layer with the def name, against the
 schema. Ajv decides whether the value is valid; its errors become readable
 messages, and a walk adds the keys no concept documents. Returns the errors,
-their details { path, keys, message }, and the undocumented key paths, all in
-document order. A key may contain a dot or colon, so a reader of an error takes
+their details { path, keys, pointer, message }, with the JSON Pointer of the
+key in the value, and the undocumented key paths, all in document order. A key may contain a dot or colon, so a reader of an error takes
 its details rather than splitting the text. A requirement of an
 object below a layer or locale which merges a template is not reported,
 since the template may supply the key.
@@ -816,13 +1004,14 @@ export function validateWorkspace(schema, value, def) {
     nodes,
     context.merging,
     context.closed,
+    schema.$defs,
   );
   // An error which the messages do not cover is still reported.
   if (!ajv.valid && !errors.length && !exempt) {
     const path = def ?? 'workspace';
     const message = String(ajv.errors[0]?.message);
     errors.push(`${path}: ${message}`);
-    details.push({ path, keys: def ? [def] : [], message });
+    details.push({ path, keys: def ? [def] : [], pointer: '', message });
   }
   return {
     errors,

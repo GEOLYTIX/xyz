@@ -366,24 +366,60 @@ function declared(value, node) {
     );
 }
 
+/** The schema at a local JSON Pointer, eg. #/$defs/dataview/properties/data. */
+const resolveRef = (schema, ref) =>
+  ref
+    .replace(/^#\//, '')
+    .split('/')
+    .map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'))
+    .reduce((node, part) => node?.[part], schema);
+
+/**
+Whether a value meets the condition of an if, or undefined if that is not
+known: without a value, or for a condition other than required keys with
+enum values, such as the selector of the typed entry keys.
+*/
+function meets(condition, value) {
+  if (value === undefined) return undefined;
+  const properties = Object.entries(condition.properties ?? {});
+  if (properties.some(([, property]) => !Array.isArray(property?.enum)))
+    return undefined;
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return false;
+  return (
+    (condition.required ?? []).every((key) => Object.hasOwn(value, key)) &&
+    properties.every(
+      ([key, { enum: values }]) =>
+        !Object.hasOwn(value, key) || values.includes(value[key]),
+    )
+  );
+}
+
 /**
 The schemas a node stands for: itself, the definition it references, and the
-branches of a type union or an allOf. Annotations of either may apply.
+branches of a type union, an allOf or an if. The value picks the branch of an
+if; without one, both branches apply. Annotations of either may apply.
 */
-function schemaNodes(schema, node) {
+function schemaNodes(schema, node, value) {
   if (!node || typeof node !== 'object') return [];
   const nodes = [node];
   if (node.$ref)
-    nodes.push(
-      ...schemaNodes(schema, schema.$defs[node.$ref.split('/').pop()]),
-    );
+    nodes.push(...schemaNodes(schema, resolveRef(schema, node.$ref), value));
   for (const branch of [...(node.anyOf ?? []), ...(node.allOf ?? [])])
-    nodes.push(...schemaNodes(schema, branch));
+    nodes.push(...schemaNodes(schema, branch, value));
+  if (node.if) {
+    const met = meets(node.if, value);
+    if (met !== false) nodes.push(...schemaNodes(schema, node.then, value));
+    if (met !== true) nodes.push(...schemaNodes(schema, node.else, value));
+  }
   return nodes;
 }
 
-/** The schemas of a key, or of the array items with [], below some schemas. */
-function childNodes(schema, nodes, key) {
+/**
+The schemas of a key, or of the array items with [], below some schemas. The
+value of the key, if given, picks the branches of an if.
+*/
+function childNodes(schema, nodes, key, value) {
   return nodes
     .map((node) =>
       key === '[]'
@@ -394,7 +430,7 @@ function childNodes(schema, nodes, key) {
             : undefined)),
     )
     .filter(Boolean)
-    .flatMap((node) => schemaNodes(schema, node));
+    .flatMap((node) => schemaNodes(schema, node, value));
 }
 
 /** The first concept which the schemas annotate. */
@@ -402,34 +438,74 @@ const conceptOf = (nodes) =>
   nodes.find((node) => node['x-xyz-concept'])?.['x-xyz-concept'];
 
 /**
+The keys of a path, with the index of an array item as a number where the
+path names it, eg. layer.infoj[2].field to ['layer', 'infoj', 2, 'field'].
+*/
+const pathKeys = (path) =>
+  Array.isArray(path)
+    ? path
+    : path
+        .replace(/\[(\d*)\]/g, '.[$1]')
+        .split('.')
+        .filter(Boolean)
+        .map((key) => (/^\[\d+\]$/.test(key) ? Number(key.slice(1, -1)) : key));
+
+/** The schema key of a path key: [] for an array index. */
+const schemaKey = (key) => (typeof key === 'number' ? '[]' : key);
+
+/** The value of a path key below a value; an item needs its index. */
+function childValue(value, key) {
+  if (value === null || typeof value !== 'object') return undefined;
+  if (Array.isArray(value))
+    return typeof key === 'number' ? value[key] : undefined;
+  return key === '[]' ? undefined : value[key];
+}
+
+/**
+Walk the schemas along the keys of a path from a definition. The value of the
+definition, if given, picks the branch of each if on the way, eg. the keys of
+an entry by its type; without it, both branches apply. Calls step with the
+schemas of each key, whether the parent declares the key, and the key.
+*/
+function walkPath(schema, [def, ...keys], value, step) {
+  let current = value;
+  let nodes = schemaNodes(schema, schema.$defs?.[def], current);
+  for (const key of keys) {
+    const declares = nodes.some((node) => node.properties?.[key]);
+    current = childValue(current, key);
+    nodes = childNodes(schema, nodes, schemaKey(key), current);
+    if (step(nodes, declares, key) === false) return nodes;
+  }
+  return nodes;
+}
+
+/**
 @function conceptAt
 
 @description
 The concept which documents a key, eg. layer.style.theme.type, from the
 x-xyz-concept annotations of the schema. A map entry or array item without
-its own concept takes the concept of its parent key.
+its own concept takes the concept of its parent key. With the value of the
+definition, a key which typed objects document differently takes the concept
+of the object's type, eg. the table of a dataview entry.
 
 @param {Object} schema A schema from buildSchema.
-@param {string|Array<string>} path A key path from a definition, eg.
-layer.infoj[2].field, or its keys, eg. ['layer', 'infoj', '[]', 'field'], which
-may contain dots.
+@param {string|Array<string|number>} path A key path from a definition, eg.
+layer.infoj[2].field, or its keys, eg. ['layer', 'infoj', 2, 'field'], which
+may contain dots; an item is [] or its index.
+@param {Object} [value] The value of the definition, eg. the layer.
 @returns {string|null} The concept path, or null if no concept documents it.
 */
-export function conceptAt(schema, path) {
-  const [def, ...keys] = Array.isArray(path)
-    ? path
-    : path
-        .replace(/\[\d*\]/g, '.[]')
-        .split('.')
-        .filter(Boolean);
-  let nodes = schemaNodes(schema, schema.$defs?.[def]);
-  let concept = conceptOf(nodes) ?? null;
-  for (const key of keys) {
-    nodes = childNodes(schema, nodes, key);
-    if (!nodes.length) return null;
+export function conceptAt(schema, path, value) {
+  const keys = pathKeys(path);
+  let concept = conceptOf(schemaNodes(schema, schema.$defs?.[keys[0]], value));
+  concept ??= null;
+  let found = true;
+  walkPath(schema, keys, value, (nodes) => {
+    if (!nodes.length) return (found = false);
     concept = conceptOf(nodes) ?? concept;
-  }
-  return concept;
+  });
+  return found ? concept : null;
 }
 
 /**
@@ -441,19 +517,35 @@ layer.style.themes.*.type, so the same key of every entry has one pattern. The
 first key no schema declares is kept, and so are the keys below it.
 
 @param {Object} schema A schema from buildSchema.
-@param {Array<string>} keys The keys from a definition, with [] for an item.
+@param {Array<string|number>} keys The keys from a definition, with [] or
+the index for an item.
+@param {Object} [value] The value of the definition, which picks the keys of
+a typed object, see conceptAt.
 @returns {string} The pattern, eg. layer.infoj[].field.
 */
-export function keyPattern(schema, [def, ...keys]) {
-  let nodes = schemaNodes(schema, schema.$defs?.[def]);
-  let pattern = def;
-  for (const key of keys) {
-    const declares = nodes.some((node) => node.properties?.[key]);
-    nodes = childNodes(schema, nodes, key);
-    if (key === '[]') pattern += '[]';
+export function keyPattern(schema, keys, value) {
+  let pattern = keys[0];
+  walkPath(schema, keys, value, (nodes, declares, key) => {
+    if (schemaKey(key) === '[]') pattern += '[]';
     else pattern += `.${declares || !nodes.length ? key : '*'}`;
-  }
+  });
   return pattern;
+}
+
+/**
+The keys of a JSON Pointer into the value of a definition, with the index of
+an array item as a number, eg. /infoj/2/field to ['layer', 'infoj', 2, 'field'].
+*/
+function pointerKeys(def, value, pointer) {
+  const keys = [def];
+  let current = value;
+  for (const segment of pointer.split('/').slice(1)) {
+    const key = segment.replaceAll('~1', '/').replaceAll('~0', '~');
+    const step = Array.isArray(current) ? Number(key) : key;
+    keys.push(step);
+    current = childValue(current, step);
+  }
+  return keys;
 }
 
 /**
@@ -472,16 +564,20 @@ export function deprecatedFindings(schema, value, def) {
   const found = [];
   const visit = (nodes, current, path, keys) => {
     if (Array.isArray(current)) {
-      const items = childNodes(schema, nodes, '[]');
       current.forEach((item, index) =>
-        visit(items, item, `${path}[${index}]`, [...keys, '[]']),
+        visit(
+          childNodes(schema, nodes, '[]', item),
+          item,
+          `${path}[${index}]`,
+          [...keys, '[]'],
+        ),
       );
       return;
     }
     if (current === null || typeof current !== 'object') return;
     for (const [key, child] of Object.entries(current)) {
       if (child === null || child === undefined) continue;
-      const properties = childNodes(schema, nodes, key);
+      const properties = childNodes(schema, nodes, key, child);
       const deprecated = properties.find((node) => node.deprecated);
       if (deprecated)
         found.push({
@@ -493,7 +589,7 @@ export function deprecatedFindings(schema, value, def) {
       visit(properties, child, `${path}.${key}`, [...keys, key]);
     }
   };
-  visit(schemaNodes(schema, schema.$defs?.[def]), value, def, [def]);
+  visit(schemaNodes(schema, schema.$defs?.[def], value), value, def, [def]);
   return found;
 }
 
@@ -506,23 +602,26 @@ const messageRule = (message) =>
       : 'schema';
 
 /**
-A finding from the detail of a validateWorkspace error of a locale or layer,
-with its path in the composed workspace and the concept of the key. A missing
-key takes the concept of the first key it names.
+A finding from the detail of a validateWorkspace error of a locale or layer
+value, with its path in the composed workspace and the concept of the key. A
+missing key takes the concept of the first key it names.
 */
-function schemaFinding(schema, def, label, { path, keys, message }) {
+function schemaFinding(schema, def, label, value, detail) {
+  const { path, message } = detail;
   const rule = messageRule(message);
   const missing = rule === 'required' && /^missing (\S+)/.exec(message)[1];
+  // The pointer selects the items, so the value picks the keys of their type.
+  const keys = pointerKeys(def, value, detail.pointer);
   return {
     severity: 'error',
     rule,
     path: `${label}${path.slice(def.length)}`,
-    key: keyPattern(schema, keys),
+    key: keyPattern(schema, keys, value),
     message,
     concept:
       rule === 'undocumented'
         ? null
-        : conceptAt(schema, missing ? [...keys, missing] : keys),
+        : conceptAt(schema, missing ? [...keys, missing] : keys, value),
   };
 }
 
@@ -562,6 +661,26 @@ const finding = (
   concept,
 });
 
+/**
+The keys of a deprecated finding with the index of each item, read from its
+path along its keys, which may contain dots or brackets themselves.
+*/
+function indexedKeys({ path, keys: [def, ...keys] }) {
+  let at = def.length;
+  return [
+    def,
+    ...keys.map((key) => {
+      if (key !== '[]') {
+        at += key.length + 1;
+        return key;
+      }
+      const index = /^\[(\d+)\]/.exec(path.slice(at));
+      at += index[0].length;
+      return Number(index[1]);
+    }),
+  ];
+}
+
 /** The deprecated keys of a locale or layer as warnings at a path. */
 const deprecatedWarnings = (schema, value, def, label) =>
   deprecatedFindings(schema, value, def).map((found) =>
@@ -570,7 +689,10 @@ const deprecatedWarnings = (schema, value, def, label) =>
       'deprecated',
       `${label}${found.path.slice(def.length)}`,
       deprecatedMessage(found),
-      { key: keyPattern(schema, found.keys), concept: found.concept },
+      {
+        key: keyPattern(schema, indexedKeys(found), value),
+        concept: found.concept,
+      },
     ),
   );
 
@@ -599,7 +721,7 @@ export function localeFindings(schema, item) {
   const { layers, ...locale } = stripComposed(item.locale);
   const findings = [
     ...validateWorkspace(schema, locale, 'locale').details.map((detail) =>
-      schemaFinding(schema, 'locale', label, detail),
+      schemaFinding(schema, 'locale', label, locale, detail),
     ),
     ...deprecatedWarnings(schema, locale, 'locale', label),
     ...item.missing.map(({ key, error }) =>
@@ -625,7 +747,7 @@ function layerFindings(schema, layer, path) {
   const stripped = stripComposed(layer);
   return [
     ...validateWorkspace(schema, stripped, 'layer').details.map((detail) =>
-      schemaFinding(schema, 'layer', path, detail),
+      schemaFinding(schema, 'layer', path, stripped, detail),
     ),
     // Formats are advisory: a key on another format is ignored, not fatal.
     ...formatFindings(schema, layer).map((message) => {
@@ -636,7 +758,10 @@ function layerFindings(schema, layer, path) {
         'format',
         `${path}.${key}`,
         message.slice(at + 2),
-        { key: `layer.${key}`, concept: conceptAt(schema, `layer.${key}`) },
+        {
+          key: `layer.${key}`,
+          concept: conceptAt(schema, `layer.${key}`, layer),
+        },
       );
     }),
     ...deprecatedWarnings(schema, stripped, 'layer', path),

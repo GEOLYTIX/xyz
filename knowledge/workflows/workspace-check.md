@@ -63,17 +63,14 @@ merge as an error, and tests only the access to a module query.
 ## Plugin knowledge
 
 The schema is built from the concepts of the checkout. A plugin key, eg.
-`locale.screenshot`, is `undocumented` unless a plugin bundle documents it.
+`locale.my_plugin`, is `undocumented` unless a plugin bundle documents it.
 `--knowledge` adds the `x-xyz-keys` of a further bundle: the folder which holds
-its `knowledge` folder, eg. the plugin version folder `../xyz_plugins/v5.0.0`,
-or the `knowledge` folder itself. Repeat it for more bundles. A bundle only
-adds keys: a key which the core or an earlier bundle documents keeps its
-concept.[^bundles] A finding on a plugin key names the plugin concept by its
-path from the checkout, eg. `../xyz_plugins/v5.0.0/knowledge/screenshot.md`.
-The plugin test workspace of an
-[xyz_plugins](https://github.com/GEOLYTIX/xyz_plugins) checkout next to this
-one passes with `../xyz_plugins/tests/workspaces/v5.json --cwd . --knowledge
-../xyz_plugins/v5.0.0`; `--cwd .` since its templates are relative to XYZ.
+its `knowledge` folder, eg. `../plugins/v5.0.0`, or the `knowledge` folder
+itself. Repeat it for more bundles. A bundle only adds keys: a key which the
+core or an earlier bundle documents keeps its concept.[^bundles] A finding on
+a plugin key names the plugin concept by its path from the checkout, eg.
+`../plugins/v5.0.0/knowledge/my_plugin.md`. A test workspace whose templates
+are relative to the XYZ checkout runs with `--cwd .`.
 
 ## Findings
 
@@ -87,7 +84,7 @@ key, if any, the `count` of places, and up to five `paths` as examples:
 | `source` | error | A source could not be loaded. |
 | `compose` | error | A locale or layer failed to compose, eg. a missing template. |
 | `schema` | error | A composed value fails the strict schema, eg. its type or pattern. |
-| `required` | error | A composed locale or layer lacks a required key. |
+| `required` | error | A composed locale or layer lacks a required key; its concept says how to set it, eg. [`dataview`](../workspace/dataview-renderers.md#migrating-a-missing-dataview). |
 | `undocumented` | error | No concept documents the key. It is a v4 key no v5 module reads, a plugin key without `--knowledge`, or a key the bundle lacks. |
 | `xyz` | error or warning | An `err` or `warn` entry of the composition. |
 | `deprecated` | warning | A concept marks the key deprecated, and names its successor. |

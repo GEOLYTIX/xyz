@@ -22,6 +22,7 @@ x-xyz-keys:
   - { key: layer.style.label.offsetX, type: number }
   - { key: layer.style.label.offsetY, type: number }
   - { key: layer.style.label.overflow, type: boolean }
+  - { key: layer.style.label.declutter, type: boolean, deprecated: true, description: Not read; labels are not decluttered. Remove it. }
   - { key: layer.style.label.hidden, type: boolean, description: Do not show the label controls in the style panel. }
   - { key: layer.style.hover, type: [object, string] }
   - { key: layer.style.hovers, type: object }

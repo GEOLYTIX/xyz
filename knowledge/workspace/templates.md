@@ -1,7 +1,7 @@
 ---
 type: Workspace Key
 title: Templates
-description: workspace.templates holds reusable layers, locales, SQL query templates and views, loaded inline or from a src; use to share configuration and add queries.
+description: workspace.templates holds reusable layers, locales, SQL query templates and views, loaded inline or from a src; use to share configuration between layers and locales.
 resource: ../../apps/xyz/mod/workspace/getTemplate.js
 tags: [workspace, template, query, xyz, security]
 status: draft
@@ -11,11 +11,7 @@ x-xyz-keys:
   - { key: workspace.templates.*.src, type: string, required: { when: { workspace.templates.*.module: [true] } } }
   - { key: workspace.templates.*.template, type: [string, object], description: "SQL or HTML of a query or view template; in a layer or locale template, an object is an inline query template." }
   - { key: workspace.templates.*.module, type: boolean }
-  - { key: workspace.templates.*.dbs, type: string }
-  - { key: workspace.templates.*.admin, type: boolean }
-  - { key: workspace.templates.*.layer, type: boolean }
   - { key: workspace.templates.*.role, type: string }
-  - { key: workspace.templates.*.statement_timeout, type: integer }
   - { key: workspace.templates.*.include_props, type: array }
   - { key: workspace.templates.*.exclude_props, type: array }
   - { key: layer.template, type: [string, object], open: true, description: "A template key, or an inline template object merged under the layer." }
@@ -44,8 +40,6 @@ sources:
     resource: ../../apps/xyz/mod/workspace/getTemplate.js
   - id: compose
     resource: ../../apps/xyz/mod/workspace/composeObj.js
-  - id: query
-    resource: ../../apps/xyz/mod/query.js
   - resource: ../../apps/xyz/mod/workspace/templates/_queries.js
   - resource: ../../apps/xyz/tests/mod/workspace/getTemplate.test.mjs
   - resource: ../../apps/xyz/tests/mod/workspace/composeObj.test.mjs
@@ -57,7 +51,7 @@ sources:
 - a **layer or locale template**, merged into the layers and locales which
   reference it;
 - a **query template**: SQL in `template`, or a module whose default export
-  renders SQL; requests name it with the `template` param;
+  renders SQL; see [query templates](query-templates.md);
 - a **view template**: HTML for the view API.
 
 The core query templates, eg. `wkt`, `location_get` and `field_stats`, are
@@ -89,18 +83,8 @@ inline query template. It is added to `workspace.templates` only when a
 sibling property names its key, eg. `"query": "my_query"`; otherwise it is
 not registered, and composition adds a warning.[^compose]
 
-## Query templates
-
-Requests never send SQL. A query template's SQL uses `${name}` for checked
-identifiers, eg. `${table}`, `${filter}`, `${viewport}`, and `%{name}` for
-values, which are sent as query parameters.[^query] `dbs` selects the
-connection; `admin` requires an admin user, and `layer` a layer param;
-`statement_timeout` limits the query in milliseconds.
-
 ## Pitfalls
 
-- `${...}` is written into the SQL. Use `%{...}` for any value a user can
-  choose.
 - A template's role hides it from users without the role, silently.
 - The schemas leave template contents open, since a template may be a
   fragment of any kind; only the composed layer or locale is checked. Test a
@@ -145,4 +129,3 @@ A layer template reused by a locale, and a query template shown in a dataview.
 
 [^gettemplate]: workspace/getTemplate.js
 [^compose]: workspace/composeObj.js mergeTemplateIntoObj
-[^query]: query.js getQueryFromTemplate

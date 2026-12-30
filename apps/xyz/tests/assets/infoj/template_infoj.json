@@ -24,6 +24,7 @@
     {
       "display": true,
       "type": "dataview",
+      "dataview": "chartjs",
       "label": "foo",
       "query": "layer_data_aray",
       "template": {
@@ -40,6 +41,7 @@
     {
       "display": true,
       "type": "dataview",
+      "dataview": "chartjs",
       "label": "I'm wrong",
       "query": "data_array_wrong",
       "template": {

@@ -12,7 +12,7 @@ from the Wiki is tracked in
 until reviewed. Source code and tests resolve disagreements with prose. The
 bundle is published as the [knowledge portal](https://geolytix.github.io/xyz/).
 
-Look up a workspace key, environment variable or module with
+Look up a workspace key or its last name, environment variable or module with
 `pnpm knowledge:find <term>`.
 
 - [About this bundle](about.md) - The Open Knowledge Format, how the bundle is organised, and working through agents; read first.
