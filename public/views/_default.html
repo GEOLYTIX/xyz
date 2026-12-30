@@ -227,10 +227,24 @@
     // Language as URL parameter will override user language.
     mapp.language = mapp.hooks.current.language || mapp.user?.language || 'en';
 
+    // Start the dictionary, the locales list and, when the URL names the
+    // locale, the locale request together. They don't depend on each other.
+    const dictionaryPromise = mapp.language !== 'en'
+      ? mapp.utils.loadDictionary(mapp.language)
+      : null;
+
+    const localesPromise = mapp.utils.xhr(
+      `${mapp.host}/api/workspace/locales`,
+    );
+
+    const localeHookPromise = mapp.hooks.current.locale
+      ? mapp.utils.xhr(
+          `${mapp.host}/api/workspace/locale?locale=${mapp.hooks.current.locale}&layers=true&shared_strings=true`,
+        )
+      : null;
+
     // Load dictionary if language other than English.
-    if (mapp.language !== 'en') {
-      await mapp.utils.loadDictionary(mapp.language);
-    }
+    await dictionaryPromise;
 
     if (!Object.hasOwn(mapp.dictionaries, mapp.language)) {
       console.warn(`'${mapp.user.language}' mapp.language is not supported by mapp.dictionaries.`);
@@ -285,9 +299,7 @@
     });
 
     // Get list of accessible locales from Workspace API.
-    let locales = await mapp.utils.xhr(
-      `${mapp.host}/api/workspace/locales`,
-    );
+    let locales = await localesPromise;
 
     // Assign locale from current [URL parameter] or as first key from locales array.
     let locale = mapp.hooks.current.locale || locales[0]?.key
@@ -296,8 +308,11 @@
     locale ??= 'locale'
 
     // Get locale with list of layers from Workspace API.
-    locale = await mapp.utils.xhr(
-      `${mapp.host}/api/workspace/locale?locale=${locale}&layers=true&shared_strings=true`,
+    locale = await (
+      localeHookPromise ??
+      mapp.utils.xhr(
+        `${mapp.host}/api/workspace/locale?locale=${locale}&layers=true&shared_strings=true`,
+      )
     );
 
     // Replace the references to strings which are sent once in the response.

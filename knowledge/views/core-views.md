@@ -78,12 +78,16 @@ The default view script runs in this order:[^default]
    merged in.
 3. `mapp.language` is the `language` URL param, the user's language or
    `en`; other languages load their dictionary. See [language](language.md).
+   The dictionary, `/api/workspace/locales` and, when the `locale` URL param
+   is set, `/api/workspace/locale` are requested together and awaited where
+   their results are first needed.
 4. The resize handlers and the `tabview` [Tabview](../workspace/dataviews.md) are created.
 5. `/api/workspace/locales` lists the locales. The `locale` URL param, the
    first listed locale or `locale` is loaded from
    `/api/workspace/locale?locale=…&layers=true&shared_strings=true`, and
    `mapp.utils.sharedStrings(locale)` restores the shared strings. A failure shows the
-   `no_locales` dialog.
+   `no_locales` dialog. Without the `locale` URL param, the locale request
+   waits for the locales list to pick the first key.
 6. An object `locale` of the user is merged into the locale. A `userlocale`
    URL param replaces it with a locale stored for the user.
 7. `olScript()` runs if Openlayers is not loaded; see above.

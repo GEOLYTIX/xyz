@@ -116,7 +116,7 @@ variables; see [templates](../workspace/templates.md). A template named
 - **Locale.** `layers=true` returns `locale.layers` as an array of composed
   layers the user may see,[^locale] otherwise an object of uncomposed layers.
   `shared_strings=true` sends repeated long strings, eg. SVG icons, once; call `mapp.utils.sharedStrings(locale)` before using it.
-  Load single layers from `/api/workspace/layer?locale=…&layer=…`.
+  Load single layers from `/api/workspace/layer?locale=…&layer=…`. Start the dictionary, the `/api/workspace/locales` list and, when the URL names the `locale`, the `/api/workspace/locale` request together and await them where their results are first needed, as `_default.html` does; views copied from it need the same.
 - **Mapview.** `mapp.Mapview` needs `locale` and `target`. It returns a
   promise when plugins or SVG templates must load, so always `await` it.
   `view: { lat, lng, z }` overrides `locale.view`; URL hooks override both.
