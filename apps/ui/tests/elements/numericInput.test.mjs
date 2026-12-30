@@ -230,6 +230,119 @@ describe('ui/elements/numericInput', () => {
     expect(node.value).toBe('');
   });
 
+  it('accepts the digits of a value with non-numeric characters', () => {
+    const config = params({ value: 1 });
+
+    const node = numericInput(config);
+
+    // There is no suffix configured, the letters are removed.
+    type(node, '12abc');
+
+    expect(config.invalid).toBeUndefined();
+    expect(config.newValue).toBe(12);
+    expect(config.callback).toHaveBeenCalledWith(12);
+  });
+
+  it('rejects a pasted negative value with the locale minus sign below a min of 0', () => {
+    const config = params({
+      value: 1,
+      min: 0,
+      formatterParams: { locale: 'sv-SE' },
+    });
+
+    const node = numericInput(config);
+
+    // sv-SE formats negative values with the Unicode minus sign.
+    type(node, '\u22125');
+
+    expect(config.invalid).toBe(true);
+    expect(config.callback).not.toHaveBeenCalledWith(5);
+  });
+
+  it.each(['1.2.3', '1-2'])(
+    'rejects a malformed value %s without formatterParams',
+    (value) => {
+      const config = params({ value: 1, formatterParams: null });
+
+      const node = numericInput(config);
+
+      type(node, value, 'change');
+
+      expect(config.invalid).toBe(true);
+    },
+  );
+
+  it('clears the prefix and suffix of an empty input on focus', () => {
+    const config = params({ value: null, prefix: '£', suffix: ' m' });
+
+    const node = numericInput(config);
+
+    expect(node.value).toBe('£ m');
+
+    node.dispatchEvent(new Event('focus'));
+
+    expect(node.value).toBe('');
+  });
+
+  it('clears the prefix and suffix of a cleared input on focus', () => {
+    const config = params({ value: 5, prefix: '£', suffix: ' m' });
+
+    const node = numericInput(config);
+
+    type(node, '', 'change');
+
+    expect(node.value).toBe('£ m');
+
+    node.dispatchEvent(new Event('focus'));
+
+    expect(node.value).toBe('');
+  });
+
+  it('unformats a decimal comma edit of an initially empty input with the default locale', () => {
+    const language = vi
+      .spyOn(navigator, 'language', 'get')
+      .mockReturnValue('de-DE');
+
+    try {
+      const config = params({ value: null, formatterParams: { options: {} } });
+
+      const node = numericInput(config);
+
+      type(node, '1,5', 'change');
+
+      expect(config.callback).toHaveBeenCalledWith(1.5);
+      expect(node.value).toBe('1,5');
+    } finally {
+      language.mockRestore();
+    }
+  });
+
+  it('round trips a 0 fraction with fixed fraction digits', () => {
+    const config = params({
+      value: 1,
+      formatterParams: {
+        locale: 'de-DE',
+        options: { minimumFractionDigits: 2 },
+      },
+    });
+
+    const node = numericInput(config);
+
+    type(node, '5,0', 'change');
+
+    expect(config.callback).toHaveBeenLastCalledWith(5);
+    expect(node.value).toBe('5,00');
+
+    node.dispatchEvent(new Event('focus'));
+
+    expect(node.value).toBe('5');
+
+    type(node, node.value, 'change');
+
+    expect(config.invalid).toBeUndefined();
+    expect(node.value).toBe('5,00');
+  });
+
   it('uses the numericChecks param', () => {
     const numericChecks = vi.fn(() => false);
 

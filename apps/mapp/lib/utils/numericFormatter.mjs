@@ -49,13 +49,16 @@ export function formatNumericValue(params) {
     };
   }
 
+  if (params.formatterParams !== null) {
+    // Assign the browser language as locale if not provided in formatterParams, otherwise use mapp.language.
+    // The locale is assigned for a null value too, so an edit of an initially empty input is unformatted with the locale.
+    params.formatterParams.locale ??= navigator.language || mapp.language;
+  }
+
   if (params.formatterParams === null && !Number.isNaN(Number(numericValue))) {
     // Assign numericValue as string if formatterParams are null.
     params.localeString = numericValue.toString();
   } else if (!Number.isNaN(Number(numericValue))) {
-    // Assign the browser language as locale if not provided in formatterParams, otherwise use mapp.language.
-    params.formatterParams.locale ??= navigator.language || mapp.language;
-
     params.formatterParams.options ??= {};
 
     // "integer" type values must not have fraction digits.
@@ -73,6 +76,14 @@ export function formatNumericValue(params) {
   // The trailing fraction character will be store by the unformatStringvalue method if present.
   params.lastCharacter ||= '';
 
+  // The lastCharacter starts with the decimal separator. It must not be appended to a localeString with a fraction, eg. 5,00 with minimumFractionDigits: 2 in de-DE.
+  if (
+    params.lastCharacter &&
+    params.localeString.includes(params.lastCharacter[0])
+  ) {
+    params.lastCharacter = '';
+  }
+
   params.stringValue = `${params.prefix}${params.localeString}${params.lastCharacter}${params.suffix}`;
 
   return params.stringValue;
@@ -86,7 +97,8 @@ export function formatNumericValue(params) {
  * This function removes the specified prefix and suffix from the input string,
  * then unformats the remaining value based on the provided locale settings.
  * It handles locale-specific decimal separators and removes non-numeric characters.
- * The remaining characters must form a single number. A malformed value, eg. 1.2.3, returns NaN rather than a truncated number.
+ * The minus sign of the locale and the Unicode minus sign (U+2212) are normalised to an ASCII hyphen-minus before non-numeric characters are removed, so a negative value keeps its sign.
+ * The remaining characters must form a single number, with or without a locale. A malformed value, eg. 1.2.3 or 1-2, returns NaN rather than a truncated number.
  * A trailing decimal separator or 0 fraction is stored as params.lastCharacter, which is deleted for any other stringValue.
  *
  * @param {Object} params - The configuration object.
@@ -116,33 +128,35 @@ export function unformatStringValue(params) {
     stringValue = stringValue.replace(params.suffix, '');
   }
 
-  if (stringValue.length && params.formatterParams?.locale) {
-    // Create a number formatter using the specified locale
-    const numberFormatter = new Intl.NumberFormat(
+  if (stringValue === '') return null;
+
+  // The Unicode minus sign must not be removed with the non-numeric characters, eg. −5 must stay negative.
+  let normalisedValue = stringValue.replaceAll('\u2212', '-');
+
+  if (params.formatterParams?.locale) {
+    // Get the parts of a formatted negative number with a group and decimal separator.
+    const parts = new Intl.NumberFormat(
       params.formatterParams.locale,
-    );
+    ).formatToParts(-10000.1);
 
-    // Get the parts of a formatted number (1.1 is used as an example)
-    const parts = numberFormatter.formatToParts(10000.1);
+    const partValue = (type) => parts.find((part) => part.type === type)?.value;
 
-    // Find the decimal separator used in this locale
-    const decimalSeperator = parts.find(
-      (part) => part.type === 'decimal',
-    )?.value;
+    const minusSign = partValue('minusSign');
+    const thousandSeperator = partValue('group');
+    const decimalSeperator = partValue('decimal');
 
-    //Find the thousand seperator used in the locale
-    const thousandSeperator = parts.find(
-      (part) => part.type === 'group',
-    )?.value;
+    // Replace the locale-specific minus sign with an ASCII hyphen-minus.
+    if (minusSign) {
+      normalisedValue = normalisedValue.replaceAll(minusSign, '-');
+    }
 
-    // Replace the locale-specific decimal separator with a standard period
-    let normalisedValue = stringValue.replaceAll(thousandSeperator, '');
+    // Remove the locale-specific thousand separator.
+    if (thousandSeperator) {
+      normalisedValue = normalisedValue.replaceAll(thousandSeperator, '');
+    }
 
     // Replace every locale-specific decimal separator with a standard period. More than one decimal separator makes the value invalid.
     normalisedValue = normalisedValue.replaceAll(decimalSeperator, '.');
-
-    // Remove any non-numeric characters, except for period and minus sign
-    const cleanedValue = normalisedValue.replace(/[^\d.-]/g, '');
 
     // Preserve fraction character at end of stringValue
     if (stringValue.endsWith(decimalSeperator)) {
@@ -153,12 +167,11 @@ export function unformatStringValue(params) {
     if (stringValue.endsWith(decimalSeperator + 0)) {
       params.lastCharacter = decimalSeperator + 0;
     }
-
-    // The whole cleaned string must be a number, eg. 1.2.3 is NaN and not truncated to 1.2.
-    return cleanedValue === '' ? Number.NaN : Number(cleanedValue);
   }
 
-  if (stringValue === '') return null;
+  // Remove any non-numeric characters, except for period and minus sign
+  const cleanedValue = normalisedValue.replace(/[^\d.-]/g, '');
 
-  return Number.parseFloat(stringValue);
+  // The whole cleaned string must be a number, eg. 1.2.3 is NaN and not truncated to 1.2.
+  return cleanedValue === '' ? Number.NaN : Number(cleanedValue);
 }

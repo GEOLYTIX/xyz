@@ -44,7 +44,7 @@ export default function numericInput(params) {
 @function onfocus
 
 @description
-Removes the prefix, suffix and thousand separators from the input value on focus.
+Removes the prefix, suffix and thousand separators from the input value on focus. An empty value clears the input.
 
 The value keeps the locale decimal separator, eg. 1,5 in de-DE, so an edit of the focused value is unformatted with the same locale. A 1.5 in de-DE would be unformatted as 15.
 
@@ -58,8 +58,14 @@ function onfocus(e, params) {
     stringValue: e.target.value,
   });
 
-  // An empty or invalid input is not changed.
-  if (value === null || Number.isNaN(value)) return;
+  // An empty value must not leave the prefix and suffix in the editable text, eg. £ m.
+  if (value === null) {
+    e.target.value = '';
+    return;
+  }
+
+  // An invalid input is not changed.
+  if (Number.isNaN(value)) return;
 
   let editValue = String(value);
 
