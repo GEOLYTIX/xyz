@@ -147,6 +147,8 @@ describe('mapview interactions zoom', () => {
 
     view.interactions.zoom({});
 
+    const { interaction } = view.interaction;
+
     const target = view.Map.getTargetElement();
 
     await userEvent.click(target, { position: pixelPosition([100, 100]) });
@@ -167,5 +169,34 @@ describe('mapview interactions zoom', () => {
     expect(Math.abs(top - 100)).toBeLessThan(2);
     expect(Math.abs(right - 300)).toBeLessThan(2);
     expect(Math.abs(bottom - 250)).toBeLessThan(2);
+
+    // Await the deferred finish before the map is disposed.
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(mapInteractions(view)).not.toContain(interaction);
+  });
+
+  it('finishes the interaction after the map target is detached', async () => {
+    const view = await mapview();
+
+    vi.spyOn(view, 'fitView').mockImplementation(() => {});
+
+    const callback = vi.fn();
+
+    view.interactions.zoom({ callback });
+
+    const { interaction, Layer } = view.interaction;
+
+    pointerClick(view, [100, 100]);
+    pointerClick(view, [300, 250]);
+
+    view.Map.setTarget(null);
+
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(mapInteractions(view)).not.toContain(interaction);
+    expect(mapLayers(view)).not.toContain(Layer);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(view.interaction).toBeUndefined();
   });
 });

@@ -70,7 +70,10 @@ export default function zoom(params, mapview = this) {
 
     interaction.finished = true;
 
-    mapview.Map.getTargetElement().style.cursor = 'auto';
+    // The map target may have been detached before the deferred finish.
+    const target = mapview.Map.getTargetElement();
+
+    if (target) target.style.cursor = 'auto';
 
     mapview.Map.removeInteraction(interaction.interaction);
 
